@@ -34,6 +34,7 @@ const {
   clearHardlinkSuccess,
   handleTorrentUnloaded,
   removeHardlinkStaging,
+  isUnsafeRelativePath,
 } = await import("./local-library-hardlink");
 
 describe("local-library-hardlink", () => {
@@ -101,6 +102,37 @@ describe("local-library-hardlink", () => {
     const src = path.join(tmpRoot, "Movie.2021.mkv");
     await fs.writeFile(src, "x");
     await expect(tryLocalLibraryHardlink("dl-1", "Movie.2021.mkv")).rejects.toThrow(/Unsafe|\.\./i);
+  });
+
+  it("isUnsafeRelativePath: allows names containing dots", () => {
+    for (const p of ["YTSYifyUP... (TOR).txt", "movie..2024.mp4", "Dune/Subs/en..srt", "a/b/c.mkv", "..hidden"]) {
+      expect(isUnsafeRelativePath(p)).toBe(false);
+    }
+  });
+
+  it("isUnsafeRelativePath: rejects traversal, absolute and NUL", () => {
+    for (const p of ["", "..", "../outside", "a/../../outside", "a/..", "a\\..\\b", "/etc/passwd", "a\0b.mkv"]) {
+      expect(isUnsafeRelativePath(p)).toBe(true);
+    }
+  });
+
+  it("hardlinks folder with YTS-style filenames containing ...", async () => {
+    const lib = path.join(tmpRoot, "library");
+    process.env.HARDLINK_PATH = lib;
+    const folder = path.join(tmpRoot, "Dune Part Two (2024) [1080p] [WEBRip] [YTS.MX]");
+    await fs.mkdir(path.join(folder, "Subs"), { recursive: true });
+    await fs.writeFile(path.join(folder, "Dune.mp4"), "video");
+    await fs.writeFile(path.join(folder, "YTSYifyUP... (TOR).txt"), "txt");
+    await fs.writeFile(path.join(folder, "Subs", "en..srt"), "srt");
+    findDownload.mockResolvedValue({ mediaId: 42, torrent: { name: path.basename(folder) } });
+    findMedia.mockResolvedValue({ id: 42, type: "movie", title: "Dune: Part Two", release_date: "2024-03-01" });
+
+    await tryLocalLibraryHardlink("dl-1", path.basename(folder));
+
+    const files = await fs.readdir(lib, { recursive: true });
+    expect(files.some((f) => f.endsWith("YTSYifyUP... (TOR).txt"))).toBe(true);
+    expect(files.some((f) => f.endsWith("en..srt"))).toBe(true);
+    expect(files.some((f) => f.endsWith("Dune.mp4"))).toBe(true);
   });
 
   it("prefers DB folder name over stale .mkv hint after wrap", async () => {

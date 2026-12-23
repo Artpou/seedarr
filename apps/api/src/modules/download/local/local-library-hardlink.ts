@@ -10,8 +10,17 @@ import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.help
 import fs from "node:fs/promises";
 import path from "node:path";
 
+function hasParentSegment(p: string): boolean {
+  return p.split(/[\\/]/).includes("..");
+}
+
+/** Relative path under a download root: rejects absolute, NUL and `..` segments, allows names like `foo...txt`. */
+export function isUnsafeRelativePath(p: string): boolean {
+  return !p || p.includes("\0") || path.isAbsolute(p) || hasParentSegment(p);
+}
+
 function assertSafePath(p: string, label: string): void {
-  if (!p || p.includes("..") || p.split(path.sep).includes("..")) {
+  if (!p || p.includes("\0") || hasParentSegment(p)) {
     throw new Error(`Unsafe ${label} path: ${p}`);
   }
 }
@@ -150,7 +159,7 @@ async function hardlinkTree(localPath: string, targetDir: string): Promise<{ cou
       if (!entry.isFile()) continue;
       const src = path.join(entry.parentPath || localPath, entry.name);
       const relative = path.relative(localPath, src);
-      if (relative.includes("..")) {
+      if (isUnsafeRelativePath(relative)) {
         throw new Error(`Unsafe relative path under download: ${relative}`);
       }
       files.push({ src, dest: path.join(targetDir, relative) });
