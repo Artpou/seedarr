@@ -1,22 +1,22 @@
 import { Trans } from "@lingui/react/macro";
 import {
   BellIcon,
+  BroadcastIcon,
+  GearIcon,
   HardDriveIcon,
-  LayoutGridIcon,
-  type LucideIcon,
-  RadarIcon,
-  Settings2Icon,
+  type Icon,
+  SquaresFourIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 
 import type { ModuleListFilter } from "@/features/module/helpers/module-list.helper";
 
-const FILTERS: { id: ModuleListFilter; label: React.ReactNode; icon: LucideIcon }[] = [
-  { id: "all", label: <Trans>All</Trans>, icon: LayoutGridIcon },
-  { id: "system", label: <Trans>System</Trans>, icon: Settings2Icon },
-  { id: "indexer", label: <Trans>Indexers</Trans>, icon: RadarIcon },
+const FILTERS: { id: ModuleListFilter; label: React.ReactNode; icon: Icon }[] = [
+  { id: "all", label: <Trans>All</Trans>, icon: SquaresFourIcon },
+  { id: "system", label: <Trans>System</Trans>, icon: GearIcon },
+  { id: "indexer", label: <Trans>Indexers</Trans>, icon: BroadcastIcon },
   { id: "storage", label: <Trans>Storage</Trans>, icon: HardDriveIcon },
   { id: "social", label: <Trans>Social</Trans>, icon: UsersIcon },
   { id: "notification", label: <Trans>Notifications</Trans>, icon: BellIcon },

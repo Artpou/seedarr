@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { plural } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, InfoIcon } from "@phosphor-icons/react";
 import type { Media, Torrent } from "@seedarr/sdk";
 import { getVideoContainer, safeHttpUrl } from "@seedarr/shared";
 import {
@@ -12,7 +13,6 @@ import {
   sortFn_text,
   tableFeatures,
 } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, InfoIcon } from "lucide-react";
 
 import { Flag } from "@/shared/components/flag";
 import { Badge } from "@/shared/ui/badge";

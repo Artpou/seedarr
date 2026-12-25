@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ClockIcon, DownloadIcon, PauseIcon, UploadIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
 import { formatBytes, formatTime } from "@seedarr/shared";
-import { ClockIcon, DownloadIcon, PauseIcon, UploadIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";

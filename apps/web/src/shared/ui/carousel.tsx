@@ -1,7 +1,7 @@
 import * as React from "react";
 
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";

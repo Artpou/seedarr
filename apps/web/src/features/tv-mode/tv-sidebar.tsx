@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { Icon } from "@phosphor-icons/react";
+import { GearIcon, MagnifyingGlassIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import type { LucideIcon } from "lucide-react";
-import { MoonIcon, SearchIcon, SettingsIcon, SunIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { APP_NAV_ITEMS } from "@/shared/config/nav";
@@ -53,7 +53,7 @@ function SidebarNavItem({
   to: string;
   params?: Record<string, string>;
   focusKey: string;
-  icon: LucideIcon;
+  icon: Icon;
   label: ReactNode;
   isActive: boolean;
   expanded: boolean;
@@ -147,7 +147,7 @@ export function TvSidebar() {
           data-tv-sidebar-item
           className={sidebarItemClass(expanded, isSearchActive)}
         >
-          <SearchIcon className="size-5 shrink-0 opacity-90" aria-hidden />
+          <MagnifyingGlassIcon className="size-5 shrink-0 opacity-90" aria-hidden />
           {expanded ? <span className="min-w-0 flex-1 truncate text-left">{t(SEARCH_LINK)}</span> : null}
         </TvFocusable>
 
@@ -199,7 +199,7 @@ export function TvSidebar() {
         <SidebarNavItem
           to="/settings"
           focusKey={FOCUS.settings}
-          icon={SettingsIcon}
+          icon={GearIcon}
           label={<Trans>Settings</Trans>}
           isActive={isSettingsActive}
           expanded={expanded}

@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ClockIcon } from "@phosphor-icons/react";
 import { formatRuntime, getEndsAt } from "@seedarr/shared";
-import { ClockIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { TooltipWrapper } from "@/shared/ui/tooltip-wrapper";

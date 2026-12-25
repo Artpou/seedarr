@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 
+import type { Icon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import type { LucideIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { CarouselItem } from "@/shared/ui/carousel";
@@ -23,7 +23,7 @@ const HORIZONTAL_SLIDE_CLASS = "w-auto basis-[85%] sm:basis-[55%] md:basis-[42%]
 
 interface MediaCarouselHorizontalProps {
   title: string | ReactNode;
-  titleIcon?: LucideIcon;
+  titleIcon?: Icon;
   medias: Media[];
   seeMoreTo?: string;
   seeMoreSearch?: Record<string, unknown>;

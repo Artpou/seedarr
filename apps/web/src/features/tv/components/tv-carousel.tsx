@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { FilmSlateIcon, MagnetIcon } from "@phosphor-icons/react";
 import type { Download, Media, TMDBTvDetails } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ClapperboardIcon, MagnetIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Select } from "@/shared/components/select/select";
@@ -136,7 +136,7 @@ export function TvCarousel({ tv, media, downloads, className, activeSeason, acti
                     />
                   ) : (
                     <div className="size-full flex items-center justify-center">
-                      <ClapperboardIcon className="size-8 text-muted-foreground" />
+                      <FilmSlateIcon className="size-8 text-muted-foreground" />
                     </div>
                   )}
                   {download && !isActive && (

@@ -1,4 +1,4 @@
-import { LayoutGridIcon, ListIcon } from "lucide-react";
+import { ListIcon, SquaresFourIcon } from "@phosphor-icons/react";
 
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -9,8 +9,8 @@ import {
   type ViewModeScope,
 } from "@/features/settings/stores/user-preference-store";
 
-const VIEW_OPTIONS: { value: ViewMode; icon: typeof LayoutGridIcon }[] = [
-  { value: "grid", icon: LayoutGridIcon },
+const VIEW_OPTIONS: { value: ViewMode; icon: typeof SquaresFourIcon }[] = [
+  { value: "grid", icon: SquaresFourIcon },
   { value: "list", icon: ListIcon },
 ];
 

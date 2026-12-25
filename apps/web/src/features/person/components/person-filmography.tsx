@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { FilmSlateIcon } from "@phosphor-icons/react";
 import type { Media, Person } from "@seedarr/sdk";
-import { ClapperboardIcon } from "lucide-react";
 
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 
@@ -55,7 +55,7 @@ export function PersonFilmography({ filmography, departments }: PersonFilmograph
   return (
     <div className="flex flex-col gap-4">
       <h2 className="flex items-center gap-2 text-lg">
-        <ClapperboardIcon className="size-5" />
+        <FilmSlateIcon className="size-5" />
         <Trans>Filmography</Trans>
       </h2>
       <ResponsiveTabs value={activeTab} onValueChange={setActiveTab} options={options} />

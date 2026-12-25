@@ -52,7 +52,7 @@
     "embla-carousel-wheel-gestures": "^8.1.0",
     "framer-motion": "^13.1.0",
     "langs": "^2.0.0",
-    "lucide-react": "catalog:",
+    "@phosphor-icons/react": "catalog:",
     "movi-player": "^0.3.5",
     "ms": "catalog:",
     "radix-ui": "^1.6.7",

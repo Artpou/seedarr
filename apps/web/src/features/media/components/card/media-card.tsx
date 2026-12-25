@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
+import { ClockIcon, HeartIcon } from "@phosphor-icons/react";
 import { HoverCard, HoverCardContent, HoverCardPortal, HoverCardTrigger } from "@radix-ui/react-hover-card";
 import type { Media } from "@seedarr/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ClockPlusIcon, HeartIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { handleSafeClick } from "@/shared/helpers/button.helper";
@@ -95,13 +95,13 @@ export function MediaCard({
 
         {showSocial && media.liked && !showDownloadProgress && (
           <Badge className="absolute top-2 right-2" variant="glass">
-            <HeartIcon className="fill-primary text-primary shrink-0" />
+            <HeartIcon weight="fill" className="text-primary shrink-0" />
           </Badge>
         )}
 
         {showSocial && media.inWatchList && !media.liked && !showDownloadProgress && (
           <Badge className="absolute top-2 right-2" variant="glass">
-            <ClockPlusIcon className="text-primary shrink-0" />
+            <ClockIcon className="text-primary shrink-0" />
           </Badge>
         )}
 

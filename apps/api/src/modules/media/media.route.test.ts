@@ -79,6 +79,16 @@ describe("Media Routes", () => {
       expect(await list()).toMatchObject([{ id: 500 }]);
     });
 
+    it("GET /?filter=rated - lists the latest review first", async () => {
+      testDbRef.current.insert(media).values({ id: 501, type: "movie", title: "Dune", imdbId: "tt0000002" }).run();
+      await mediaRoutes.request("/500/review", json("PUT", { score: 8, watchedAt: "2020-01-01" }));
+      await mediaRoutes.request("/501/review", json("PUT", { score: 6, watchedAt: "2024-01-01" }));
+
+      const body = await bodyOf(await mediaRoutes.request("/?filter=rated"));
+
+      expect(body.results.map((r: { id: number }) => r.id)).toEqual([501, 500]);
+    });
+
     it("POST /watchlist - adds to watchlist", async () => {
       const body = await bodyOf(await mediaRoutes.request("/watchlist", json("POST", SAMPLE_MEDIA)));
       expect(body.inWatchList).toBe(true);

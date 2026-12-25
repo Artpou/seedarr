@@ -184,7 +184,7 @@ pnpm --filter @seedarr/api db:studio   # Open Drizzle Studio
 - Small, focused components — extract reusable logic into hooks
 - Use `cn()` for conditional classes
 - API types always come from `@seedarr/sdk`, never from `@seedarr/api` directly
-- Lucide React icons with `Icon` suffix: `HomeIcon`, `SettingsIcon`
+- Phosphor React icons with `Icon` suffix: `HouseIcon`, `GearIcon`. Default weight is `regular`; use `fill` for active states.
 
 ## Configuration
 

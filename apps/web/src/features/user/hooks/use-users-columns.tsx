@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { PencilIcon, TrashIcon } from "@phosphor-icons/react";
 import type { User } from "@seedarr/sdk";
 import {
   createColumnHelper,
@@ -10,7 +11,6 @@ import {
   sortFn_text,
   tableFeatures,
 } from "@tanstack/react-table";
-import { PencilIcon, Trash2Icon } from "lucide-react";
 
 import { BadgeRole } from "@/shared/components/badge/badge-role";
 import { Button } from "@/shared/ui/button";
@@ -87,7 +87,7 @@ export function useUsersColumns({ canEditUser, canDeleteUser, onEdit, onDelete }
                   <Button
                     variant="destructive"
                     size="icon-sm"
-                    icon={Trash2Icon}
+                    icon={TrashIcon}
                     tooltip={<Trans>Delete</Trans>}
                     aria-label="Delete"
                     onClick={() => onDelete(user)}

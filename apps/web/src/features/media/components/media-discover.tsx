@@ -1,11 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BooksIcon, FilmSlateIcon, SparkleIcon, TranslateIcon, TrophyIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import type { InfiniteData, UseInfiniteQueryOptions } from "@tanstack/react-query";
 import { useInfiniteQuery, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useIntersectionObserver } from "@uidotdev/usehooks";
-import { ClapperboardIcon, LanguagesIcon, LibraryIcon, SparklesIcon, TrophyIcon } from "lucide-react";
 
 import { PlaceholderEmpty } from "@/shared/components/seedarr-placeholder";
 import { InfiniteSentinel } from "@/shared/components/sentinel/infinite-sentinel";
@@ -120,7 +120,7 @@ function MediaCategoryCarousel({
   return (
     <MediaCarousel
       title={genre.name}
-      titleIcon={LibraryIcon}
+      titleIcon={BooksIcon}
       data={items}
       seeMoreTo={routePath}
       seeMoreSearch={{ genre: String(genre.id) }}
@@ -309,7 +309,7 @@ export function MediaDiscover<TSearch extends MovieDiscoverSearch | TvDiscoverSe
             {popularQuery.isFetched && popularItems.length > 0 && (
               <MediaCarousel
                 title={<Trans>Popular</Trans>}
-                titleIcon={SparklesIcon}
+                titleIcon={SparkleIcon}
                 data={popularItems}
                 seeMoreTo={routePath}
                 seeMoreSearch={{ type: "popular" }}
@@ -320,7 +320,7 @@ export function MediaDiscover<TSearch extends MovieDiscoverSearch | TvDiscoverSe
             {languageQuery.isFetched && discoverCarouselLanguage && languageItems.length > 0 && (
               <MediaCarousel
                 title={type === "movie" ? t`Films ${languageLabel}` : t`TV Shows ${languageLabel}`}
-                titleIcon={LanguagesIcon}
+                titleIcon={TranslateIcon}
                 data={languageItems}
                 seeMoreTo={routePath}
                 seeMoreSearch={{ lang: discoverCarouselLanguage }}
@@ -331,7 +331,7 @@ export function MediaDiscover<TSearch extends MovieDiscoverSearch | TvDiscoverSe
             {newQuery.isFetched && newItems.length > 0 && (
               <MediaCarousel
                 title={<Trans>New</Trans>}
-                titleIcon={ClapperboardIcon}
+                titleIcon={FilmSlateIcon}
                 data={newItems}
                 seeMoreTo={routePath}
                 seeMoreSearch={{ type: "new" }}
@@ -407,7 +407,7 @@ export function MediaDiscover<TSearch extends MovieDiscoverSearch | TvDiscoverSe
           {popularQuery.isFetched && popularItems.length > 0 && (
             <MediaCarousel
               title={<Trans>Popular</Trans>}
-              titleIcon={SparklesIcon}
+              titleIcon={SparkleIcon}
               data={popularItems}
               seeMoreTo={routePath}
               seeMoreSearch={{ type: "popular" }}
@@ -417,7 +417,7 @@ export function MediaDiscover<TSearch extends MovieDiscoverSearch | TvDiscoverSe
           {languageQuery.isFetched && discoverCarouselLanguage && languageItems.length > 0 && (
             <MediaCarousel
               title={type === "movie" ? t`Films ${languageLabel}` : t`TV Shows ${languageLabel}`}
-              titleIcon={LanguagesIcon}
+              titleIcon={TranslateIcon}
               data={languageItems}
               seeMoreTo={routePath}
               seeMoreSearch={{ lang: discoverCarouselLanguage }}
@@ -426,7 +426,7 @@ export function MediaDiscover<TSearch extends MovieDiscoverSearch | TvDiscoverSe
           {newQuery.isFetched && newItems.length > 0 && (
             <MediaCarousel
               title={<Trans>New</Trans>}
-              titleIcon={ClapperboardIcon}
+              titleIcon={FilmSlateIcon}
               data={newItems}
               seeMoreTo={routePath}
               seeMoreSearch={{ type: "new" }}

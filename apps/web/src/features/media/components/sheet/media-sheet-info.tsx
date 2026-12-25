@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { InfoIcon } from "@phosphor-icons/react";
 import type { Movie, TV } from "@seedarr/sdk";
-import { InfoIcon } from "lucide-react";
 
 import { Flag } from "@/shared/components/flag";
 import { Button } from "@/shared/ui/button";
@@ -15,11 +15,18 @@ import { MediaBadgeLabel } from "@/features/media/components/badge/media-badge-l
 import { MediaBadgeRuntime } from "@/features/media/components/badge/media-badge-runtime";
 import { MediaDetails } from "@/features/media/components/media-details";
 import { MediaProviders } from "@/features/media/components/media-providers";
-import { MediaRatingImdb, MediaRatingTmdb, MediaRatingUser } from "@/features/media/components/rating/media-rating";
+import {
+  MediaLinkLetterboxd,
+  MediaRatingImdb,
+  MediaRatingTmdb,
+  MediaRatingUser,
+} from "@/features/media/components/rating/media-rating";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
 interface MediaSheetInfoProps {
   data: Movie | TV;
+  /** Shown at the end of the title row, below `xl`. */
+  actions?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -27,7 +34,7 @@ function isMovie(data: Movie | TV): data is Movie {
   return "movie" in data;
 }
 
-export function MediaSheetInfo({ data, children }: MediaSheetInfoProps) {
+export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps) {
   const tvMode = useTvMode();
   const [sheetOpen, setSheetOpen] = useState(false);
   const media = data.media;
@@ -73,6 +80,7 @@ export function MediaSheetInfo({ data, children }: MediaSheetInfoProps) {
               className="px-0 xl:hidden self-center"
             />
           )}
+          {actions && <div className="ml-auto shrink-0 self-center xl:hidden">{actions}</div>}
         </div>
         <div className="flex items-center gap-2">
           <Flag lang={originalLanguage} />
@@ -125,6 +133,7 @@ export function MediaSheetInfo({ data, children }: MediaSheetInfoProps) {
           {media && <MediaRatingUser media={media} />}
           <MediaRatingTmdb score={tmdbScore} tmdbId={tmdbId} type={type} />
           <MediaRatingImdb rating={data.imdbRating} imdbId={imdbId} />
+          <MediaLinkLetterboxd tmdbId={tmdbId} />
         </div>
         <MediaProviders watchProviders={watchProviders} mediaName={title} />
       </div>

@@ -1,5 +1,5 @@
+import { UserIcon } from "@phosphor-icons/react";
 import type { TMDBPersonDetails } from "@seedarr/sdk";
-import { UserIcon } from "lucide-react";
 
 import { Img } from "@/shared/ui/image";
 

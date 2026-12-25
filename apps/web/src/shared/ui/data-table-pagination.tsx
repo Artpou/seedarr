@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { pageCount } from "@seedarr/contracts";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 
@@ -40,7 +40,7 @@ export function DataTablePagination({ page, limit, total, onPageChange, classNam
           aria-label="Previous page"
           onClick={() => onPageChange(current - 1)}
         >
-          <ChevronLeftIcon />
+          <CaretLeftIcon />
         </Button>
         <Button
           type="button"
@@ -50,7 +50,7 @@ export function DataTablePagination({ page, limit, total, onPageChange, classNam
           aria-label="Next page"
           onClick={() => onPageChange(current + 1)}
         >
-          <ChevronRightIcon />
+          <CaretRightIcon />
         </Button>
       </div>
     </div>

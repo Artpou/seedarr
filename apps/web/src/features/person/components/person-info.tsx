@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ArrowSquareOutIcon, MapPinIcon } from "@phosphor-icons/react";
 import type { TMDBPersonDetails } from "@seedarr/sdk";
-import { ExternalLinkIcon, MapPinIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -93,7 +93,7 @@ export function PersonInfo({ person }: PersonInfoProps) {
                   className="flex items-center gap-2"
                 >
                   <Trans>IMDb</Trans>
-                  <ExternalLinkIcon className="size-4" />
+                  <ArrowSquareOutIcon className="size-4" />
                 </a>
               </Badge>
             )}
@@ -105,7 +105,7 @@ export function PersonInfo({ person }: PersonInfoProps) {
                 className="flex items-center gap-2"
               >
                 <Trans>TMDB</Trans>
-                <ExternalLinkIcon className="size-4" />
+                <ArrowSquareOutIcon className="size-4" />
               </a>
             </Badge>
           </div>

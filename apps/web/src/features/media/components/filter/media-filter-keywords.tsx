@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { HashIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { HashIcon } from "lucide-react";
 
 import { Select } from "@/shared/components/select/select";
 import { LabelWrapper } from "@/shared/ui/label";

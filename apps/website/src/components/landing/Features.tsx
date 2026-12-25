@@ -1,15 +1,15 @@
-import type { LucideIcon } from "lucide-react";
 import {
   CheckIcon,
   ClockIcon,
   CompassIcon,
   DownloadIcon,
+  type Icon,
   PlayIcon,
-  PuzzleIcon,
-  TvIcon,
+  PuzzlePieceIcon,
+  TelevisionIcon,
   UserCircleIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 type FeatureItem = {
   text: string;
@@ -23,7 +23,7 @@ type Feature = {
   detail: string;
   image: string;
   imageAlt: string;
-  icon: LucideIcon;
+  icon: Icon;
 };
 
 const features: Feature[] = [
@@ -67,7 +67,7 @@ const features: Feature[] = [
     detail: "Same household library and playback — UI tuned for distance and D-pad control.",
     image: "/assets/movie.png",
     imageAlt: "Seedarr interface suitable for TV browsers",
-    icon: TvIcon,
+    icon: TelevisionIcon,
   },
   {
     url: "/downloads/:id/play",
@@ -97,7 +97,7 @@ const features: Feature[] = [
     detail: "Install what you need, toggle the rest. Health status and configuration live on the same list.",
     image: "/assets/modules.png",
     imageAlt: "Seedarr modules catalog with indexers, storage, and social integrations",
-    icon: PuzzleIcon,
+    icon: PuzzlePieceIcon,
   },
   {
     url: "/user/:id",

@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { UserPlusIcon } from "@phosphor-icons/react";
 import type { User } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { UserPlusIcon } from "lucide-react";
 
 import { EmptyState } from "@/shared/components/empty-state";
 import { usePagedState } from "@/shared/hooks/use-paged-state";

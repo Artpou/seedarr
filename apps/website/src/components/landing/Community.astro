@@ -1,5 +1,5 @@
 ---
-import { BookOpenIcon } from "lucide-react";
+import { BookOpenIcon } from "@phosphor-icons/react";
 
 const links = [
   {
@@ -46,7 +46,7 @@ const links = [
             rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
           >
             {link.icon === "docs" ? (
-              <BookOpenIcon className="mb-4 size-7" strokeWidth={1.75} aria-hidden />
+              <BookOpenIcon className="mb-4 size-7" aria-hidden />
             ) : (
               <img
                 src={link.icon}

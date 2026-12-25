@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
-import { DeleteIcon } from "lucide-react";
+import { BackspaceIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -29,7 +29,7 @@ function keyMeta(id: TvSearchKeyToken): { label: ReactNode; a11y: string } {
       a11y: "Space",
     };
   }
-  if (id === "backspace") return { label: <DeleteIcon className="size-5" />, a11y: "Backspace" };
+  if (id === "backspace") return { label: <BackspaceIcon className="size-5" />, a11y: "Backspace" };
   if (id === "clear") return { label: <Trans>Clear</Trans>, a11y: "Clear" };
   if (id.length === 1) return { label: id.toUpperCase(), a11y: id.toUpperCase() };
   return { label: null, a11y: id };

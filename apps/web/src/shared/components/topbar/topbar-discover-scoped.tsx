@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 
 import { useLingui } from "@lingui/react/macro";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
 
 import { tmdbOriginalLanguageLabel } from "@/shared/helpers/tmdb-original-language.helper";
 import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale";

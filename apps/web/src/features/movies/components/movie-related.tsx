@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { BooksIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { Media, Movie } from "@seedarr/sdk";
-import { LibraryIcon, SparklesIcon } from "lucide-react";
 
 import { MediaCarousel } from "@/features/media/components/carousel/media-carousel";
 
@@ -20,13 +20,13 @@ export function MovieRelated({ collection, collectionMedia, recommendedMovies }:
     <>
       {hasCollection && (
         <MediaCarousel
-          titleIcon={LibraryIcon}
+          titleIcon={BooksIcon}
           title={typeof collection?.name === "string" ? collection.name : <Trans>Collection</Trans>}
           data={collectionMedia}
         />
       )}
       {hasRecommendations && (
-        <MediaCarousel titleIcon={SparklesIcon} title={<Trans>Recommended</Trans>} data={recommendedMovies} />
+        <MediaCarousel titleIcon={SparkleIcon} title={<Trans>Recommended</Trans>} data={recommendedMovies} />
       )}
     </>
   );

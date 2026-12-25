@@ -2,10 +2,10 @@ import { useEffect, useRef } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import type { Icon } from "@phosphor-icons/react";
+import { UserIcon } from "@phosphor-icons/react";
 import { api, unwrap } from "@seedarr/sdk";
 import { createFileRoute, isRedirect, Link, Outlet, redirect, useLocation, useRouter } from "@tanstack/react-router";
-import type { LucideIcon } from "lucide-react";
-import { UserIcon } from "lucide-react";
 import ms from "ms";
 import { toast } from "sonner";
 
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/_app")({
 interface MobileNavItem {
   title: ReturnType<typeof msg>;
   url: string;
-  icon: LucideIcon;
+  icon: Icon;
   minRole?: "member" | "admin" | "owner";
   matchPrefix?: string;
 }

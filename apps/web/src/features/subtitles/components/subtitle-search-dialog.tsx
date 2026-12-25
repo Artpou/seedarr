@@ -2,16 +2,16 @@ import { useMemo, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
 import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
-import { SUBTITLE_LANGUAGE_CODES, type SubtitleLanguageCode } from "@seedarr/contracts";
+import { CheckIcon, DownloadIcon, SubtitlesIcon } from "@phosphor-icons/react";
+import { SUBTITLE_LANGUAGE_CODES } from "@seedarr/contracts";
 import type { Media, SubdlSubtitle } from "@seedarr/sdk";
 import { isVideoFile, parseSeasonEpisode, pickLargestBySize } from "@seedarr/shared";
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, DownloadIcon, SubtitlesIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Flag } from "@/shared/components/flag";
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
-import { Select } from "@/shared/components/select/select";
+import { LanguageLabel, SelectLanguage } from "@/shared/components/select/select-language";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -28,7 +28,6 @@ import { tvSubtitleLangFocusPrefix, tvSubtitleRowFocusKey } from "@/features/tv-
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 import { useTvInitialFocus } from "@/features/tv-mode/use-tv-initial-focus";
 import { collectAddedSubtitleLanguages, rankSubtitles } from "../helpers/subtitle.helper";
-import { SUBTITLE_LANGUAGE_LABELS } from "../helpers/subtitle-language";
 import { subtitleQueries, useDownloadSubtitle } from "../hooks/subtitle.queries";
 
 export interface SubtitleSearchDialogProps {
@@ -91,21 +90,23 @@ export function SubtitleSearchDialog({
 
   const subtitles = useMemo(() => rankSubtitles(data?.subtitles ?? [], videoName), [data?.subtitles, videoName]);
 
-  const languageOptions = useMemo(
-    () =>
-      SUBTITLE_LANGUAGE_CODES.map((code) => ({
-        value: code,
-        label: (
-          <SubtitleLanguageOptionLabel
-            code={code}
-            name={t(SUBTITLE_LANGUAGE_LABELS[code])}
-            alreadyAdded={addedLanguages.has(code)}
-            tvMode={tvMode}
-          />
-        ),
-      })),
-    [addedLanguages, t, tvMode],
-  );
+  const renderAddedMark = (code: string) =>
+    addedLanguages.has(code) ? (
+      <CheckIcon className={cn("shrink-0 text-primary", tvMode ? "size-5" : "size-4")} aria-label={t`Already added`} />
+    ) : null;
+
+  const languageOptions = SUBTITLE_LANGUAGE_CODES.map((code) => ({
+    value: code,
+    label: (
+      <LanguageLabel
+        lang={code}
+        className={tvMode ? "whitespace-nowrap" : "w-full min-w-0"}
+        flagClassName={tvMode ? "size-5" : "size-4"}
+      >
+        {renderAddedMark(code)}
+      </LanguageLabel>
+    ),
+  }));
 
   const firstRowFocusKey = subtitles.length > 0 ? tvSubtitleRowFocusKey(downloadId, 0) : undefined;
 
@@ -163,7 +164,13 @@ export function SubtitleSearchDialog({
                 tvGetDownFocusKey={firstRowFocusKey && !isLoading && !error ? () => firstRowFocusKey : undefined}
               />
             ) : (
-              <Select value={language} onValueChange={setLanguage} options={languageOptions} />
+              <SelectLanguage
+                value={language}
+                onValueChange={(next) => next && setLanguage(next)}
+                languages={SUBTITLE_LANGUAGE_CODES}
+                noneLabel={false}
+                renderSuffix={renderAddedMark}
+              />
             )}
           </div>
 
@@ -227,32 +234,6 @@ export function SubtitleSearchDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function SubtitleLanguageOptionLabel({
-  code,
-  name,
-  alreadyAdded,
-  tvMode,
-}: {
-  code: SubtitleLanguageCode;
-  name: string;
-  alreadyAdded: boolean;
-  tvMode: boolean;
-}) {
-  const { t } = useLingui();
-  return (
-    <span className={cn("flex items-center gap-2", tvMode ? "whitespace-nowrap" : "w-full min-w-0")}>
-      <Flag lang={code} className={cn("shrink-0", tvMode ? "size-5" : "size-4")} />
-      <span className={cn(!tvMode && "min-w-0 flex-1 truncate")}>{name}</span>
-      {alreadyAdded && (
-        <CheckIcon
-          className={cn("shrink-0 text-primary", tvMode ? "size-5" : "size-4")}
-          aria-label={t`Already added`}
-        />
-      )}
-    </span>
   );
 }
 

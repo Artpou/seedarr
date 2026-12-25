@@ -2,10 +2,10 @@ import React from "react";
 
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import type { LoginInput } from "@seedarr/contracts";
 import { api, unwrap } from "@seedarr/sdk";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { CircleAlertIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/shared/ui/alert";
@@ -62,7 +62,7 @@ function Login() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error ? (
             <Alert variant="destructive">
-              <CircleAlertIcon />
+              <WarningCircleIcon />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}

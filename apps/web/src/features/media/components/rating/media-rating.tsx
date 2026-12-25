@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 
 import { useLingui } from "@lingui/react/macro";
+import { StarIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { StarIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -79,7 +79,7 @@ export function MediaRatingTmdb({ score, tmdbId, type, className }: MediaRatingT
     <MediaRating
       value={score / 2}
       max={5}
-      icon={<TmdbLogo className="h-7 w-16" />}
+      icon={<TmdbLogo className="h-7" />}
       href={`https://www.themoviedb.org/${type}/${tmdbId}`}
       className={className}
     />
@@ -97,12 +97,21 @@ export function MediaRatingImdb({ rating, imdbId, className }: MediaRatingImdbPr
 
   return (
     <MediaRating
-      value={rating}
-      max={10}
-      icon={<ImdbLogo className="h-7 w-14" />}
+      value={rating / 2}
+      max={5}
+      icon={<ImdbLogo className="h-7" />}
       href={imdbId ? `https://www.imdb.com/title/${imdbId}` : null}
       className={className}
     />
+  );
+}
+
+/** Letterboxd publishes no score we can read: the logo only links to the film page. */
+export function MediaLinkLetterboxd({ tmdbId }: { tmdbId: number | string }) {
+  return (
+    <a href={`https://letterboxd.com/tmdb/${tmdbId}`} target="_blank" rel="noopener noreferrer" className="group">
+      <img src="/profile/letterboxd.png" alt="Letterboxd" className="size-7 shrink-0 rounded-full" />
+    </a>
   );
 }
 
@@ -125,7 +134,7 @@ export function MediaRatingUser({ media, className }: MediaRatingUserProps) {
         value={score / 2}
         max={5}
         icon={
-          <StarIcon className="size-8 shrink-0 cursor-pointer fill-primary text-primary" aria-label={t`My score`} />
+          <StarIcon weight="fill" className="size-8 shrink-0 cursor-pointer text-primary" aria-label={t`My score`} />
         }
         onClick={() => setOpen(true)}
         className={className}

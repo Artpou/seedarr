@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { BooksIcon, TrashIcon } from "@phosphor-icons/react";
 import type { ListMediaQuery } from "@seedarr/contracts";
 import type { Media } from "@seedarr/sdk";
 import { useNavigate } from "@tanstack/react-router";
 import { type OnChangeFn, type RowSelectionState, type SortingState, useTable } from "@tanstack/react-table";
-import { LibraryIcon, Trash2Icon } from "lucide-react";
 
 import { DiscoverSectionLabel } from "@/shared/components/discover-section-label";
 import { InfiniteSentinel } from "@/shared/components/sentinel/infinite-sentinel";
@@ -108,7 +108,7 @@ export function DownloadsView({ search }: DownloadsViewProps) {
       <SentinelStuck setIsStuck={setIsStuck} marginTop={-30} />
 
       {isMobile && !tvMode ? (
-        <DiscoverSectionLabel icon={LibraryIcon}>
+        <DiscoverSectionLabel icon={BooksIcon}>
           <Trans>Library</Trans>
         </DiscoverSectionLabel>
       ) : null}
@@ -250,7 +250,7 @@ function DownloadsLibraryTable({
           <span className="text-sm font-medium">
             {selectedIds.length} <Trans>selected</Trans>
           </span>
-          <Button variant="destructive" size="sm" icon={Trash2Icon} onClick={() => setDeleteDialogOpen(true)}>
+          <Button variant="destructive" size="sm" icon={TrashIcon} onClick={() => setDeleteDialogOpen(true)}>
             <Trans>Delete</Trans>
           </Button>
         </div>

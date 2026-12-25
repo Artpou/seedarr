@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { HardDriveIcon, HardDrivesIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Download, Media } from "@seedarr/sdk";
 import {
   createColumnHelper,
@@ -11,7 +12,6 @@ import {
   sortFn_text,
   tableFeatures,
 } from "@tanstack/react-table";
-import { HardDriveIcon, ServerIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -116,7 +116,7 @@ export function useDownloadTableColumns({ canDelete, onDelete }: UseDownloadTabl
                     {hasRemote && (
                       <TooltipWrapper tooltip={<Trans>Remote server</Trans>}>
                         <span className="inline-flex">
-                          <ServerIcon className="size-3.5 text-muted-foreground" />
+                          <HardDrivesIcon className="size-3.5 text-muted-foreground" />
                         </span>
                       </TooltipWrapper>
                     )}
@@ -152,7 +152,7 @@ export function useDownloadTableColumns({ canDelete, onDelete }: UseDownloadTabl
                   <Button
                     variant="destructive"
                     size="sm"
-                    icon={Trash2Icon}
+                    icon={TrashIcon}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(row.id);

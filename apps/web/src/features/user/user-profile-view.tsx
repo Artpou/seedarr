@@ -44,19 +44,19 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
     [requestsData],
   );
 
-  const recentlyViewed = useSectionMedia(PROFILE_SECTIONS.recentlyViewed, id, q);
+  const recentlyReviewed = useSectionMedia(PROFILE_SECTIONS.recentlyReviewed, id, q);
   const topRated = useSectionMedia(PROFILE_SECTIONS.topRated, id, q);
   const watchList = useSectionMedia(PROFILE_SECTIONS.watchList, id, q);
   const likes = useSectionMedia(PROFILE_SECTIONS.likes, id, q);
 
-  const sections = [recentlyViewed, topRated, watchList, likes];
+  const sections = [recentlyReviewed, topRated, watchList, likes];
   const isEmpty = sections.every((section) => !section.isPending && section.items.length === 0);
   const displayName = profileUser.pseudo || profileUser.username;
 
   return (
     <Container className="space-y-8">
       {!mobileOwnProfile && (
-        <StatSurfaceGlow className="mb-1 p-6 sm:p-8">
+        <StatSurfaceGlow className="p-6 sm:p-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-10 xl:gap-14">
             <div className="flex shrink-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6 lg:max-w-[min(100%,28rem)]">
               <div className="relative shrink-0">
@@ -80,7 +80,7 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
       )}
 
       {mobileOwnProfile && (
-        <div className="mb-2 space-y-2">
+        <div className="space-y-2">
           <ProfilePageNav userId={id} />
           <UserProfileStats userId={id} />
         </div>
@@ -96,7 +96,7 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
 
       {(
         [
-          [PROFILE_SECTIONS.recentlyViewed, recentlyViewed],
+          [PROFILE_SECTIONS.recentlyReviewed, recentlyReviewed],
           [PROFILE_SECTIONS.topRated, topRated],
           [PROFILE_SECTIONS.watchList, watchList],
           [PROFILE_SECTIONS.likes, likes],

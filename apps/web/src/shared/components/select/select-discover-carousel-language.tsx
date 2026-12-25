@@ -1,10 +1,7 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 
-import { Select } from "@/shared/components/select/select";
-import {
-  TMDB_ORIGINAL_LANGUAGE_CODES,
-  tmdbOriginalLanguageLabel,
-} from "@/shared/helpers/tmdb-original-language.helper";
+import { SelectLanguage } from "@/shared/components/select/select-language";
+import { TMDB_ORIGINAL_LANGUAGE_CODES } from "@/shared/helpers/tmdb-original-language.helper";
 
 interface SelectDiscoverCarouselLanguageProps {
   value: string | null;
@@ -17,20 +14,12 @@ export function SelectDiscoverCarouselLanguage({
   onValueChange,
   triggerClassName,
 }: SelectDiscoverCarouselLanguageProps) {
-  const { i18n } = useLingui();
-  const locale = i18n.locale;
-
   return (
-    <Select
-      value={value ?? "none"}
-      onValueChange={(next) => onValueChange(next === "none" ? null : next)}
-      options={[
-        { value: "none", label: <Trans>None</Trans> },
-        ...TMDB_ORIGINAL_LANGUAGE_CODES.map((code) => ({
-          value: code,
-          label: tmdbOriginalLanguageLabel(code, locale),
-        })),
-      ]}
+    <SelectLanguage
+      value={value}
+      onValueChange={onValueChange}
+      languages={TMDB_ORIGINAL_LANGUAGE_CODES}
+      noneLabel={<Trans>None</Trans>}
       triggerClassName={triggerClassName}
     />
   );

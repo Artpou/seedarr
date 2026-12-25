@@ -31,7 +31,7 @@ Keep both aligned when changing brand colors.
 - **Primary (lime)**: `oklch(0.63 0.13 135)` — signature accent.
 - **Dark default**: background ~`oklch(0.22 0.004 240)`, cards slightly lighter.
 - **Radius**: `--radius: 0.45rem`.
-- **Icons**: Lucide React with `Icon` suffix (`HomeIcon`, `SettingsIcon`).
+- **Icons**: Phosphor React with `Icon` suffix (`HouseIcon`, `GearIcon`), `weight="regular"` by default. Use `weight="fill"` for active states (liked, rated, playing).
 - **Primitives**: existing shadcn/Radix under `apps/web/src/shared/ui/*`.
 
 ## Two UI modes

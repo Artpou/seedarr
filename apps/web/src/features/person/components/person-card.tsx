@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { UserIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { UserIcon } from "lucide-react";
 
 import { Card, CardContent } from "@/shared/ui/card";
 

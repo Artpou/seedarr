@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { PlugZapIcon, SaveIcon } from "lucide-react";
+import { FloppyDiskIcon, PlugChargingIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/shared/ui/button";
 
@@ -27,7 +27,7 @@ export function ModuleConfigActions({
           type="button"
           variant="secondary"
           size="lg"
-          icon={PlugZapIcon}
+          icon={PlugChargingIcon}
           onClick={onTest}
           disabled={isPending}
           loading={isTesting}
@@ -35,7 +35,7 @@ export function ModuleConfigActions({
           <Trans>Test connection</Trans>
         </Button>
       )}
-      <Button type="submit" size="lg" icon={SaveIcon} disabled={!canSave || isPending} loading={isSaving}>
+      <Button type="submit" size="lg" icon={FloppyDiskIcon} disabled={!canSave || isPending} loading={isSaving}>
         <Trans>Save</Trans>
       </Button>
     </div>

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 
+import { PauseIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
-import { PauseIcon } from "lucide-react";
 
 import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 import { Card } from "@/shared/ui/card";
@@ -116,7 +116,7 @@ export function DownloadNetworkChart({ download }: DownloadNetworkChartProps) {
       {isPaused && (
         <div className="absolute inset-0 flex items-center justify-center bg-card/60 rounded-xl">
           <div className="flex items-center justify-center size-10 rounded-full bg-warning/20 text-warning">
-            <PauseIcon className="size-5 fill-current" />
+            <PauseIcon weight="fill" className="size-5" />
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { FilmSlateIcon, TelevisionIcon } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ClapperboardIcon, TvIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { StatBlock } from "@/shared/components/stats/stat-block";
@@ -28,7 +28,7 @@ export function UserProfileStats({ userId, className }: UserProfileStatsProps) {
             value: data.movies.thisYear,
             label: <Trans>Movies</Trans>,
             sublabel: <Trans>this year</Trans>,
-            icon: <ClapperboardIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />,
+            icon: <FilmSlateIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />,
           },
         ]
       : []),
@@ -37,7 +37,7 @@ export function UserProfileStats({ userId, className }: UserProfileStatsProps) {
       value: data.movies.allTime,
       label: <Trans>Movies</Trans>,
       sublabel: <Trans>all time</Trans>,
-      icon: isMobile ? <ClapperboardIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : undefined,
+      icon: isMobile ? <FilmSlateIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : undefined,
     },
     ...(!isMobile
       ? [
@@ -46,7 +46,7 @@ export function UserProfileStats({ userId, className }: UserProfileStatsProps) {
             value: data.tv.thisYear,
             label: <Trans>TV</Trans>,
             sublabel: <Trans>this year</Trans>,
-            icon: <TvIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />,
+            icon: <TelevisionIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />,
           },
         ]
       : []),
@@ -55,7 +55,7 @@ export function UserProfileStats({ userId, className }: UserProfileStatsProps) {
       value: data.tv.allTime,
       label: <Trans>TV</Trans>,
       sublabel: <Trans>all time</Trans>,
-      icon: isMobile ? <TvIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : undefined,
+      icon: isMobile ? <TelevisionIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : undefined,
     },
   ].filter((block) => block.value > 0);
 

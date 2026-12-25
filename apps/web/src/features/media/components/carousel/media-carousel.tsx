@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 
+import type { Icon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import type { LucideIcon } from "lucide-react";
 
 import { CarouselItem } from "@/shared/ui/carousel";
 import { CarouselSeeMoreSlide } from "@/shared/ui/carousel-see-more-slide";
@@ -18,7 +18,7 @@ const MAX_ITEMS = 20;
 
 interface MediaCarouselProps {
   title: string | ReactNode;
-  titleIcon?: LucideIcon;
+  titleIcon?: Icon;
   data: Media[];
   seeMoreTo?: string;
   seeMoreSearch?: Record<string, unknown>;

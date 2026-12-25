@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { ArrowDownIcon, ArrowUpIcon, ScalesIcon, UsersIcon } from "@phosphor-icons/react";
 import { formatBytes } from "@seedarr/shared";
-import { ArrowDownIcon, ArrowUpIcon, ScaleIcon, UsersIcon } from "lucide-react";
 
 interface DownloadNetworkCardProps {
   type: "download" | "upload" | "peers" | "ratio";
@@ -17,7 +17,7 @@ const CONFIG = {
     colorClass: "text-blue bg-blue/10",
   },
   ratio: {
-    icon: ScaleIcon,
+    icon: ScalesIcon,
     colorClass: "text-red bg-red/10",
   },
   peers: {

@@ -50,6 +50,7 @@ export function MediaCardPreview({ media, detailLinkProps }: MediaCardPreviewPro
     enabled: enabled && media.type === "tv",
   });
   const imdbRating = movieDetails.data?.imdbRating ?? tvDetails.data?.imdbRating;
+  const isDetailsPending = media.type === "movie" ? movieDetails.isPending : tvDetails.isPending;
 
   const categories = media.categories?.split(", ").filter(Boolean) ?? [];
 
@@ -78,7 +79,12 @@ export function MediaCardPreview({ media, detailLinkProps }: MediaCardPreviewPro
         </div>
 
         <div className="flex items-center gap-2 text-xs flex-wrap">
-          <MediaBadgeRating media={media} imdbRating={imdbRating} />
+          <MediaBadgeRating
+            media={media}
+            tmdbRating={movieDetails.data?.movie.vote_average ?? tvDetails.data?.tv.vote_average}
+            imdbRating={imdbRating}
+            loading={isDetailsPending}
+          />
           <MediaBadgeDate date={media.release_date} yearOnly />
         </div>
 

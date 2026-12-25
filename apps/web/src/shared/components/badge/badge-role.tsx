@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { CrownIcon, EyeglassesIcon, ShieldCheckIcon, UserCheckIcon } from "@phosphor-icons/react";
 import type { UserRole } from "@seedarr/contracts";
-import { CrownIcon, GlassesIcon, ShieldCheckIcon, UserCheckIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge, type BadgeProps } from "@/shared/ui/badge";
@@ -17,7 +17,7 @@ const roleConfig: Record<
   owner: { icon: CrownIcon, variant: "red-outline", iconClass: "text-red" },
   admin: { icon: ShieldCheckIcon, variant: "purple-outline", iconClass: "text-purple" },
   member: { icon: UserCheckIcon, variant: "primary-outline", iconClass: "text-primary" },
-  viewer: { icon: GlassesIcon, variant: "blue-outline", iconClass: "text-blue" },
+  viewer: { icon: EyeglassesIcon, variant: "blue-outline", iconClass: "text-blue" },
 };
 
 export const ROLE_LABELS: Record<UserRole, ReturnType<typeof msg>> = {

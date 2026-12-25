@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { t } from "@lingui/core/macro";
-import { StarHalfIcon, StarIcon } from "lucide-react";
+import { StarHalfIcon, StarIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 
@@ -62,13 +62,14 @@ export function MediaStarRating({ value, onChange, size = "md", className, readO
             aria-label={t`${starIndex} stars`}
           >
             {half ? (
-              <StarHalfIcon className={cn(SIZE_CLASS[size], "fill-primary text-primary transition-colors")} />
+              <StarHalfIcon weight="fill" className={cn(SIZE_CLASS[size], "text-primary transition-colors")} />
             ) : (
               <StarIcon
+                weight={full ? "fill" : "regular"}
                 className={cn(
                   SIZE_CLASS[size],
                   "transition-colors",
-                  full ? "fill-primary text-primary" : "fill-transparent text-muted-foreground/60",
+                  full ? "text-primary" : "text-muted-foreground/60",
                 )}
               />
             )}

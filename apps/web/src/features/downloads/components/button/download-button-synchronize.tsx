@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useIsMobile } from "@/shared/hooks/use-mobile";
@@ -105,7 +105,7 @@ export function DownloadButtonSynchronize({ topbar = false }: DownloadButtonSync
         onClick={handleSync}
         loading={syncMutation.isPending}
         disabled={tvMode}
-        icon={RefreshCwIcon}
+        icon={ArrowsClockwiseIcon}
       >
         {!iconOnly && <Trans>Synchronize</Trans>}
       </Button>

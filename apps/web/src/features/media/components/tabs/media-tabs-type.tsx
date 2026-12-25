@@ -1,8 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react";
+import { FilmStripIcon, SquaresFourIcon, TelevisionIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { useNavigate } from "@tanstack/react-router";
-import { FilmIcon, LayoutGridIcon, TvIcon } from "lucide-react";
 
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 
@@ -13,9 +13,9 @@ interface MediaTypeTabsProps {
 }
 
 const TAB_OPTIONS = [
-  { value: "all" as const, icon: LayoutGridIcon, label: msg({ id: "media-type.all", message: "All" }) },
-  { value: "movie" as const, icon: FilmIcon, label: msg({ id: "media-type.movies", message: "Movies" }) },
-  { value: "tv" as const, icon: TvIcon, label: msg({ id: "media-type.tv-shows", message: "TV Shows" }) },
+  { value: "all" as const, icon: SquaresFourIcon, label: msg({ id: "media-type.all", message: "All" }) },
+  { value: "movie" as const, icon: FilmStripIcon, label: msg({ id: "media-type.movies", message: "Movies" }) },
+  { value: "tv" as const, icon: TelevisionIcon, label: msg({ id: "media-type.tv-shows", message: "TV Shows" }) },
 ] as const;
 
 export function MediaTypeTabs({ value }: MediaTypeTabsProps) {

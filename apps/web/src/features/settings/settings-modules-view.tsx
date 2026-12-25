@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { GearIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { Module } from "@seedarr/sdk";
 import { formatError } from "@seedarr/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +15,6 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { SettingsIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/shared/ui/badge";
@@ -59,7 +59,7 @@ function ModuleInfoBadges({ item }: { item: ModuleListItem }) {
     <div className="flex flex-wrap items-center gap-1.5">
       {(item.catalog.recommended || item.installed?.recommended) && (
         <Badge variant="default" className="shrink-0 text-[10px] gap-1">
-          <SparklesIcon className="size-3" />
+          <SparkleIcon className="size-3" />
           <Trans>Recommended</Trans>
         </Badge>
       )}
@@ -187,7 +187,7 @@ export function SettingsModulesView({ filter, search, onFilterChange }: Settings
                   <Button
                     variant="secondary"
                     size="icon-sm"
-                    icon={SettingsIcon}
+                    icon={GearIcon}
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate({ to: "/settings/modules/$id", params: { id: mod.id } });

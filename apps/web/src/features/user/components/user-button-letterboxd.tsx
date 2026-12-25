@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ArchiveIcon, ArrowSquareOutIcon, ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import type { User } from "@seedarr/sdk";
 import { MAX_ZIP_BYTES } from "@seedarr/shared";
-import { ExternalLinkIcon, FolderArchiveIcon, RefreshCwIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -48,7 +48,7 @@ export function UserButtonLetterboxd({ user, variant = "default", className }: U
           setFile(null);
           setImportOpen(true);
         }}
-        icon={FolderArchiveIcon}
+        icon={ArchiveIcon}
       >
         <Trans>Import</Trans>
       </Button>
@@ -58,7 +58,7 @@ export function UserButtonLetterboxd({ user, variant = "default", className }: U
           size="sm"
           loading={syncLetterboxd.isPending}
           onClick={() => syncLetterboxd.mutate()}
-          icon={RefreshCwIcon}
+          icon={ArrowsClockwiseIcon}
         >
           <Trans>Sync</Trans>
         </Button>
@@ -124,7 +124,7 @@ export function UserButtonLetterboxd({ user, variant = "default", className }: U
                   className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
                   letterboxd.com/settings/data
-                  <ExternalLinkIcon className="size-3.5" />
+                  <ArrowSquareOutIcon className="size-3.5" />
                 </a>
               </div>
             </section>

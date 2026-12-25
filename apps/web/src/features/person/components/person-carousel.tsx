@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
-import { UsersIcon } from "lucide-react";
+import { UsersIcon } from "@phosphor-icons/react";
 
 import { CarouselItem } from "@/shared/ui/carousel";
 import { CarouselWrapper } from "@/shared/ui/carousel-wrapper";

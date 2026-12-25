@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 
 import { countryToTmdbLocale } from "@/shared/helpers/i18n.helper";
 import { useIsMobile } from "@/shared/hooks/use-mobile";

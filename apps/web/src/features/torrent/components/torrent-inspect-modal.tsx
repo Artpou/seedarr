@@ -1,8 +1,8 @@
 import { Trans } from "@lingui/react/macro";
+import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import type { Torrent } from "@seedarr/sdk";
 import { formatError } from "@seedarr/shared";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2Icon, TriangleAlertIcon } from "lucide-react";
 
 import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -47,7 +47,7 @@ export function TorrentInspectModal({ open, onOpenChange, torrent, magnetUri }: 
           <div className="space-y-4">
             {inspectData.peersFound > 0 ? (
               <div className="flex gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
-                <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-emerald-500" />
                 <div className="space-y-1">
                   <p className="font-medium">
                     <Trans>{inspectData.peersFound} peers connected</Trans>
@@ -59,7 +59,7 @@ export function TorrentInspectModal({ open, onOpenChange, torrent, magnetUri }: 
               </div>
             ) : (
               <div className="flex gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4">
-                <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
+                <WarningIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
                 <div className="space-y-1">
                   <p className="font-medium text-destructive">
                     <Trans>No peers detected</Trans>

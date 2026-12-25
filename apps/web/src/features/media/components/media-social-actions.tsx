@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { t } from "@lingui/core/macro";
+import { ClockIcon, HeartIcon, StarIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { ClockPlusIcon, HeartIcon, StarIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -47,7 +47,7 @@ export function MediaSocialActions({ media, className, size = "xl" }: MediaSocia
             : undefined
         }
       >
-        <StarIcon className={cn(media.userScore != null && "fill-white")} />
+        <StarIcon weight={media.userScore != null ? "fill" : "regular"} />
       </Button>
       <Button
         size={iconSize}
@@ -69,7 +69,7 @@ export function MediaSocialActions({ media, className, size = "xl" }: MediaSocia
             : undefined
         }
       >
-        <HeartIcon className={cn(media.liked && "fill-white")} />
+        <HeartIcon weight={media.liked ? "fill" : "regular"} />
       </Button>
       <Button
         size={iconSize}
@@ -91,7 +91,7 @@ export function MediaSocialActions({ media, className, size = "xl" }: MediaSocia
             : undefined
         }
       >
-        <ClockPlusIcon className={cn(media.inWatchList && "text-white")} />
+        <ClockIcon className={cn(media.inWatchList && "text-white")} />
       </Button>
       <MediaReview media={media} open={open} onOpenChange={setOpen} />
     </div>

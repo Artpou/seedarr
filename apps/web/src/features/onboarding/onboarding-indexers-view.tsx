@@ -2,8 +2,8 @@ import { useState } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { LightningIcon } from "@phosphor-icons/react";
 import { MODULE_CATALOG } from "@seedarr/shared";
-import { ZapIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -85,7 +85,7 @@ export function OnboardingIndexersView({ onBack }: OnboardingIndexersViewProps) 
             <Trans>Recommended</Trans>
           </Badge>
           <div className="mt-4 flex items-center gap-2">
-            <ZapIcon className="text-primary size-4" />
+            <LightningIcon className="text-primary size-4" />
             <h3 className="font-semibold">Torrentio</h3>
           </div>
           <p className="text-muted-foreground mt-1 text-xs">

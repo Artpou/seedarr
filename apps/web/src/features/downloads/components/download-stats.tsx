@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowDownIcon, FilmSlateIcon, HardDriveIcon, HardDrivesIcon, TelevisionIcon } from "@phosphor-icons/react";
 import { formatBytes } from "@seedarr/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDownIcon, ClapperboardIcon, HardDriveIcon, ServerIcon, TvIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { StatBlock } from "@/shared/components/stats/stat-block";
@@ -21,7 +21,7 @@ interface StorageSpace {
 function StorageBar({ space, kind }: { space: StorageSpace; kind: "local" | "remote" }) {
   const { t } = useLingui();
   const { seedarrUsed, diskUsed, diskTotal } = space;
-  const Icon = kind === "local" ? HardDriveIcon : ServerIcon;
+  const Icon = kind === "local" ? HardDriveIcon : HardDrivesIcon;
   const label = kind === "local" ? t`Local storage` : t`Remote storage`;
 
   const seedarrPct = diskTotal ? Math.min(100, (seedarrUsed / diskTotal) * 100) : 100;
@@ -112,14 +112,14 @@ export function LibraryStats() {
             value={stats.movies.count}
             label={<Trans>Movies</Trans>}
             sublabel={formatBytes(stats.movies.totalSize)}
-            icon={<ClapperboardIcon className={statIconClass} aria-hidden />}
+            icon={<FilmSlateIcon className={statIconClass} aria-hidden />}
             className="flex w-full justify-center border-r border-border/50 px-2 sm:px-3"
           />
           <StatBlock
             value={stats.tv.count}
             label={<Trans>TV</Trans>}
             sublabel={formatBytes(stats.tv.totalSize)}
-            icon={<TvIcon className={statIconClass} aria-hidden />}
+            icon={<TelevisionIcon className={statIconClass} aria-hidden />}
             className="flex w-full justify-center border-r border-border/50 px-2 sm:px-3"
           />
           <StatBlock

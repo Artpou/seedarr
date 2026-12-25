@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { ClockIcon } from "lucide-react";
+import { ClockIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/shared/ui/button";
 import { LabelWrapper } from "@/shared/ui/label";

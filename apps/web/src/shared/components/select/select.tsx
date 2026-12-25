@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "@/shared/ui/button";
@@ -22,6 +22,8 @@ type SelectOption<T extends string = string> = {
   value: T;
   label: ReactNode;
   image?: string;
+  /** Matched by the search box when `label` is not a string. */
+  searchText?: string;
 };
 
 interface BaseSelectProps<T extends string = string> {
@@ -71,7 +73,7 @@ function SelectTriggerButton({
       {...props}
     >
       <span className="min-w-0 flex-1 truncate text-left font-medium">{children}</span>
-      <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+      <CaretDownIcon className="size-4 shrink-0 opacity-50" />
     </Button>
   );
 }
@@ -123,8 +125,8 @@ export function Select<T extends string = string>(props: SelectProps<T>) {
     if (onSearchChange || !search.trim()) return options;
     const q = search.trim().toLowerCase();
     return options.filter((option) => {
-      if (typeof option.label === "string") return option.label.toLowerCase().includes(q);
-      return String(option.value).toLowerCase().includes(q);
+      const text = option.searchText ?? (typeof option.label === "string" ? option.label : option.value);
+      return text.toLowerCase().includes(q);
     });
   }, [options, onSearchChange, search]);
 

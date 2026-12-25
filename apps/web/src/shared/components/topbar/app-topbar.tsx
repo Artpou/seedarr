@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react";
 import { useLingui } from "@lingui/react/macro";
+import { ArrowLeftIcon, GearIcon, MoonIcon, SunIcon, UserIcon } from "@phosphor-icons/react";
 import { Link, useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router";
-import { ArrowLeftIcon, MoonIcon, SettingsIcon, SunIcon, UserIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { SelectI18nLang } from "@/shared/components/select/select-i18n-lang";
@@ -142,7 +142,7 @@ export function AppTopbar({ isAuthenticated = true }: AppTopbarProps) {
                     className="shrink-0 rounded-full border border-border"
                     size="icon"
                     aria-label={t`Settings`}
-                    icon={SettingsIcon}
+                    icon={GearIcon}
                     onClick={() => navigate({ to: "/settings", search: {} })}
                   />
                 </>
@@ -238,7 +238,7 @@ export function AppTopbar({ isAuthenticated = true }: AppTopbarProps) {
                   size="icon-lg"
                   asChild
                   aria-label={t`Settings`}
-                  icon={SettingsIcon}
+                  icon={GearIcon}
                 >
                   <Link to="/settings" search={{}} />
                 </Button>

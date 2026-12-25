@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowsClockwiseIcon, HardDrivesIcon, MegaphoneIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
-import { AlertCircleIcon, MegaphoneIcon, RefreshCwIcon, ServerIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -103,7 +103,7 @@ function DownloadEntry({
             <Button
               size="icon"
               variant="secondary"
-              icon={RefreshCwIcon}
+              icon={ArrowsClockwiseIcon}
               disabled={recheckTorrent.isPending}
               onClick={() => recheckTorrent.mutate(download.id)}
               tooltip={tvMode ? undefined : <Trans>Recheck torrent</Trans>}
@@ -135,7 +135,7 @@ function DownloadEntry({
             <Button
               size="icon"
               variant="secondary"
-              icon={ServerIcon}
+              icon={HardDrivesIcon}
               disabled={transfer.isPending}
               onClick={() => transfer.mutate(download.id)}
               tooltip={tvMode ? undefined : <Trans>Transfer torrent</Trans>}
@@ -147,7 +147,7 @@ function DownloadEntry({
 
       {download.error && (
         <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-          <AlertCircleIcon className="size-4 text-destructive shrink-0 mt-0.5" />
+          <WarningCircleIcon className="size-4 text-destructive shrink-0 mt-0.5" />
           <p className="text-sm text-destructive">{download.error}</p>
         </div>
       )}

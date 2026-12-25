@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { GlobeIcon } from "lucide-react";
+import { GlobeIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { getFlagUrl } from "@/shared/helpers/lang.helper";

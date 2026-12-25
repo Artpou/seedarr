@@ -1,10 +1,10 @@
 import { useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { CheckIcon, FilmSlateIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@uidotdev/usehooks";
-import { CheckIcon, ClapperboardIcon, SearchIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { SeedarrLoader } from "@/shared/components/seedarr-loader";
@@ -74,7 +74,7 @@ export function MediaSearchModal({ open, onOpenChange, downloadId, mediaId, medi
         </DialogHeader>
 
         <div className="relative">
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
           <Input
             placeholder={t`Search${mediaType === "tv" ? " TV shows" : mediaType === "movie" ? " movies" : ""}...`}
             value={query}
@@ -126,7 +126,7 @@ function MediaSearchResults({
   if (!hasQuery) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-        <SearchIcon className="size-10 opacity-20 mb-2" />
+        <MagnifyingGlassIcon className="size-10 opacity-20 mb-2" />
         <p className="text-sm">
           <Trans>Type to search</Trans>
         </p>
@@ -145,7 +145,7 @@ function MediaSearchResults({
   if (results.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-        <SearchIcon className="size-10 opacity-20 mb-2" />
+        <MagnifyingGlassIcon className="size-10 opacity-20 mb-2" />
         <p className="text-sm">
           <Trans>No results found</Trans>
         </p>
@@ -174,7 +174,7 @@ function MediaSearchResults({
                 <img src={getPosterUrl(item.poster_path, "w92")} alt={item.title} className="size-full object-cover" />
               ) : (
                 <div className="size-full flex items-center justify-center">
-                  <ClapperboardIcon className="size-5 text-muted-foreground" />
+                  <FilmSlateIcon className="size-5 text-muted-foreground" />
                 </div>
               )}
             </div>
@@ -231,7 +231,7 @@ export function MediaSearchPicker({ mediaType, selectedMedia, onSelect, fileName
       )}
 
       <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+        <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder={t`Search${mediaType === "tv" ? " TV shows" : mediaType === "movie" ? " movies" : ""}...`}
           value={query}
@@ -246,7 +246,7 @@ export function MediaSearchPicker({ mediaType, selectedMedia, onSelect, fileName
 
       {!hasQuery ? (
         <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-          <SearchIcon className="size-10 opacity-20 mb-2" />
+          <MagnifyingGlassIcon className="size-10 opacity-20 mb-2" />
           <p className="text-sm">
             <Trans>Type to search</Trans>
           </p>

@@ -1,40 +1,40 @@
-import type { ActivityAction } from "@seedarr/contracts";
 import {
   ActivityIcon,
-  AlertTriangleIcon,
+  ArrowsClockwiseIcon,
   DownloadIcon,
   EyeIcon,
   HardDriveIcon,
-  LogInIcon,
-  LogOutIcon,
-  type LucideIcon,
+  type Icon,
   PencilIcon,
-  PuzzleIcon,
-  RefreshCwIcon,
-  Trash2Icon,
+  PuzzlePieceIcon,
+  SignInIcon,
+  SignOutIcon,
+  TrashIcon,
   UserMinusIcon,
   UserPlusIcon,
-} from "lucide-react";
+  WarningIcon,
+} from "@phosphor-icons/react";
+import type { ActivityAction } from "@seedarr/contracts";
 
-const ACTIVITY_ACTION_ICONS: Record<ActivityAction, LucideIcon> = {
-  USER_LOGIN: LogInIcon,
+const ACTIVITY_ACTION_ICONS: Record<ActivityAction, Icon> = {
+  USER_LOGIN: SignInIcon,
   USER_CREATE: UserPlusIcon,
-  USER_LOGOUT: LogOutIcon,
+  USER_LOGOUT: SignOutIcon,
   USER_DELETE: UserMinusIcon,
   USER_MODIFY: PencilIcon,
   DOWNLOAD_START: DownloadIcon,
-  DOWNLOAD_DELETE: Trash2Icon,
+  DOWNLOAD_DELETE: TrashIcon,
   DOWNLOAD_COMPLETE: DownloadIcon,
   DOWNLOAD_TRANSFERRED: HardDriveIcon,
-  REMOTE_SYNC: RefreshCwIcon,
-  ADDON_ENABLE: PuzzleIcon,
-  ADDON_DISABLE: PuzzleIcon,
-  ADDON_MODIFY: PuzzleIcon,
+  REMOTE_SYNC: ArrowsClockwiseIcon,
+  ADDON_ENABLE: PuzzlePieceIcon,
+  ADDON_DISABLE: PuzzlePieceIcon,
+  ADDON_MODIFY: PuzzlePieceIcon,
   MEDIA_WATCH: EyeIcon,
-  SYSTEM_ERROR: AlertTriangleIcon,
+  SYSTEM_ERROR: WarningIcon,
 };
 
-export function getActivityActionIcon(action: string): LucideIcon {
+export function getActivityActionIcon(action: string): Icon {
   return ACTIVITY_ACTION_ICONS[action as ActivityAction] ?? ActivityIcon;
 }
 

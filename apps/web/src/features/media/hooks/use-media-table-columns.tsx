@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ClockIcon, HeartIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import {
   createColumnHelper,
@@ -10,7 +11,6 @@ import {
   sortFn_text,
   tableFeatures,
 } from "@tanstack/react-table";
-import { ClockPlusIcon, HeartIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { DataTableColumnHeader } from "@/shared/ui/data-table-column-header";
@@ -71,12 +71,12 @@ export function useMediaTableColumns({ showActions = true }: { showActions?: boo
 
                   {m.liked && (
                     <Badge variant="glass">
-                      <HeartIcon className="fill-primary text-primary shrink-0" />
+                      <HeartIcon weight="fill" className="text-primary shrink-0" />
                     </Badge>
                   )}
                   {m.inWatchList && (
                     <Badge variant="glass">
-                      <ClockPlusIcon className="text-primary shrink-0" />
+                      <ClockIcon className="text-primary shrink-0" />
                     </Badge>
                   )}
                   <MediaBadgeRating media={m} />

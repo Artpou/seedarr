@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ArrowsLeftRightIcon, CaretDownIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightLeftIcon, ChevronDownIcon, Trash2Icon } from "lucide-react";
 
 import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 import { Button } from "@/shared/ui/button";
@@ -73,21 +73,21 @@ function ServerEntry({ download, mediaType }: { download: Download; mediaType?: 
 
         <DropDrawer>
           <DropDrawerTrigger asChild>
-            <Button variant="secondary" icon={ChevronDownIcon}>
+            <Button variant="secondary" icon={CaretDownIcon}>
               <Trans>Actions</Trans>
             </Button>
           </DropDrawerTrigger>
           <DropDrawerContent className="min-w-48 w-auto">
             <DropDrawerGroup>
               <DropDrawerItem
-                icon={<ArrowRightLeftIcon className="size-4" />}
+                icon={<ArrowsLeftRightIcon className="size-4" />}
                 onSelect={() => setShowChangeMedia(true)}
               >
                 <Trans>Change media</Trans>
               </DropDrawerItem>
               <DropDrawerItem
                 variant="destructive"
-                icon={<Trash2Icon className="size-4" />}
+                icon={<TrashIcon className="size-4" />}
                 disabled={deleteDownload.isPending}
                 onSelect={() => setShowDeleteConfirm(true)}
               >

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { FilmStripIcon, MagnifyingGlassIcon, SquaresFourIcon, TelevisionIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useDebounce } from "@uidotdev/usehooks";
-import { FilmIcon, LayoutGridIcon, SearchIcon, TvIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
@@ -125,9 +125,9 @@ export function TvSearchView({ search }: TvSearchViewProps) {
 
   const filterTabs = useMemo(
     () => [
-      { value: "all" as const, label: <Trans>All</Trans>, icon: LayoutGridIcon },
-      { value: "movie" as const, label: <Trans>Movies</Trans>, icon: FilmIcon },
-      { value: "tv" as const, label: <Trans>TV Shows</Trans>, icon: TvIcon },
+      { value: "all" as const, label: <Trans>All</Trans>, icon: SquaresFourIcon },
+      { value: "movie" as const, label: <Trans>Movies</Trans>, icon: FilmStripIcon },
+      { value: "tv" as const, label: <Trans>TV Shows</Trans>, icon: TelevisionIcon },
     ],
     [],
   );
@@ -147,7 +147,7 @@ export function TvSearchView({ search }: TvSearchViewProps) {
     if (!isSearching) {
       return (
         <div className="flex min-h-[40vh] flex-col items-center justify-center px-6 text-center">
-          <SearchIcon className="mb-4 size-16 text-muted-foreground/25" />
+          <MagnifyingGlassIcon className="mb-4 size-16 text-muted-foreground/25" />
           <p className="text-lg text-muted-foreground">
             <Trans>Use the keyboard to search movies and TV shows</Trans>
           </p>

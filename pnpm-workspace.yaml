@@ -22,7 +22,7 @@ catalog:
   clsx: "^2.1.1"
   tailwind-merge: "^3.4.0"
   tailwindcss: "^4.1.18"
-  lucide-react: "^0.562.0"
+  "@phosphor-icons/react": "^2.1.10"
   react: "^19.2.3"
   react-dom: "^19.2.3"
   tmdb-ts: "^2.0.3"

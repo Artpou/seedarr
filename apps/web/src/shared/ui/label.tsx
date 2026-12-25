@@ -1,9 +1,9 @@
 import type * as React from "react";
 import type { ReactNode } from "react";
 
+import type { Icon } from "@phosphor-icons/react";
 import * as LabelPrimitive from "@radix-ui/react-label";
 import { cva, type VariantProps } from "class-variance-authority";
-import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ function Label({ className, variant = "default", size = "default", ...props }: L
 
 interface LabelWrapperProps {
   label?: ReactNode;
-  icon?: LucideIcon;
+  icon?: Icon;
   htmlFor?: string;
   className?: string;
   children: ReactNode;
