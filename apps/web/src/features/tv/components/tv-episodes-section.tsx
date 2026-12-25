@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { CaretDownIcon, CaretUpIcon, FilmSlateIcon, MagnetIcon } from "@phosphor-icons/react";
 import type { Download, Media, TMDBTvDetails } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDownIcon, ChevronUpIcon, ClapperboardIcon, MagnetIcon } from "lucide-react";
 
 import { DialogDelete } from "@/shared/components/dialog/dialog-delete";
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
@@ -234,7 +234,7 @@ export function TvEpisodesSection({ tv, media, downloads }: TvEpisodesSectionPro
                     </div>
                   ) : (
                     <div className="flex aspect-video w-full items-center justify-center rounded-md bg-muted">
-                      <ClapperboardIcon className="size-10 text-muted-foreground" />
+                      <FilmSlateIcon className="size-10 text-muted-foreground" />
                     </div>
                   )}
 
@@ -279,7 +279,7 @@ export function TvEpisodesSection({ tv, media, downloads }: TvEpisodesSectionPro
                     </div>
                     {hasDownload && !tvMode && (
                       <Button size="icon-sm" variant="ghost" onClick={toggleExpand} aria-label={t`Toggle details`}>
-                        {isExpanded ? <ChevronUpIcon className="size-4" /> : <ChevronDownIcon className="size-4" />}
+                        {isExpanded ? <CaretUpIcon className="size-4" /> : <CaretDownIcon className="size-4" />}
                       </Button>
                     )}
                   </div>

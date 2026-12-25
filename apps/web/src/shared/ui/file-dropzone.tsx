@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
-import { FileIcon, UploadIcon, XIcon } from "lucide-react";
+import { FileIcon, UploadIcon, XIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";

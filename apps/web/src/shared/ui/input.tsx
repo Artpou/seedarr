@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { useState } from "react";
 
-import { EyeIcon, EyeOffIcon, SearchIcon, XIcon } from "lucide-react";
+import { CaretDownIcon, CaretUpIcon, EyeIcon, EyeSlashIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -66,36 +66,70 @@ function Input({
         search && "pl-12",
         password && (h === "lg" ? "pr-12" : "pr-10"),
         showSearchClear && "pr-10",
+        type === "number" &&
+          "pr-10 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
         className,
       )}
       {...props}
     />
   );
 
-  const field = password ? (
-    <div className="relative w-full">
-      {input}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        rounded
-        className={cn(
-          "absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:bg-card hover:text-foreground",
-          h === "lg" ? "right-1.5" : "right-1",
-        )}
-        onClick={() => setRevealed((v) => !v)}
-        aria-label={revealed ? "Hide" : "Show"}
-        icon={revealed ? EyeOffIcon : EyeIcon}
-      />
-    </div>
-  ) : (
-    input
-  );
+  /** stepUp/stepDown fire no event, so dispatch one for React to run `onChange`. */
+  const step = (button: HTMLButtonElement, direction: 1 | -1) => {
+    const target = button.closest("[data-slot=number-field]")?.querySelector("input");
+    if (!target) return;
+    if (direction === 1) target.stepUp();
+    else target.stepDown();
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  const field =
+    type === "number" ? (
+      <div className="relative w-full" data-slot="number-field">
+        {input}
+        <div className="absolute top-1/2 right-2 flex -translate-y-1/2 flex-col">
+          {([1, -1] as const).map((direction) => {
+            const Icon = direction === 1 ? CaretUpIcon : CaretDownIcon;
+            return (
+              <button
+                key={direction}
+                type="button"
+                tabIndex={-1}
+                disabled={props.disabled || props.readOnly}
+                className="flex h-3.5 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                onClick={(e) => step(e.currentTarget, direction)}
+                aria-label={direction === 1 ? "Increase" : "Decrease"}
+              >
+                <Icon className="size-3.5" aria-hidden />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    ) : password ? (
+      <div className="relative w-full">
+        {input}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          rounded
+          className={cn(
+            "absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:bg-card hover:text-foreground",
+            h === "lg" ? "right-1.5" : "right-1",
+          )}
+          onClick={() => setRevealed((v) => !v)}
+          aria-label={revealed ? "Hide" : "Show"}
+          icon={revealed ? EyeSlashIcon : EyeIcon}
+        />
+      </div>
+    ) : (
+      input
+    );
 
   const content = search ? (
     <div className="relative w-full">
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground/80" />
+      <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground/80" />
       {field}
       {showSearchClear && (
         <button

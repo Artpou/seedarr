@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { PlayIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { useNavigate } from "@tanstack/react-router";
-import { PlayIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "@/shared/ui/button";
@@ -78,7 +78,7 @@ export const MediaButtonPlay = ({
         aria-label={t`Play`}
       >
         <span className="flex items-center justify-center size-16 rounded-full bg-primary/80 shadow-lg opacity-80 group-hover/poster:opacity-100 group-hover/poster:bg-primary group-hover/poster:scale-105 transition-all duration-300">
-          <PlayIcon className="size-8 text-white fill-current ml-1" />
+          <PlayIcon weight="fill" className="size-8 text-white ml-1" />
         </span>
       </button>
     );

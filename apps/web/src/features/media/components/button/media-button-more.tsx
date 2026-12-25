@@ -1,8 +1,8 @@
 import { Fragment, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowCounterClockwiseIcon, ArrowsLeftRightIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
-import { ArrowRightLeftIcon, EllipsisIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import {
@@ -57,7 +57,7 @@ export function MediaButtonMore({ downloads, mediaType, mediaId, hasProgress, cl
       variant="secondary"
       size="lg"
       className={className}
-      icon={EllipsisIcon}
+      icon={DotsThreeIcon}
       tv={
         tvMode
           ? { focusKey: tvMediaMoreFocusKey(mediaType, mediaId), onPress: toggle, accessibilityLabel: t`More...` }
@@ -78,7 +78,7 @@ export function MediaButtonMore({ downloads, mediaType, mediaId, hasProgress, cl
               variant="secondary"
               size="lg"
               className={className}
-              icon={RotateCcwIcon}
+              icon={ArrowCounterClockwiseIcon}
               tv={{
                 focusKey: tvMediaResetProgressFocusKey(mediaType, mediaId),
                 onPress: () => resetProgress.mutate(mediaId),
@@ -96,7 +96,7 @@ export function MediaButtonMore({ downloads, mediaType, mediaId, hasProgress, cl
                   variant="secondary"
                   size="lg"
                   className={className}
-                  icon={ArrowRightLeftIcon}
+                  icon={ArrowsLeftRightIcon}
                   tv={{
                     focusKey: focusKey(download, "change-media"),
                     onPress: () => setSelection({ download, action: "change-media" }),
@@ -109,7 +109,7 @@ export function MediaButtonMore({ downloads, mediaType, mediaId, hasProgress, cl
                   variant="destructive"
                   size="lg"
                   className={className}
-                  icon={Trash2Icon}
+                  icon={TrashIcon}
                   tv={{
                     focusKey: focusKey(download, "delete"),
                     onPress: () => setSelection({ download, action: "delete" }),
@@ -128,7 +128,7 @@ export function MediaButtonMore({ downloads, mediaType, mediaId, hasProgress, cl
             {hasProgress && (
               <DropDrawerGroup>
                 <DropDrawerItem
-                  icon={<RotateCcwIcon className="size-4" />}
+                  icon={<ArrowCounterClockwiseIcon className="size-4" />}
                   onSelect={() => resetProgress.mutate(mediaId)}
                 >
                   <Trans>Reset progress</Trans>
@@ -139,14 +139,14 @@ export function MediaButtonMore({ downloads, mediaType, mediaId, hasProgress, cl
               <DropDrawerGroup key={download.id}>
                 {hasMany && <DropDrawerLabel className="max-w-64 truncate">{download.torrent?.name}</DropDrawerLabel>}
                 <DropDrawerItem
-                  icon={<ArrowRightLeftIcon className="size-4" />}
+                  icon={<ArrowsLeftRightIcon className="size-4" />}
                   onSelect={() => setSelection({ download, action: "change-media" })}
                 >
                   <Trans>Change media</Trans>
                 </DropDrawerItem>
                 <DropDrawerItem
                   variant="destructive"
-                  icon={<Trash2Icon className="size-4" />}
+                  icon={<TrashIcon className="size-4" />}
                   onSelect={() => setSelection({ download, action: "delete" })}
                 >
                   <Trans>Delete</Trans>

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { api, unwrap } from "@seedarr/sdk";
 import { formatError } from "@seedarr/shared";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale";

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ArrowLeftIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Module } from "@seedarr/sdk";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -80,7 +80,7 @@ export function ModuleCardHorizontal({
               <Button
                 variant="destructive"
                 size="sm"
-                icon={Trash2Icon}
+                icon={TrashIcon}
                 onClick={onUninstall}
                 disabled={uninstallPending}
               >

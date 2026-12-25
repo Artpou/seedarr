@@ -43,3 +43,13 @@ export function getFlagUrl(langCode?: string) {
   const country = exceptions[base?.toLowerCase()] || detectLanguage(base)?.[1];
   return `${FLAG_ICONS_CDN}/${country}.svg`;
 }
+
+/** Language name written in that language ("fr" → "Français"), falling back to the code. */
+export function getLanguageName(langCode: string): string {
+  const code = langCode.toLowerCase();
+  try {
+    const name = new Intl.DisplayNames([code], { type: "language" }).of(code);
+    if (name && name.toLowerCase() !== code) return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {}
+  return langCode.toUpperCase();
+}

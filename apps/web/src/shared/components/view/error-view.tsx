@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { AlertTriangleIcon, SearchXIcon } from "lucide-react";
+import { MagnifyingGlassIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { ErrorLayout } from "@/shared/components/error/error-layout";
 import { getErrorMessage, isRouteForbidden, isRouteNotFound } from "@/shared/helpers/error.helper";
@@ -14,7 +14,7 @@ export function NotFoundView() {
   return (
     <Container full>
       <ErrorLayout
-        icon={SearchXIcon}
+        icon={MagnifyingGlassIcon}
         title={<Trans>Page not found</Trans>}
         description={<Trans>The page you are looking for does not exist.</Trans>}
       />
@@ -26,7 +26,7 @@ function ForbiddenView() {
   return (
     <Container full>
       <ErrorLayout
-        icon={SearchXIcon}
+        icon={MagnifyingGlassIcon}
         title={<Trans>Forbidden</Trans>}
         description={<Trans>You are not authorized to access this page.</Trans>}
       />
@@ -40,7 +40,7 @@ function UnhandledView({ error, reset }: ErrorViewProps) {
   return (
     <Container full>
       <ErrorLayout
-        icon={AlertTriangleIcon}
+        icon={WarningIcon}
         title={<Trans>Something went wrong</Trans>}
         description={<Trans>An unexpected error occurred. Please try again.</Trans>}
         onRetry={reset}

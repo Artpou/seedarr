@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { GearIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { SettingsIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -147,7 +147,7 @@ export function TorrentIndexersTable({ sources, indexerStats, onVisibilityChange
           </TableBody>
         </Table>
       </div>
-      <Button asChild variant="secondary" className="w-full" icon={SettingsIcon}>
+      <Button asChild variant="secondary" className="w-full" icon={GearIcon}>
         <Link to="/settings/modules" params={{ tab: "indexer" }}>
           <Trans>Configure indexers</Trans>
         </Link>

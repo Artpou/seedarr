@@ -1,9 +1,9 @@
 import { plural } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { FilmSlateIcon, PlayIcon } from "@phosphor-icons/react";
 import type { Download, Movie, TV } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ClapperboardIcon, PlayIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { usePosterStackLayout } from "@/shared/hooks/use-poster-stack-layout";
@@ -107,7 +107,7 @@ export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPost
               src={getBackdropUrl(media.backdrop_path, "w1280")}
               alt={displayTitle}
               className="size-full object-cover"
-              fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />}
+              fallback={<FilmSlateIcon className="size-10 text-muted-foreground" />}
             />
             {canPlay && (
               <MediaButtonPlay
@@ -161,7 +161,7 @@ export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPost
   if (tvMode && canPlay && playDownloadId) {
     const posterImage = (
       <Img
-        fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />}
+        fallback={<FilmSlateIcon className="size-10 text-muted-foreground" />}
         src={getPosterUrl(media.poster_path, "w500")}
         alt={displayTitle}
         className="size-full object-cover"
@@ -195,7 +195,7 @@ export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPost
             {posterImage}
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 transition-colors">
               <span className="tv-poster-play-icon flex size-16 items-center justify-center rounded-full bg-primary/85 shadow-lg transition-transform duration-150">
-                <PlayIcon className="ml-1 size-8 fill-current text-white" aria-hidden />
+                <PlayIcon weight="fill" className="ml-1 size-8 text-white" aria-hidden />
               </span>
             </div>
             {qualityBadge}
@@ -238,7 +238,7 @@ export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPost
           )}
         >
           <Img
-            fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />}
+            fallback={<FilmSlateIcon className="size-10 text-muted-foreground" />}
             src={getPosterUrl(media.poster_path, "w500")}
             alt={displayTitle}
             className="size-full object-cover"
@@ -249,6 +249,14 @@ export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPost
               className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover/poster:bg-black/50"
               media={media}
               downloadId={download?.id}
+              circular
+            />
+          )}
+
+          {!download && role !== "viewer" && (
+            <MediaButtonTorrent
+              className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover/poster:bg-black/50"
+              media={media}
               circular
             />
           )}

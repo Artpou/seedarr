@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { ArrowUUpLeftIcon, CheckIcon, ProhibitIcon, TrashIcon } from "@phosphor-icons/react";
 import type { MediaRequest } from "@seedarr/sdk";
-import { BanIcon, CheckIcon, Trash2Icon, UndoDotIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
@@ -57,7 +57,7 @@ export function RequestActions({ request }: RequestActionsProps) {
               <Button
                 variant="destructive"
                 size="icon-sm"
-                icon={BanIcon}
+                icon={ProhibitIcon}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -79,7 +79,7 @@ export function RequestActions({ request }: RequestActionsProps) {
             <Button
               variant="secondary"
               size="icon-sm"
-              icon={UndoDotIcon}
+              icon={ArrowUUpLeftIcon}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -100,7 +100,7 @@ export function RequestActions({ request }: RequestActionsProps) {
             <Button
               variant="destructive"
               size="icon-sm"
-              icon={Trash2Icon}
+              icon={TrashIcon}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -121,7 +121,7 @@ export function RequestActions({ request }: RequestActionsProps) {
             <Button
               variant="ghost"
               size="icon-sm"
-              icon={Trash2Icon}
+              icon={TrashIcon}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();

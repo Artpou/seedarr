@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ActivityIcon, GearIcon, PuzzlePieceIcon, UsersIcon } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { ActivityIcon, PuzzleIcon, SettingsIcon, UsersIcon } from "lucide-react";
 
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 
@@ -13,12 +13,12 @@ type SettingsTab = "general" | "activity" | "modules" | "users";
 const SETTINGS_TABS: {
   id: SettingsTab;
   label: ReactNode;
-  icon: typeof SettingsIcon;
+  icon: typeof GearIcon;
   adminOnly: boolean;
   memberOnly: boolean;
 }[] = [
-  { id: "general", label: <Trans>General</Trans>, icon: SettingsIcon, adminOnly: false, memberOnly: false },
-  { id: "modules", label: <Trans>Modules</Trans>, icon: PuzzleIcon, adminOnly: true, memberOnly: false },
+  { id: "general", label: <Trans>General</Trans>, icon: GearIcon, adminOnly: false, memberOnly: false },
+  { id: "modules", label: <Trans>Modules</Trans>, icon: PuzzlePieceIcon, adminOnly: true, memberOnly: false },
   { id: "activity", label: <Trans>Activity</Trans>, icon: ActivityIcon, adminOnly: false, memberOnly: true },
   { id: "users", label: <Trans>Users</Trans>, icon: UsersIcon, adminOnly: true, memberOnly: false },
 ];

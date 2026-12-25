@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { SquaresFourIcon } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutGridIcon } from "lucide-react";
 
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 
@@ -27,7 +27,7 @@ export function ProfilePageNav({ userId, className }: ProfilePageNavProps) {
         void navigate({ to, params: { id: userId }, search: location.search, resetScroll: false });
       }}
       options={[
-        { value: "overview", label: <Trans>Overview</Trans>, icon: LayoutGridIcon },
+        { value: "overview", label: <Trans>Overview</Trans>, icon: SquaresFourIcon },
         ...sections.map((section) => ({ value: section.id, label: t(section.title), icon: section.icon })),
       ]}
     />

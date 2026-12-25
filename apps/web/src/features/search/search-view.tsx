@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { FilmStripIcon, MagnifyingGlassIcon, TelevisionIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { FilmIcon, SearchIcon, TvIcon } from "lucide-react";
 
 import { InfiniteSentinel } from "@/shared/components/sentinel/infinite-sentinel";
 import { flattenInfiniteResults } from "@/shared/hooks/use-infinite-list";
@@ -131,7 +131,7 @@ function SearchViewStandard({ search }: SearchViewProps) {
     </div>
   ) : isSearching && results.length === 0 ? (
     <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-      <SearchIcon className="mb-4 size-16 text-muted-foreground/20" />
+      <MagnifyingGlassIcon className="mb-4 size-16 text-muted-foreground/20" />
       <h2 className="mb-2 text-2xl font-bold">
         <Trans>No results found for "{q}"</Trans>
       </h2>
@@ -154,11 +154,11 @@ function SearchViewStandard({ search }: SearchViewProps) {
         <Tabs value={type} onValueChange={handleTypeChange} className="min-w-0 flex-1">
           <TabsList size="lg" className="w-full sm:w-fit">
             <TabsTrigger value="movie" size="lg" className="flex-1 sm:flex-none">
-              <FilmIcon className="size-4" />
+              <FilmStripIcon className="size-4" />
               <Trans>Movies</Trans>
             </TabsTrigger>
             <TabsTrigger value="tv" size="lg" className="flex-1 sm:flex-none">
-              <TvIcon className="size-4" />
+              <TelevisionIcon className="size-4" />
               <Trans>TV Shows</Trans>
             </TabsTrigger>
           </TabsList>

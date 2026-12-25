@@ -10,6 +10,7 @@ import { app } from "./app";
 import { ensureDbPragmas } from "./db/db";
 import { torrentClient } from "./modules/download/webtorrent/webtorrent-manager";
 import { restoreActiveTorrents, stopHealthCheck } from "./modules/download/webtorrent/webtorrent-sync";
+import { scheduleLetterboxdSync } from "./modules/media/letterboxd/letterboxd-cron";
 import { logger, startupLogger } from "./shared/helpers/logger.helper";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,6 +93,8 @@ const start = async () => {
   } catch (error) {
     logger.error("STARTUP", "Module migration failed:", error);
   }
+
+  scheduleLetterboxdSync();
 
   torrentClient
     .initialize()

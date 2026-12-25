@@ -3,8 +3,6 @@ import type { Movie, TV } from "@seedarr/sdk";
 
 import { Label } from "@/shared/ui/label";
 
-import { MediaExternalLinks } from "@/features/media/components/media-external-links";
-
 interface MediaDetailsProps {
   data: Movie | TV;
 }
@@ -28,7 +26,7 @@ export function MediaDetails({ data }: MediaDetailsProps) {
       (movie.production_companies && movie.production_companies.length > 0);
 
     if (!hasAnyDetails) {
-      return <MediaExternalLinks type="movie" tmdbId={movie.id} imdbId={movie.external_ids?.imdb_id} />;
+      return null;
     }
 
     return (
@@ -57,7 +55,6 @@ export function MediaDetails({ data }: MediaDetailsProps) {
             <dd className="font-semibold">{formatCurrency(movie.revenue)}</dd>
           </div>
         )}
-        <MediaExternalLinks type="movie" tmdbId={movie.id} imdbId={movie.external_ids?.imdb_id} />
       </dl>
     );
   }
@@ -70,7 +67,7 @@ export function MediaDetails({ data }: MediaDetailsProps) {
     (tv.production_companies && tv.production_companies.length > 0);
 
   if (!hasAnyDetails) {
-    return <MediaExternalLinks type="tv" tmdbId={tv.id} imdbId={tv.external_ids?.imdb_id} />;
+    return null;
   }
 
   return (
@@ -99,7 +96,6 @@ export function MediaDetails({ data }: MediaDetailsProps) {
           <dd className="text-sm font-semibold">{tv.created_by.map((c) => c.name).join(", ")}</dd>
         </div>
       )}
-      <MediaExternalLinks type="tv" tmdbId={tv.id} imdbId={tv.external_ids?.imdb_id} />
     </dl>
   );
 }

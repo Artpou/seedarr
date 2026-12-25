@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { ArrowRightIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRightIcon, LayoutGridIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Card } from "@/shared/ui/card";
@@ -59,7 +59,7 @@ export function CarouselSeeMoreSlide({
       />
       <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/15 ring-2 ring-primary/40 transition-transform duration-200 group-hover:scale-105 group-hover:bg-primary/25">
         {layout === "poster" ? (
-          <LayoutGridIcon className="size-7 text-primary" aria-hidden />
+          <SquaresFourIcon className="size-7 text-primary" aria-hidden />
         ) : (
           <ArrowRightIcon className="size-7 text-primary" aria-hidden />
         )}

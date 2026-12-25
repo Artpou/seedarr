@@ -1,9 +1,9 @@
 import { Children, cloneElement, forwardRef, isValidElement, type ReactElement } from "react";
 
+import { type Icon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { Slot } from "@radix-ui/react-slot";
 import { Link } from "@tanstack/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2Icon, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { controlSurfaceFocusClass } from "@/shared/ui/control-surface";
@@ -52,17 +52,17 @@ export type ButtonProps = React.ComponentProps<"button"> &
     to?: React.ComponentProps<typeof Link>["to"];
     tooltip?: React.ReactNode;
     rounded?: boolean;
-    /** Lucide icon rendered before children; size follows the button size variant via CSS. */
-    icon?: LucideIcon;
+    /** Phosphor icon rendered before children; size follows the button size variant via CSS. */
+    icon?: Icon;
     /** When true, shows a spinner and disables the button. */
     loading?: boolean;
     /** Spatial-navigation target when `?mode=tv` is active. */
     tv?: TvFocusTarget;
   };
 
-function renderIcon(Icon: LucideIcon | undefined, loading: boolean) {
-  if (loading) return <Loader2Icon className="animate-spin" />;
-  if (Icon) return <Icon />;
+function renderIcon(IconComponent: Icon | undefined, loading: boolean) {
+  if (loading) return <SpinnerGapIcon className="animate-spin" />;
+  if (IconComponent) return <IconComponent />;
   return null;
 }
 

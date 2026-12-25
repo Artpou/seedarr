@@ -1,5 +1,5 @@
+import { FilmStripIcon, TelevisionIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { FilmIcon, TvIcon } from "lucide-react";
 
 import { Img, type ImgProps } from "@/shared/ui/image";
 
@@ -39,9 +39,9 @@ export function MediaImg({ media, type, w, ...props }: MediaImgProps) {
           <div className="relative z-10 flex flex-col items-center gap-3">
             <div className="rounded-xl border border-border bg-muted/40 p-3 shadow-inner">
               {media.type === "movie" ? (
-                <FilmIcon className="size-8 text-card-foreground" />
+                <FilmStripIcon className="size-8 text-card-foreground" />
               ) : (
-                <TvIcon className="size-8 text-card-foreground" />
+                <TelevisionIcon className="size-8 text-card-foreground" />
               )}
             </div>
 

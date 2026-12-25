@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
 import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
+import type { Icon } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import WheelGesturesPlugin from "embla-carousel-wheel-gestures";
-import type { LucideIcon } from "lucide-react";
 
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { Button } from "@/shared/ui/button";
@@ -19,7 +19,7 @@ import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
 type CarouselWrapperProps = Omit<React.ComponentProps<typeof Carousel>, "title"> & {
   title?: ReactNode;
-  titleIcon?: LucideIcon;
+  titleIcon?: Icon;
   seeMoreTo?: string;
   seeMoreSearch?: Record<string, unknown>;
   /** First slide focus key — ArrowDown from See more lands here instead of the rightmost visible card. */

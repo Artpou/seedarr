@@ -1,11 +1,18 @@
 import { useCallback, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import {
+  DotsThreeIcon,
+  DownloadIcon,
+  type Icon,
+  PuzzlePieceIcon,
+  SquaresFourIcon,
+  UserIcon,
+} from "@phosphor-icons/react";
 import type { ActivityCategory, ActivityType } from "@seedarr/contracts";
 import type { Activity } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useTable } from "@tanstack/react-table";
-import { DownloadIcon, LayoutGridIcon, type LucideIcon, MoreHorizontalIcon, PuzzleIcon, UserIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/components/empty-state";
@@ -28,12 +35,12 @@ type ActivityTypeFilter = "all" | ActivityType;
 
 const PAGE_SIZE = 20;
 
-const CATEGORY_FILTERS: { id: ActivityCategoryFilter; label: React.ReactNode; icon: LucideIcon }[] = [
-  { id: "all", label: <Trans>All</Trans>, icon: LayoutGridIcon },
+const CATEGORY_FILTERS: { id: ActivityCategoryFilter; label: React.ReactNode; icon: Icon }[] = [
+  { id: "all", label: <Trans>All</Trans>, icon: SquaresFourIcon },
   { id: "user", label: <Trans>User</Trans>, icon: UserIcon },
   { id: "download", label: <Trans>Download</Trans>, icon: DownloadIcon },
-  { id: "module", label: <Trans>Module</Trans>, icon: PuzzleIcon },
-  { id: "others", label: <Trans>Others</Trans>, icon: MoreHorizontalIcon },
+  { id: "module", label: <Trans>Module</Trans>, icon: PuzzlePieceIcon },
+  { id: "others", label: <Trans>Others</Trans>, icon: DotsThreeIcon },
 ];
 
 const TYPE_FILTERS: { value: ActivityTypeFilter; label: React.ReactNode }[] = [

@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { CalendarIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarIcon, LayoutGridIcon } from "lucide-react";
 
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 import { flattenInfiniteResults } from "@/shared/hooks/use-infinite-list";
@@ -52,7 +52,7 @@ export function UserListView({ userId, section, search }: UserListViewProps) {
                 value={display}
                 onValueChange={(value) => setDisplay(value === "calendar" ? "calendar" : "grid")}
                 options={[
-                  { value: "grid", label: <Trans>Grid</Trans>, icon: LayoutGridIcon },
+                  { value: "grid", label: <Trans>Grid</Trans>, icon: SquaresFourIcon },
                   { value: "calendar", label: <Trans>Calendar</Trans>, icon: CalendarIcon },
                 ]}
               />

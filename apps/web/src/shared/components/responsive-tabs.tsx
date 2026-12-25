@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
-import { CheckIcon, ChevronDownIcon, type LucideIcon } from "lucide-react";
+import { CaretDownIcon, CheckIcon, type Icon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
@@ -20,7 +20,7 @@ import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 type ResponsiveTabOption = {
   value: string;
   label: ReactNode;
-  icon?: LucideIcon;
+  icon?: Icon;
 };
 
 interface ResponsiveTabsProps {
@@ -180,7 +180,7 @@ export function ResponsiveTabs({
               {SelectedIcon ? <SelectedIcon className="size-4 shrink-0 text-foreground" /> : null}
               <span className="truncate font-medium">{selected?.label}</span>
             </span>
-            <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+            <CaretDownIcon className="size-4 shrink-0 opacity-50" />
           </Button>
         </DropDrawerTrigger>
         <DropDrawerContent>

@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 
 import { useLingui } from "@lingui/react/macro";
+import { PencilIcon, UserIcon } from "@phosphor-icons/react";
 import type { User } from "@seedarr/sdk";
-import { PencilIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";

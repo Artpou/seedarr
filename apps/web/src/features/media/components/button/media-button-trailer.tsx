@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { FilmStripIcon } from "@phosphor-icons/react";
 import type { Movie, TV } from "@seedarr/sdk";
-import { FilmIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "@/shared/ui/button";
@@ -62,7 +62,7 @@ export function MediaButtonTrailer({ title, data, className, ...props }: MediaBu
             accessibilityLabel: t`Watch Trailer`,
           }}
         >
-          <Button variant="secondary" className={cn(className)} icon={FilmIcon} {...props}>
+          <Button variant="secondary" className={cn(className)} icon={FilmStripIcon} {...props}>
             <Trans>Watch Trailer</Trans>
           </Button>
         </TvFocusable>
@@ -78,7 +78,7 @@ export function MediaButtonTrailer({ title, data, className, ...props }: MediaBu
   return (
     <Dialog>
       <DialogTrigger className="cursor-pointer" asChild>
-        <Button variant="secondary" className={cn(className)} icon={FilmIcon} {...props}>
+        <Button variant="secondary" className={cn(className)} icon={FilmStripIcon} {...props}>
           <Trans>Watch Trailer</Trans>
         </Button>
       </DialogTrigger>

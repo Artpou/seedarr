@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 
 type IconBadgeProps = {
-  icon: LucideIcon;
+  icon: Icon;
   className?: string;
   iconClassName?: string;
 };
@@ -24,7 +24,7 @@ export function IconBadge({ icon: Icon, className, iconClassName }: IconBadgePro
 }
 
 type SectionHeadingProps = {
-  icon: LucideIcon;
+  icon: Icon;
   children: ReactNode;
   className?: string;
 };

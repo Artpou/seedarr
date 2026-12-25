@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
+import { DownloadIcon } from "@phosphor-icons/react";
 import type { DownloadableFile, Media } from "@seedarr/sdk";
 import { formatBytes } from "@seedarr/shared";
-import { DownloadIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "@/shared/ui/button";

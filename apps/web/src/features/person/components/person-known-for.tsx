@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
+import { SparkleIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { SparklesIcon } from "lucide-react";
 
 import { MediaCarousel } from "@/features/media/components/carousel/media-carousel";
 
@@ -13,7 +13,7 @@ export function PersonKnownFor({ knownFor }: PersonKnownForProps) {
     <MediaCarousel
       title={
         <span className="flex items-center gap-2">
-          <SparklesIcon className="size-5" />
+          <SparkleIcon className="size-5" />
           <Trans>Known for</Trans>
         </span>
       }

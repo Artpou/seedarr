@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { ListMediaQuery } from "@seedarr/contracts";
 import type { Media } from "@seedarr/sdk";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import { flattenInfiniteResults } from "@/shared/hooks/use-infinite-list";
 import { Button } from "@/shared/ui/button";
@@ -87,7 +87,7 @@ function ProfileCalendarGrid({ items, viewMode }: { items: Media[]; viewMode: Vi
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                icon={isCollapsed ? ChevronRightIcon : ChevronDownIcon}
+                icon={isCollapsed ? CaretRightIcon : CaretDownIcon}
                 aria-label={isCollapsed ? "Expand month" : "Collapse month"}
                 onClick={() => setCollapsed((prev) => ({ ...prev, [group.key]: !isCollapsed }))}
               />

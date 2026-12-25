@@ -1,9 +1,15 @@
 import { useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowsLeftRightIcon,
+  DotsThreeVerticalIcon,
+  DownloadIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightLeftIcon, DownloadIcon, EllipsisVerticalIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import {
@@ -50,7 +56,7 @@ export function MediaCardMenu({ media, className }: { media: Media; className?: 
       <DropDrawer open={open} onOpenChange={setOpen}>
         <DropDrawerTrigger asChild className="p-0 sm:p-0">
           <Button size="icon-sm" variant="ghost" rounded className="bg-black/70 text-white" aria-label={t`More...`}>
-            <EllipsisVerticalIcon />
+            <DotsThreeVerticalIcon />
           </Button>
         </DropDrawerTrigger>
         <DropDrawerContent align="end" className="min-w-48 w-auto">
@@ -64,7 +70,7 @@ export function MediaCardMenu({ media, className }: { media: Media; className?: 
             </DropDrawerItem>
             {(media.progress?.position ?? 0) > 0 && (
               <DropDrawerItem
-                icon={<RotateCcwIcon className="size-4" />}
+                icon={<ArrowCounterClockwiseIcon className="size-4" />}
                 onSelect={() => resetProgress.mutate(media.id)}
               >
                 <Trans>Reset progress</Trans>
@@ -73,14 +79,14 @@ export function MediaCardMenu({ media, className }: { media: Media; className?: 
             {canManage && (
               <>
                 <DropDrawerItem
-                  icon={<ArrowRightLeftIcon className="size-4" />}
+                  icon={<ArrowsLeftRightIcon className="size-4" />}
                   onSelect={() => setAction("change-media")}
                 >
                   <Trans>Change media</Trans>
                 </DropDrawerItem>
                 <DropDrawerItem
                   variant="destructive"
-                  icon={<Trash2Icon className="size-4" />}
+                  icon={<TrashIcon className="size-4" />}
                   onSelect={() => setAction("delete")}
                 >
                   <Trans>Delete</Trans>

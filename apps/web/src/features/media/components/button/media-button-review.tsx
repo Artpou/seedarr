@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { useLingui } from "@lingui/react/macro";
+import { StarIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { StarIcon } from "lucide-react";
 
 import { Button, type ButtonProps } from "@/shared/ui/button";
 

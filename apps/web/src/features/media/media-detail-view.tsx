@@ -1,8 +1,8 @@
 import { type ReactNode, useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { DownloadIcon, HardDrivesIcon, TelevisionIcon } from "@phosphor-icons/react";
 import type { Download, Movie, TV } from "@seedarr/sdk";
-import { DownloadIcon, ServerIcon, TvIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
@@ -71,7 +71,7 @@ export function MediaDetailView({
 
   const tabOptions = useMemo(
     () => [
-      { value: "info", label: <Trans>Info</Trans>, icon: TvIcon },
+      { value: "info", label: <Trans>Info</Trans>, icon: TelevisionIcon },
       ...(showDownloads
         ? [
             {
@@ -100,7 +100,7 @@ export function MediaDetailView({
                   </Badge>
                 </span>
               ),
-              icon: ServerIcon,
+              icon: HardDrivesIcon,
             },
           ]
         : []),
@@ -131,11 +131,13 @@ export function MediaDetailView({
 
   const downloadsTabFocusKey = tvMode && detailTabFocusPrefix ? `${detailTabFocusPrefix}-downloads` : undefined;
 
-  /** Like / watchlist sit on the tabs row, centered over the `xl` details column (same `w-48`). */
+  /**
+   * Like / watchlist sit on the tabs row when there is one. Without tabs they line up with the title:
+   * at the top of the details column on `xl`, at the end of the title row below that.
+   */
   const inlineSocialActions =
-    media && !isMobile && !tvMode ? (
-      <MediaSocialActions media={media} className="ml-auto xl:w-48 xl:justify-center" />
-    ) : null;
+    media && !isMobile && !tvMode ? <MediaSocialActions media={media} className="ml-auto xl:w-48" /> : null;
+  const titleActions = !tabsControl && media && !isMobile && !tvMode ? <MediaSocialActions media={media} /> : null;
 
   return (
     <div>
@@ -182,13 +184,8 @@ export function MediaDetailView({
 
             <div className={cn("flex min-w-0", !tvMode && "lg:col-span-3 xl:col-span-4")}>
               <div className="flex w-full min-w-0 flex-col gap-4">
-                {!tvMode && (
-                  <div
-                    className={cn(
-                      "flex-wrap items-center justify-between gap-3",
-                      tabsControl ? "hidden lg:flex" : "flex",
-                    )}
-                  >
+                {!tvMode && tabsControl && (
+                  <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
                     {tabsControl}
                     {inlineSocialActions}
                   </div>
@@ -197,10 +194,11 @@ export function MediaDetailView({
                 {(!showTabs || tab === "info") && (
                   <div className="flex flex-col gap-6">
                     <div className="flex">
-                      <MediaSheetInfo data={data}>
+                      <MediaSheetInfo data={data} actions={titleActions}>
                         <TvModeHide>{isMobile && <MediaSocialActions media={media} />}</TvModeHide>
                       </MediaSheetInfo>
                       <aside className="hidden xl:flex w-48 shrink-0 flex-col gap-6 ml-6">
+                        {titleActions}
                         <div>
                           <p className="sr-only">{title}</p>
                           <MediaDetails data={data} />

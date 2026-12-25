@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { BellRingingIcon, type Icon } from "@phosphor-icons/react";
 import type { MediaRequest } from "@seedarr/sdk";
-import { BellRingIcon, type LucideIcon } from "lucide-react";
 
 import { CarouselItem } from "@/shared/ui/carousel";
 import { CarouselSeeMoreSlide } from "@/shared/ui/carousel-see-more-slide";
@@ -13,7 +13,7 @@ import { RequestCard } from "./request-card";
 interface RequestCarouselProps {
   requests: MediaRequest[];
   title?: ReactNode;
-  titleIcon?: LucideIcon;
+  titleIcon?: Icon;
   seeMoreTo?: string;
   seeMoreSearch?: Record<string, unknown>;
   tvBarUpFocusKey?: string;
@@ -34,7 +34,7 @@ export function RequestCarousel({
   return (
     <CarouselWrapper
       title={title ?? defaultTitle}
-      titleIcon={titleIcon ?? (title ? undefined : BellRingIcon)}
+      titleIcon={titleIcon ?? (title ? undefined : BellRingingIcon)}
       seeMoreTo={seeMoreTo}
       seeMoreSearch={seeMoreSearch}
       tvBarUpFocusKey={tvBarUpFocusKey}

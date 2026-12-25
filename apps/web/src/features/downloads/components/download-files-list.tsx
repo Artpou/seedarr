@@ -1,9 +1,16 @@
 import { useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckCircleIcon,
+  DownloadIcon,
+  FileIcon,
+  VideoCameraIcon,
+} from "@phosphor-icons/react";
 import type { TorrentInspectFile } from "@seedarr/sdk";
 import { SUBTITLE_EXTENSIONS, VIDEO_EXTENSIONS } from "@seedarr/shared";
-import { CheckCircle2Icon, ChevronDownIcon, ChevronUpIcon, DownloadIcon, FileIcon, VideoIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Flag } from "@/shared/components/flag";
@@ -80,14 +87,14 @@ export function DownloadFilesList({
 
   function getFileIcon(type: FileType, fileName: string, progress: number) {
     if (progress >= 1) {
-      return <CheckCircle2Icon className="size-4 text-primary" />;
+      return <CheckCircleIcon className="size-4 text-primary" />;
     }
     if (progress > 0) {
       return <DownloadIcon className="size-4 text-primary animate-pulse" />;
     }
     switch (type) {
       case "video":
-        return <VideoIcon className="size-4" />;
+        return <VideoCameraIcon className="size-4" />;
       case "subtitle":
         return <Flag lang={fileName.split(".")?.[0]?.toLowerCase()} />;
       default:
@@ -132,7 +139,7 @@ export function DownloadFilesList({
                 : undefined
             }
           >
-            {expanded ? <ChevronUpIcon className="size-4" /> : <ChevronDownIcon className="size-4" />}
+            {expanded ? <CaretUpIcon className="size-4" /> : <CaretDownIcon className="size-4" />}
           </Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon } from "@phosphor-icons/react";
 
 import { Badge, type BadgeProps } from "@/shared/ui/badge";
 

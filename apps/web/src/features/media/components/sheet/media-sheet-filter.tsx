@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowCounterClockwiseIcon, FunnelIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { FilterIcon, RotateCcwIcon } from "lucide-react";
 
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale";
@@ -153,7 +153,7 @@ export function MediaSheetFilter({
           size={isMobile ? "icon-lg" : "lg"}
           className="relative shrink-0"
           aria-label={t(msg`Filters`)}
-          icon={FilterIcon}
+          icon={FunnelIcon}
         >
           <span className="hidden lg:inline">
             <Trans>Filters</Trans>
@@ -230,7 +230,7 @@ export function MediaSheetFilter({
         </div>
 
         <SheetFooter className="flex-row gap-2">
-          <Button variant="secondary" onClick={handleReset} className="flex-1" icon={RotateCcwIcon}>
+          <Button variant="secondary" onClick={handleReset} className="flex-1" icon={ArrowCounterClockwiseIcon}>
             <Trans>Reset</Trans>
           </Button>
           <Button onClick={handleApply} className="flex-1">

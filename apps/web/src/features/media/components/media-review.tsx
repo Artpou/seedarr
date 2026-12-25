@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { TrashIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { Trash2Icon } from "lucide-react";
 
 import { DialogDelete } from "@/shared/components/dialog/dialog-delete";
 import { Button } from "@/shared/ui/button";
@@ -111,7 +111,7 @@ export function MediaReview({ media, open, onOpenChange }: MediaReviewProps) {
               <Button
                 type="button"
                 variant="destructive"
-                icon={Trash2Icon}
+                icon={TrashIcon}
                 onClick={() => setDeleteOpen(true)}
                 disabled={deleteReview.isPending}
               >

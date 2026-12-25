@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
@@ -258,7 +258,7 @@ function DropDrawerContent({
               <DrawerHeader>
                 <div className="flex items-center gap-2">
                   <button onClick={goBack} className="hover:bg-muted/50 rounded-full p-1">
-                    <ChevronLeftIcon className="h-5 w-5" />
+                    <CaretLeftIcon className="h-5 w-5" />
                   </button>
                   <DrawerTitle>{submenuTitle || "Submenu"}</DrawerTitle>
                 </div>
@@ -796,7 +796,7 @@ function DropDrawerSubTrigger({
         {...restProps}
       >
         <div className="flex items-center gap-2">{children}</div>
-        <ChevronRightIcon className="h-5 w-5" />
+        <CaretRightIcon className="h-5 w-5" />
       </div>
     );
   }

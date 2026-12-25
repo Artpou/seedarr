@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

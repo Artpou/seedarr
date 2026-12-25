@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { MagnetIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { MagnetIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "@/shared/ui/button";
@@ -33,9 +33,9 @@ export function MediaButtonTorrent({
 
   if (circular) {
     return (
-      <button type="button" className={cn("cursor-pointer", className)} aria-label={t`Torrents`}>
+      <button type="button" className={cn("cursor-pointer", className)} onClick={goTorrents} aria-label={t`Torrents`}>
         <span className="flex items-center justify-center size-16 rounded-full bg-primary/80 shadow-lg opacity-80 group-hover/poster:opacity-100 group-hover/poster:bg-primary group-hover/poster:scale-105 transition-all duration-300">
-          <MagnetIcon className="size-8 text-white ml-1" />
+          <MagnetIcon className="size-8 text-white" />
         </span>
       </button>
     );

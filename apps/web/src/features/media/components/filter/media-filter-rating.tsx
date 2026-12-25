@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Trans } from "@lingui/react/macro";
-import { StarIcon } from "lucide-react";
+import { StarIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/shared/ui/button";
 import { LabelWrapper } from "@/shared/ui/label";

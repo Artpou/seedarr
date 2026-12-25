@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CaretUpDownIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -28,7 +28,7 @@ export function DataTableColumnHeader({ column, title, className }: DataTableCol
       size="sm"
       className={cn("-ml-2 h-8", className)}
       onClick={() => column.toggleSorting(sorted === "asc")}
-      icon={sorted === "desc" ? ArrowDownIcon : sorted === "asc" ? ArrowUpIcon : ChevronsUpDownIcon}
+      icon={sorted === "desc" ? ArrowDownIcon : sorted === "asc" ? ArrowUpIcon : CaretUpDownIcon}
     >
       {title}
     </Button>

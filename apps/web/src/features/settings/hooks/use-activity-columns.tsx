@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { InfoIcon } from "@phosphor-icons/react";
 import type { ModuleType } from "@seedarr/contracts";
 import type { Activity } from "@seedarr/sdk";
 import { getModuleCatalogEntry } from "@seedarr/shared";
@@ -12,7 +13,6 @@ import {
   sortFn_text,
   tableFeatures,
 } from "@tanstack/react-table";
-import { InfoIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";

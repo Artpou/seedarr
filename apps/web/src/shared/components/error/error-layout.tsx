@@ -1,11 +1,11 @@
 import { Trans } from "@lingui/react/macro";
+import { ArrowsClockwiseIcon, ArrowUUpLeftIcon, type Icon } from "@phosphor-icons/react";
 import { useRouter } from "@tanstack/react-router";
-import { type LucideIcon, RefreshCwIcon, Undo2Icon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 
 interface ErrorLayoutProps {
-  icon: LucideIcon;
+  icon: Icon;
   title: React.ReactNode;
   description: React.ReactNode;
   children?: React.ReactNode;
@@ -31,11 +31,16 @@ export function ErrorLayout({ icon: Icon, title, description, children, onRetry 
       {children}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-center sm:gap-3">
-        <Button variant="secondary" className="w-full sm:w-auto" onClick={() => router.history.back()} icon={Undo2Icon}>
+        <Button
+          variant="secondary"
+          className="w-full sm:w-auto"
+          onClick={() => router.history.back()}
+          icon={ArrowUUpLeftIcon}
+        >
           <Trans>Go back</Trans>
         </Button>
         {onRetry && (
-          <Button className="w-full sm:w-auto" onClick={onRetry} icon={RefreshCwIcon}>
+          <Button className="w-full sm:w-auto" onClick={onRetry} icon={ArrowsClockwiseIcon}>
             <Trans>Retry</Trans>
           </Button>
         )}

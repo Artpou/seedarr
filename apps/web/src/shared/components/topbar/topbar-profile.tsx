@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { CalendarIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarIcon, LogOutIcon } from "lucide-react";
 
 import { BadgeRole } from "@/shared/components/badge/badge-role";
 import { Badge } from "@/shared/ui/badge";
@@ -70,7 +70,7 @@ export function TopbarProfile({ userId }: TopbarProfileProps) {
         <DropDrawerGroup>
           <DropDrawerItem
             onSelect={() => logoutMutation.mutate()}
-            icon={<LogOutIcon className="size-4" />}
+            icon={<SignOutIcon className="size-4" />}
             className="text-destructive focus:text-destructive"
           >
             <Trans>Sign out</Trans>

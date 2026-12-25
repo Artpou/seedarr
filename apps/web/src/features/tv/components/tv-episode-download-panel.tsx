@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
+import { HardDriveIcon, HardDrivesIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { HardDriveIcon, ServerIcon } from "lucide-react";
 
 import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -50,7 +50,7 @@ export function TvEpisodeDownloadPanel({ download }: TvEpisodeDownloadPanelProps
                 <Trans>Local</Trans>
               </TabsTrigger>
               <TabsTrigger value="remote">
-                <ServerIcon className="size-4" />
+                <HardDrivesIcon className="size-4" />
                 <Trans>Remote</Trans>
               </TabsTrigger>
             </TabsList>

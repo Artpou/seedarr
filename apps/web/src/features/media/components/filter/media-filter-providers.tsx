@@ -1,8 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { MonitorPlayIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { MonitorPlayIcon } from "lucide-react";
 
 import { Select } from "@/shared/components/select/select";
 import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale";

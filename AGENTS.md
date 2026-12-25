@@ -280,7 +280,7 @@ Seedarr is designed for a **trusted household / self-hosted instance**:
 
 ### Icons
 
-- **Lucide React** with `Icon` suffix: `HomeIcon`, `SettingsIcon`
+- **Phosphor React** with `Icon` suffix and `weight="regular"` by default: `HouseIcon`, `GearIcon`. Use `weight="fill"` for active states (liked, rated, playing).
 
 ## Agent Skills (Cursor + Claude)
 

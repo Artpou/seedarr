@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, InfoIcon } from "@phosphor-icons/react";
 import type { DownloadTorrentInput, Resolution } from "@seedarr/contracts";
 import type { Media, Torrent } from "@seedarr/sdk";
 import { ApiError } from "@seedarr/sdk";
 import { formatError, getVideoContainer, parseInfoHashFromMagnet } from "@seedarr/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type SortingState, useTable } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, InfoIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/shared/components/empty-state";
 import { Flag } from "@/shared/components/flag";
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 import { SeedarrLoader } from "@/shared/components/seedarr-loader";
-import { SelectLang } from "@/shared/components/select/select-lang";
+import { LanguageLabel, SelectLanguage } from "@/shared/components/select/select-language";
 import { QUALITY_LEVELS, SelectQuality } from "@/shared/components/select/select-quality";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { Badge } from "@/shared/ui/badge";
@@ -225,12 +225,7 @@ export function TorrentTable({
       { value: "all", label: <Trans>All languages</Trans> },
       ...availableLanguages.map((lang) => ({
         value: lang,
-        label: (
-          <span className="flex items-center gap-2">
-            <Flag lang={lang} />
-            {lang.toUpperCase()}
-          </span>
-        ),
+        label: <LanguageLabel lang={lang} />,
       })),
     ],
     [availableLanguages],
@@ -418,9 +413,9 @@ export function TorrentTable({
         ) : (
           <>
             {availableLanguages.length > 0 && (
-              <SelectLang
-                value={selectedLanguage}
-                onValueChange={setSelectedLanguage}
+              <SelectLanguage
+                value={selectedLanguage === "all" ? null : selectedLanguage}
+                onValueChange={(next) => setSelectedLanguage(next ?? "all")}
                 languages={availableLanguages}
                 triggerClassName="w-full sm:w-auto"
               />

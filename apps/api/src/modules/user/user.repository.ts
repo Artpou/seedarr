@@ -1,5 +1,5 @@
 import type { UserStats } from "@seedarr/contracts";
-import { and, asc, count, eq, inArray, like, or } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, like, or } from "drizzle-orm";
 
 import { NotFoundError } from "@/shared/errors/error";
 
@@ -131,6 +131,14 @@ export const userRepository = {
 
   delete: async (id: string): Promise<void> => {
     await db.delete(user).where(eq(user.id, id));
+  },
+
+  listLetterboxdUserIds: async (): Promise<string[]> => {
+    const rows = await db.query.user.findMany({
+      where: isNotNull(user.letterboxdUsername),
+      columns: { id: true },
+    });
+    return rows.map((row) => row.id);
   },
 
   getLetterboxdUsername: async (userId: string): Promise<string | null> => {

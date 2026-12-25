@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
+import { DownloadIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
-import { DownloadIcon } from "lucide-react";
 
 import { useAuth } from "@/features/auth/auth-store";
 import { MediaCarouselHorizontal } from "@/features/media/components/carousel/media-carousel-horizontal";

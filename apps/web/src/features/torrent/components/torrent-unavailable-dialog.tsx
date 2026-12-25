@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { HardDriveIcon, Loader2Icon, RefreshCwIcon, ServerOffIcon, XIcon } from "lucide-react";
+import { ArrowsClockwiseIcon, HardDriveIcon, HardDrivesIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 
 import {
   AlertDialog,
@@ -36,7 +36,7 @@ export function TorrentUnavailableDialog({
         <AlertDialogHeader>
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10">
-              <ServerOffIcon className="size-5 text-destructive" />
+              <HardDrivesIcon className="size-5 text-destructive" />
             </div>
             <AlertDialogTitle>
               <Trans>Remote server unavailable</Trans>
@@ -54,9 +54,9 @@ export function TorrentUnavailableDialog({
             onClick={onRetry}
             disabled={isPending}
             className="w-full"
-            icon={isRetrying ? undefined : RefreshCwIcon}
+            icon={isRetrying ? undefined : ArrowsClockwiseIcon}
           >
-            {isRetrying && <Loader2Icon className="size-4 animate-spin" />}
+            {isRetrying && <SpinnerGapIcon className="size-4 animate-spin" />}
             <Trans>Retry</Trans>
           </Button>
           <Button
@@ -66,7 +66,7 @@ export function TorrentUnavailableDialog({
             className="w-full"
             icon={isStoringLocally ? undefined : HardDriveIcon}
           >
-            {isStoringLocally && <Loader2Icon className="size-4 animate-spin" />}
+            {isStoringLocally && <SpinnerGapIcon className="size-4 animate-spin" />}
             <Trans>Store locally</Trans>
           </Button>
           <Button variant="secondary" onClick={onCancel} disabled={isPending} className="w-full" icon={XIcon}>

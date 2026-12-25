@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
+import { CheckCircleIcon, WarningCircleIcon, WrenchIcon } from "@phosphor-icons/react";
 import type { Module } from "@seedarr/sdk";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircleIcon, CheckCircle2Icon, WrenchIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { TooltipWrapper } from "@/shared/ui/tooltip-wrapper";
@@ -56,7 +56,7 @@ export function ModuleStatusBadge({ mod, message }: ModuleStatusBadgeProps) {
     case "healthy":
       return (
         <Badge variant="success-outline">
-          <CheckCircle2Icon />
+          <CheckCircleIcon />
           <Trans>Healthy</Trans>
         </Badge>
       );
@@ -64,7 +64,7 @@ export function ModuleStatusBadge({ mod, message }: ModuleStatusBadgeProps) {
       return (
         <TooltipWrapper tooltip={message ?? health.data?.message ?? "Unhealthy"}>
           <Badge variant="outline" className="bg-destructive/10 border-destructive text-destructive">
-            <AlertCircleIcon />
+            <WarningCircleIcon />
             <Trans>Issue</Trans>
           </Badge>
         </TooltipWrapper>
