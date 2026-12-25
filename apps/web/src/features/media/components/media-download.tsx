@@ -1,15 +1,6 @@
-import { useState } from "react";
-
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Download } from "@seedarr/sdk";
-import {
-  AlertCircleIcon,
-  ArrowRightLeftIcon,
-  MegaphoneIcon,
-  RefreshCwIcon,
-  ServerIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { AlertCircleIcon, MegaphoneIcon, RefreshCwIcon, ServerIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -17,21 +8,17 @@ import { Card } from "@/shared/ui/card";
 
 import { DownloadFilesList } from "@/features/downloads/components/download-files-list";
 import { DownloadMetadata } from "@/features/downloads/components/download-metadata";
-import { DownloadModalDelete } from "@/features/downloads/components/download-modal-delete";
 import { DownloadProgress } from "@/features/downloads/components/download-progress";
 import { DownloadNetworkCard } from "@/features/downloads/components/network/download-network-card";
 import { DownloadNetworkChart } from "@/features/downloads/components/network/download-network-chart";
 import { getDownloadStatus, getTorrentFiles } from "@/features/downloads/helpers/downloads.helper";
 import {
-  useDownloadDelete,
   useDownloadReannounce,
   useDownloadRecheck,
   useDownloadTransfer,
 } from "@/features/downloads/hooks/download.queries";
-import { MediaSearchModal } from "@/features/media/components/modal/media-search-modal";
 import { useStorageModule } from "@/features/module/hooks/use-module";
 import { tvArrowUpHandler } from "@/features/tv-mode/tv-arrow.helper";
-import { useTvBackIntercept } from "@/features/tv-mode/tv-back-intercept";
 import { tvMediaDownloadActionFocusKey } from "@/features/tv-mode/tv-focus-keys";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
@@ -78,13 +65,10 @@ function DownloadEntry({
     enabled = true,
   ) => (tvMode ? { focusKey: dlFocus(action), onPress, accessibilityLabel, enabled, ...tvUp } : undefined);
 
-  const deleteTorrent = useDownloadDelete();
   const recheckTorrent = useDownloadRecheck();
   const reannounce = useDownloadReannounce();
   const transfer = useDownloadTransfer();
   const { isEnabled: storageRemoteEnabled } = useStorageModule();
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showChangeMedia, setShowChangeMedia] = useState(false);
 
   const status = getDownloadStatus(download);
   const torrentFiles = getTorrentFiles(download);
@@ -98,8 +82,6 @@ function DownloadEntry({
   const canTransfer =
     Boolean(download.torrent?.done && !download.remoteLocation && !download.torrent?.transferring) &&
     storageRemoteEnabled;
-
-  useTvBackIntercept(tvMode && showChangeMedia, () => setShowChangeMedia(false));
 
   return (
     <div className="space-y-4">
@@ -160,23 +142,6 @@ function DownloadEntry({
               tv={tvBtn("transfer", () => transfer.mutate(download.id), t`Transfer torrent`, !transfer.isPending)}
             />
           )}
-          <Button
-            size="icon"
-            variant="secondary"
-            icon={ArrowRightLeftIcon}
-            onClick={() => setShowChangeMedia(true)}
-            tooltip={tvMode ? undefined : <Trans>Change media</Trans>}
-            tv={tvBtn("change-media", () => setShowChangeMedia(true), t`Change media`)}
-          />
-          <Button
-            size="icon"
-            variant="destructive"
-            icon={Trash2Icon}
-            disabled={deleteTorrent.isPending}
-            onClick={() => setShowDeleteConfirm(true)}
-            tooltip={tvMode ? undefined : <Trans>Delete torrent</Trans>}
-            tv={tvBtn("delete", () => setShowDeleteConfirm(true), t`Delete torrent`, !deleteTorrent.isPending)}
-          />
         </div>
       </div>
 
@@ -233,34 +198,6 @@ function DownloadEntry({
       )}
 
       <div className="border-b border-border/50" />
-
-      <DownloadModalDelete
-        open={showDeleteConfirm}
-        setOpen={setShowDeleteConfirm}
-        showLibraryOnly
-        pending={deleteTorrent.isPending}
-        tvCancelFocusKey={tvMode ? dlFocus("delete-cancel") : undefined}
-        tvConfirmFocusKey={tvMode ? dlFocus("delete-confirm") : undefined}
-        description={
-          <Trans>
-            This will stop the torrent and delete local files. If a remote copy exists, it will not be affected.
-          </Trans>
-        }
-        onConfirm={(libraryOnly) => {
-          deleteTorrent.mutate(
-            { id: download.id, scope: "torrent", dbOnly: libraryOnly },
-            { onSuccess: () => setShowDeleteConfirm(false) },
-          );
-        }}
-      />
-
-      <MediaSearchModal
-        open={showChangeMedia}
-        onOpenChange={setShowChangeMedia}
-        downloadId={download.id}
-        mediaId={download.mediaId ?? undefined}
-        mediaType={mediaType}
-      />
     </div>
   );
 }

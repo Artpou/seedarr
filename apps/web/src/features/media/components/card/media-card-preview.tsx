@@ -16,6 +16,8 @@ import { MediaButtonTorrent } from "@/features/media/components/button/media-but
 import { MediaImg } from "@/features/media/components/media-image";
 import { MediaSocialActions } from "@/features/media/components/media-social-actions";
 import { trailerQueries } from "@/features/media/hooks/trailer.queries";
+import { movieQueries } from "@/features/movies/hooks/movie.queries";
+import { tvQueries } from "@/features/tv/hooks/tv.queries";
 
 type MediaCardPreviewProps = {
   media: Media;
@@ -37,6 +39,17 @@ export function MediaCardPreview({ media, detailLinkProps }: MediaCardPreviewPro
     ...trailerQueries.get(media, locale),
     enabled,
   });
+
+  // The IMDb score only comes with the full details.
+  const movieDetails = useQuery({
+    ...movieQueries.details(String(media.id), locale),
+    enabled: enabled && media.type === "movie",
+  });
+  const tvDetails = useQuery({
+    ...tvQueries.details(String(media.id), locale),
+    enabled: enabled && media.type === "tv",
+  });
+  const imdbRating = movieDetails.data?.imdbRating ?? tvDetails.data?.imdbRating;
 
   const categories = media.categories?.split(", ").filter(Boolean) ?? [];
 
@@ -65,7 +78,7 @@ export function MediaCardPreview({ media, detailLinkProps }: MediaCardPreviewPro
         </div>
 
         <div className="flex items-center gap-2 text-xs flex-wrap">
-          {!!media.vote_average && media.vote_average > 0 && <MediaBadgeRating media={media} />}
+          <MediaBadgeRating media={media} imdbRating={imdbRating} />
           <MediaBadgeDate date={media.release_date} yearOnly />
         </div>
 

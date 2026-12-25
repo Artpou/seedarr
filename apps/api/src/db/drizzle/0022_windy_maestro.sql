@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `auto_subtitle_language` text;

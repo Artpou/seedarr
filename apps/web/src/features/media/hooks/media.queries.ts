@@ -172,6 +172,25 @@ function invalidateMediaCaches(queryClient: ReturnType<typeof useQueryClient>, t
   if (type === "tv") queryClient.invalidateQueries({ queryKey: TV_QUERY_KEY });
 }
 
+/** Forget where the current user stopped, so the media starts from the beginning. */
+export function useResetProgress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mediaId: number) => unwrap(api.media[":id"].progress.$delete({ param: { id: String(mediaId) } })),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: mediaQueries.key });
+      queryClient.invalidateQueries({ queryKey: MOVIE_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: TV_QUERY_KEY });
+      toast.info(t`Progress reset`);
+    },
+    onError: (error) => {
+      toast.error(t`Could not reset progress`, {
+        description: formatError(error),
+      });
+    },
+  });
+}
+
 export function useUpsertReview() {
   const queryClient = useQueryClient();
   return useMutation({

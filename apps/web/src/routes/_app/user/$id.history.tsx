@@ -1,7 +1,7 @@
-import { Trans } from "@lingui/react/macro";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { UserListView } from "@/features/user/components/user-list-view";
+import { PROFILE_SECTIONS } from "@/features/user/profile-sections";
 import { validateProfileSearch } from "@/routes/helpers/profile-route.helper";
 
 export const Route = createFileRoute("/_app/user/$id/history")({
@@ -12,5 +12,5 @@ export const Route = createFileRoute("/_app/user/$id/history")({
 function UserHistoryRoute() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
-  return <UserListView userId={id} filter="history" title={<Trans>Watch History</Trans>} search={search} />;
+  return <UserListView userId={id} section={PROFILE_SECTIONS.recentlyViewed} search={search} />;
 }

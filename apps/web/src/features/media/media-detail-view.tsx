@@ -131,6 +131,12 @@ export function MediaDetailView({
 
   const downloadsTabFocusKey = tvMode && detailTabFocusPrefix ? `${detailTabFocusPrefix}-downloads` : undefined;
 
+  /** Like / watchlist sit on the tabs row, centered over the `xl` details column (same `w-48`). */
+  const inlineSocialActions =
+    media && !isMobile && !tvMode ? (
+      <MediaSocialActions media={media} className="ml-auto xl:w-48 xl:justify-center" />
+    ) : null;
+
   return (
     <div>
       <div className="relative w-full py-0 sm:py-6">
@@ -151,7 +157,12 @@ export function MediaDetailView({
         )}
 
         <Container className="relative flex flex-col gap-6">
-          {tabOptions.length > 1 && !tvMode && <div className="lg:hidden">{tabsControl}</div>}
+          {tabsControl && !tvMode && (
+            <div className="flex flex-wrap items-center justify-between gap-3 lg:hidden">
+              {tabsControl}
+              {inlineSocialActions}
+            </div>
+          )}
 
           <div
             className={cn(
@@ -165,29 +176,31 @@ export function MediaDetailView({
                 tvMode && "md:sticky md:top-20 md:self-start flex flex-col items-center",
               )}
             >
-              <MediaPoster data={data} download={download ?? media?.download} />
+              <MediaPoster data={data} download={download ?? media?.download} torrentDownloads={torrentDownloads} />
               {tvMode && media && <MediaSocialActions media={media} className="mt-4" size="lg" />}
             </aside>
 
             <div className={cn("flex min-w-0", !tvMode && "lg:col-span-3 xl:col-span-4")}>
               <div className="flex w-full min-w-0 flex-col gap-4">
-                {tabsControl && !tvMode && <div className="hidden lg:block">{tabsControl}</div>}
-                {tabsControl && tvMode && tabOptions.length > 1 && <div>{tabsControl}</div>}
-                {media && !isMobile && (
-                  <TvModeHide>
-                    <div className="flex xl:hidden ">
-                      <MediaSocialActions media={media} />
-                    </div>
-                  </TvModeHide>
+                {!tvMode && (
+                  <div
+                    className={cn(
+                      "flex-wrap items-center justify-between gap-3",
+                      tabsControl ? "hidden lg:flex" : "flex",
+                    )}
+                  >
+                    {tabsControl}
+                    {inlineSocialActions}
+                  </div>
                 )}
+                {tabsControl && tvMode && tabOptions.length > 1 && <div>{tabsControl}</div>}
                 {(!showTabs || tab === "info") && (
                   <div className="flex flex-col gap-6">
                     <div className="flex">
                       <MediaSheetInfo data={data}>
                         <TvModeHide>{isMobile && <MediaSocialActions media={media} />}</TvModeHide>
                       </MediaSheetInfo>
-                      <aside className="hidden xl:flex flex-col gap-6 min-w-56 ml-6">
-                        <TvModeHide>{media && <MediaSocialActions media={media} />}</TvModeHide>
+                      <aside className="hidden xl:flex w-48 shrink-0 flex-col gap-6 ml-6">
                         <div>
                           <p className="sr-only">{title}</p>
                           <MediaDetails data={data} />

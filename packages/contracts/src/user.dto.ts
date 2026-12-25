@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { mediaTypeEnum, userRoleEnum } from "./enums";
 import { paginationDto } from "./pagination.dto";
+import { SUBTITLE_LANGUAGE_CODES } from "./subtitle.dto";
 
 export const listUsersDto = paginationDto.extend({
   q: z.string().max(128).optional(),
@@ -33,6 +34,8 @@ export const letterboxdUsernameSchema = z
 export const updateProfileDto = z.object({
   pseudo: z.string().trim().min(1).max(64).nullable().optional(),
   letterboxdUsername: letterboxdUsernameSchema.nullable().optional(),
+  /** `null` turns auto-download off. */
+  autoSubtitleLanguage: z.enum(SUBTITLE_LANGUAGE_CODES).nullable().optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileDto>;
 

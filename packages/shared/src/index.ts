@@ -32,6 +32,7 @@ export {
   type StremioPresetName,
 } from "./stremio-presets";
 export { parseString, sanitizeFileName, slugify, toLatin } from "./string";
+export { isSubtitleInLanguage, subtitleMatchScore } from "./subtitle-match";
 export { isSubtitleFile, SUBTITLE_EXTENSIONS } from "./subtitles";
 export { safeHttpUrl } from "./url";
 export { getVideoContainer, isVideoFile, pickLargestBySize, VIDEO_EXTENSIONS } from "./video";

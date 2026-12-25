@@ -126,6 +126,10 @@ export const mediaRelationsRepository = {
       .onConflictDoUpdate({ target: [watchProgress.userId, watchProgress.mediaId], set });
   },
 
+  deleteProgress: async (userId: string, mediaId: number): Promise<void> => {
+    await db.delete(watchProgress).where(and(eq(watchProgress.userId, userId), eq(watchProgress.mediaId, mediaId)));
+  },
+
   applyUserReview: async (
     userId: string,
     mediaId: number,

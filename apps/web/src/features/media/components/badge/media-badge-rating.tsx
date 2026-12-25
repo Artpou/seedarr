@@ -1,26 +1,30 @@
+import { useLingui } from "@lingui/react/macro";
 import type { Media } from "@seedarr/sdk";
 import { CheckIcon, StarIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
 
+import { ImdbLogo, TmdbLogo } from "@/features/media/components/rating/rating-source-logo";
 import { isMediaWatched } from "@/features/media/helpers/media.helper";
 
 interface MediaBadgeRatingProps {
   media: Media;
   className?: string;
   onlyOne?: boolean;
+  /** 0–10, only known once the media details are loaded. Ignored with `onlyOne`. */
+  imdbRating?: number | null;
 }
 
 const parseScore = (score?: number | null) => (score && score > 0 ? score / 2 : null);
 
-export function MediaBadgeRating({ media, className, onlyOne = false }: MediaBadgeRatingProps) {
+export function MediaBadgeRating({ media, className, onlyOne = false, imdbRating }: MediaBadgeRatingProps) {
   const userScore = parseScore(media.userScore);
   const tmdbScore = parseScore(media.vote_average);
+  const imdbScore = onlyOne ? null : parseScore(imdbRating);
   const isWatched = isMediaWatched(media);
 
-  if (!userScore && !tmdbScore) return null;
+  if (!userScore && !tmdbScore && !imdbScore) return null;
 
   if (onlyOne) {
     const activeScore = userScore ?? tmdbScore;
@@ -28,7 +32,7 @@ export function MediaBadgeRating({ media, className, onlyOne = false }: MediaBad
 
     return (
       <Badge variant="glass" className={className}>
-        <RatingItem score={activeScore} primary={userScore != null} />
+        <RatingItem score={activeScore} source={userScore != null ? "user" : "tmdb"} />
         {userScore == null && isWatched && <WatchedCheck />}
       </Badge>
     );
@@ -36,24 +40,26 @@ export function MediaBadgeRating({ media, className, onlyOne = false }: MediaBad
 
   return (
     <Badge variant="glass" className={className}>
-      {tmdbScore && <RatingItem score={tmdbScore} />}
-      {tmdbScore && userScore && <Divider />}
-      {userScore && <RatingItem score={userScore} primary />}
+      {userScore && <RatingItem score={userScore} source="user" />}
+      {userScore && (tmdbScore || imdbScore) && <Divider />}
+      {tmdbScore && <RatingItem score={tmdbScore} source="tmdb" />}
+      {tmdbScore && imdbScore && <Divider />}
+      {imdbScore && <RatingItem score={imdbScore} source="imdb" />}
       {userScore == null && isWatched && <WatchedCheck />}
     </Badge>
   );
 }
 
-function RatingItem({ score, primary }: { score: number; primary?: boolean }) {
+function RatingItem({ score, source }: { score: number; source: "user" | "tmdb" | "imdb" }) {
+  const { t } = useLingui();
   return (
     <div className="flex items-center gap-1">
-      <StarIcon className={cn("size-3.5 shrink-0 fill-current", primary ? "text-primary" : "text-white")} />
-      <span
-        className={cn(
-          "text-sm font-semibold tabular-nums leading-none tracking-tight",
-          primary ? "text-primary" : "text-white",
-        )}
-      >
+      {source === "user" && (
+        <StarIcon className="size-3.5 shrink-0 fill-current text-primary" aria-label={t`My rating`} />
+      )}
+      {source === "tmdb" && <TmdbLogo />}
+      {source === "imdb" && <ImdbLogo />}
+      <span className="text-sm font-semibold tabular-nums leading-none tracking-tight text-white">
         {score.toFixed(1)}
       </span>
     </div>

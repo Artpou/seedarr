@@ -16,6 +16,7 @@ import { TvFocusable } from "@/shared/ui/tv/tv-focusable";
 import { useRole } from "@/features/auth/hooks/use-role";
 import { downloadQueries } from "@/features/downloads/hooks/download.queries";
 import { MediaDownloadButton } from "@/features/media/components/button/media-button-download";
+import { MediaButtonMore } from "@/features/media/components/button/media-button-more";
 import { MediaButtonPlay } from "@/features/media/components/button/media-button-play";
 import { MediaButtonRequest } from "@/features/media/components/button/media-button-request";
 import { MediaButtonTorrent } from "@/features/media/components/button/media-button-torrent";
@@ -34,6 +35,7 @@ import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 interface MediaPosterProps {
   data: Movie | TV;
   download?: Download | null;
+  torrentDownloads?: Download[];
 }
 
 function getDisplayTitle(data: Movie | TV): string {
@@ -44,7 +46,7 @@ function getDisplayTitle(data: Movie | TV): string {
 }
 
 /** Poster + coherent full-width action stack (trailer / torrents / play / delete). */
-export function MediaPoster({ data, download }: MediaPosterProps) {
+export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPosterProps) {
   const { role } = useRole();
   const tvMode = useTvMode();
   const stackLayout = usePosterStackLayout();
@@ -86,6 +88,16 @@ export function MediaPoster({ data, download }: MediaPosterProps) {
     navigate({ to: "/downloads/$id/play", params: { id: playDownloadId } });
   };
 
+  const moreButton = (
+    <MediaButtonMore
+      downloads={torrentDownloads}
+      mediaType={media.type === "tv" ? "tv" : "movie"}
+      mediaId={media.id}
+      hasProgress={(media.progress?.position ?? 0) > 0}
+      className="w-full"
+    />
+  );
+
   if (stackLayout) {
     if (download) {
       return (
@@ -116,6 +128,7 @@ export function MediaPoster({ data, download }: MediaPosterProps) {
           {canDownload && videoFile && (
             <MediaDownloadButton media={media} videoFile={videoFile} className="w-full" size="lg" />
           )}
+          {moreButton}
         </div>
       );
     }
@@ -209,6 +222,7 @@ export function MediaPoster({ data, download }: MediaPosterProps) {
           {!download && (
             <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" />
           )}
+          {moreButton}
         </div>
       </div>
     );
@@ -256,6 +270,7 @@ export function MediaPoster({ data, download }: MediaPosterProps) {
         )}
 
         {canDownload && videoFile && <MediaDownloadButton media={media} videoFile={videoFile} className="w-full" />}
+        {moreButton}
       </div>
     </div>
   );

@@ -36,7 +36,9 @@ export type UpsertReviewInput = z.infer<typeof upsertReviewDto>;
 
 export const listMediaDto = paginationDto.extend({
   type: z.enum(mediaTypeEnum).optional(),
-  filter: z.enum(["like", "watch-list", "downloaded", "history", "reviewed", "calendar", "in-progress"]).optional(),
+  filter: z
+    .enum(["like", "watch-list", "downloaded", "history", "reviewed", "rated", "calendar", "in-progress"])
+    .optional(),
   userId: z.string().optional(),
   /** Pipe-separated genre names matched against media.categories (local library). */
   with_genres: z.string().optional(),

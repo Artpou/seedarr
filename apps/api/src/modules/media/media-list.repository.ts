@@ -86,6 +86,9 @@ export async function listEnrichedMedia(userId: string, query: ListMediaQuery = 
     case "in-progress":
       conditions.push(existMediaRelation(watchProgress, userId, inProgressProgressSql()));
       break;
+    case "rated":
+      conditions.push(existMediaRelation(userReviews, userId));
+      break;
     case "reviewed":
       conditions.push(or(existMediaRelation(userReviews, userId), existMediaRelation(userLikes, userId)));
       break;
@@ -127,6 +130,21 @@ export async function listEnrichedMedia(userId: string, query: ListMediaQuery = 
   switch (filter) {
     case "calendar":
       orderBy.push(desc(activityAtSql(userId)));
+      break;
+    // Most recently added or watched first.
+    case "history":
+    case "in-progress":
+      if (!query.sortBy) {
+        orderBy.push(desc(scalarUserRelation(watchProgress, watchProgress.updatedAt, media.id, { userId })));
+      }
+      break;
+    case "like":
+      if (!query.sortBy) orderBy.push(desc(scalarUserRelation(userLikes, userLikes.createdAt, media.id, { userId })));
+      break;
+    case "watch-list":
+      if (!query.sortBy) {
+        orderBy.push(desc(scalarUserRelation(userWatchList, userWatchList.createdAt, media.id, { userId })));
+      }
       break;
     case "downloaded":
       orderBy.push(asc(libraryRankSql(userId)));

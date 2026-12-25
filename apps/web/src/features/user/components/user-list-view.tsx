@@ -1,47 +1,74 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 
-import { Trans } from "@lingui/react/macro";
-import type { ListMediaQuery } from "@seedarr/contracts";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useNavigate } from "@tanstack/react-router";
+import { CalendarIcon, LayoutGridIcon } from "lucide-react";
 
+import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 import { flattenInfiniteResults } from "@/shared/hooks/use-infinite-list";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { Container } from "@/shared/ui/container";
+import { SectionHeading } from "@/shared/ui/section-heading";
 
 import { useAuth } from "@/features/auth/auth-store";
 import { MediaGrid } from "@/features/media/components/media-grid";
+import { LibraryFiltersSheet } from "@/features/media/components/sheet/media-sheet-filter-library";
 import { useMediaList } from "@/features/media/hooks/use-media";
 import { ProfilePageNav } from "@/features/user/components/profile-page-nav";
+import { ProfileCalendar } from "@/features/user/profile-calendar";
+import type { ProfileSection } from "@/features/user/profile-sections";
 import { type ProfileRouteSearch, pickProfileLibraryFilters } from "@/routes/helpers/profile-route.helper";
 
 export interface UserListViewProps {
   userId: string;
-  filter: Extract<ListMediaQuery["filter"], "like" | "watch-list" | "history">;
-  title: ReactNode;
-  search?: ProfileRouteSearch;
+  section: ProfileSection;
+  search: ProfileRouteSearch;
 }
 
-export function UserListView({ userId, filter, title, search }: UserListViewProps) {
+/** "See more" page of a profile carousel: filterable grid (plus a calendar for the watch history). */
+export function UserListView({ userId, section, search }: UserListViewProps) {
+  const { t } = useLingui();
+  const navigate = useNavigate();
   const currentUser = useAuth((s) => s.user);
-  const isOwnProfile = currentUser?.id === userId;
   const isMobile = useIsMobile();
-  const libraryFilters = pickProfileLibraryFilters(search ?? {});
+  const [display, setDisplay] = useState<"grid" | "calendar">("grid");
+  const libraryFilters = pickProfileLibraryFilters(search);
+  const listBase = { userId, q: search.q?.trim() || undefined, ...libraryFilters };
 
-  const query = useMediaList({
-    filter,
-    userId,
-    q: search?.q?.trim() || undefined,
-    ...libraryFilters,
-  });
-
-  const hideTitle = isMobile && isOwnProfile;
+  const query = useMediaList({ ...section.query, ...listBase });
 
   return (
     <Container>
       <div className="space-y-6">
-        {hideTitle && <ProfilePageNav userId={userId} />}
-        {!hideTitle && <h1 className="text-2xl font-bold">{title}</h1>}
+        {isMobile && currentUser?.id === userId && <ProfilePageNav userId={userId} />}
 
-        {!query.isPending && flattenInfiniteResults(query).length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">
+            <SectionHeading icon={section.icon}>{t(section.title)}</SectionHeading>
+          </h1>
+          <div className="flex items-center gap-2">
+            {section.id === "history" && (
+              <ResponsiveTabs
+                value={display}
+                onValueChange={(value) => setDisplay(value === "calendar" ? "calendar" : "grid")}
+                options={[
+                  { value: "grid", label: <Trans>Grid</Trans>, icon: LayoutGridIcon },
+                  { value: "calendar", label: <Trans>Calendar</Trans>, icon: CalendarIcon },
+                ]}
+              />
+            )}
+            <LibraryFiltersSheet
+              genreScope="both"
+              type="movie"
+              value={libraryFilters}
+              onChange={(value) => void navigate({ to: ".", search: { ...search, ...value }, resetScroll: false })}
+            />
+          </div>
+        </div>
+
+        {display === "calendar" ? (
+          <ProfileCalendar listBase={listBase} viewMode="grid" />
+        ) : !query.isPending && flattenInfiniteResults(query).length === 0 ? (
           <div className="flex items-center justify-center py-20 text-muted-foreground">
             <p className="text-lg">
               <Trans>No items yet.</Trans>

@@ -15,8 +15,9 @@ import { DownloadMetadata } from "@/features/downloads/components/download-metad
 import { DownloadProgress } from "@/features/downloads/components/download-progress";
 import { MediaBadgeDate } from "@/features/media/components/badge/media-badge-date";
 import { MediaBadgeRating } from "@/features/media/components/badge/media-badge-rating";
+import { MediaCardMenu } from "@/features/media/components/card/media-card-menu";
 import { MediaSocialActions } from "@/features/media/components/media-social-actions";
-import { getBackdropUrl, getMediaCardLinkOptions, getPosterUrl } from "@/features/media/helpers/media.helper";
+import { getBackdropUrl, getMediaDetailLinkOptions, getPosterUrl } from "@/features/media/helpers/media.helper";
 import { tvArrowUpHandler } from "@/features/tv-mode/tv-arrow.helper";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
@@ -27,6 +28,8 @@ interface MediaCardHorizontalProps {
   withOverview?: boolean;
   withSocialActions?: boolean;
   withDownload?: boolean;
+  /** "⋮" menu (download / reset progress / change media / delete). Not in TV mode. */
+  showMenu?: boolean;
   link?: LinkOptions;
   tvHighlighted?: boolean;
   onTvFocused?: (media: Media) => void;
@@ -40,6 +43,7 @@ export function MediaCardHorizontal({
   withOverview,
   withSocialActions,
   withDownload,
+  showMenu,
   link: linkProp,
   tvHighlighted,
   onTvFocused,
@@ -54,7 +58,7 @@ export function MediaCardHorizontal({
 
   const link: LinkOptions = useMemo(() => {
     if (linkProp) return linkProp;
-    return getMediaCardLinkOptions(media, { tvMode });
+    return getMediaDetailLinkOptions(media, { tvMode });
   }, [linkProp, media, tvMode]);
 
   const card = (
@@ -67,6 +71,7 @@ export function MediaCardHorizontal({
       )}
     >
       {!tvMode && <Link {...link} className="absolute inset-0 z-10" />}
+      {showMenu && !tvMode && <MediaCardMenu media={media} className="absolute top-2 right-2 z-30" />}
       {backdropUrl && (
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20"
@@ -93,7 +98,7 @@ export function MediaCardHorizontal({
 
         <div className="flex flex-col justify-between min-w-0 flex-1 py-0.5 gap-2">
           <div className="flex justify-between gap-2">
-            <div className="space-y-1 flex-1">
+            <div className={cn("space-y-1 flex-1", showMenu && !tvMode && "pr-8")}>
               <h3
                 className={cn("font-semibold line-clamp-2 leading-snug", tvMode ? "text-lg" : "text-sm md:text-base")}
               >

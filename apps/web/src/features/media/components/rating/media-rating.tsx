@@ -1,55 +1,45 @@
 import { type ReactNode, useState } from "react";
 
-import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { Media } from "@seedarr/sdk";
 import { StarIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Label } from "@/shared/ui/label";
 
 import { MediaReview } from "@/features/media/components/media-review";
+import { ImdbLogo, TmdbLogo } from "@/features/media/components/rating/rating-source-logo";
 
 interface MediaRatingProps {
-  label: ReactNode;
   /** Display value already on the target scale (e.g. 8.1 for /10, 4.0 for /5). */
   value: number;
   max: number;
-  starClassName: string;
+  icon: ReactNode;
   className?: string;
   href?: string | null;
   onClick?: () => void;
   meta?: ReactNode;
 }
 
-function RatingBody({
-  label,
-  value,
-  max,
-  starClassName,
-  meta,
-}: Omit<MediaRatingProps, "className" | "href" | "onClick">) {
+function RatingBody({ value, max, icon, meta }: Omit<MediaRatingProps, "className" | "href" | "onClick">) {
   return (
-    <>
-      <Label variant="secondary">{label}</Label>
-      <div className="flex items-center gap-2.5">
-        <StarIcon className={cn("size-8 shrink-0", starClassName)} />
-        <div className="flex flex-col leading-none gap-0.5">
-          <div className="flex items-baseline gap-0.5">
-            <span className="text-2xl font-bold tabular-nums text-foreground">
-              {value.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-            </span>
-            <span className="text-sm text-muted-foreground">/{max}</span>
-          </div>
-          {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
+    <div className="flex items-center gap-2.5">
+      {icon}
+      <div className="flex flex-col leading-none gap-0.5">
+        <div className="flex items-baseline gap-0.5">
+          <span className="text-2xl font-bold tabular-nums text-foreground">
+            {value.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+          </span>
+          <span className="text-sm text-muted-foreground">/{max}</span>
         </div>
+        {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
       </div>
-    </>
+    </div>
   );
 }
 
-/** Shared labeled score block (label + star + value/max). */
-function MediaRating({ label, value, max, starClassName, className, href, onClick, meta }: MediaRatingProps) {
-  const body = <RatingBody label={label} value={value} max={max} starClassName={starClassName} meta={meta} />;
+/** Shared score block (source icon + value/max). */
+function MediaRating({ value, max, icon, className, href, onClick, meta }: MediaRatingProps) {
+  const body = <RatingBody value={value} max={max} icon={icon} meta={meta} />;
 
   if (onClick) {
     return (
@@ -87,10 +77,9 @@ export function MediaRatingTmdb({ score, tmdbId, type, className }: MediaRatingT
 
   return (
     <MediaRating
-      label={<Trans>TMDB score</Trans>}
       value={score / 2}
       max={5}
-      starClassName="fill-white text-white"
+      icon={<TmdbLogo className="h-7 w-16" />}
       href={`https://www.themoviedb.org/${type}/${tmdbId}`}
       className={className}
     />
@@ -108,10 +97,9 @@ export function MediaRatingImdb({ rating, imdbId, className }: MediaRatingImdbPr
 
   return (
     <MediaRating
-      label={<Trans>IMDb score</Trans>}
       value={rating}
       max={10}
-      starClassName="fill-[#f5c518] text-[#f5c518]"
+      icon={<ImdbLogo className="h-7 w-14" />}
       href={imdbId ? `https://www.imdb.com/title/${imdbId}` : null}
       className={className}
     />
@@ -125,6 +113,7 @@ interface MediaRatingUserProps {
 
 /** Dedicated user rating action — always visible on detail pages. */
 export function MediaRatingUser({ media, className }: MediaRatingUserProps) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const score = media.userScore != null && media.userScore > 0 ? media.userScore : null;
 
@@ -133,10 +122,11 @@ export function MediaRatingUser({ media, className }: MediaRatingUserProps) {
   return (
     <>
       <MediaRating
-        label={<Trans>My score</Trans>}
         value={score / 2}
         max={5}
-        starClassName="fill-primary text-primary cursor-pointer"
+        icon={
+          <StarIcon className="size-8 shrink-0 cursor-pointer fill-primary text-primary" aria-label={t`My score`} />
+        }
         onClick={() => setOpen(true)}
         className={className}
       />

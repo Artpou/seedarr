@@ -1,10 +1,8 @@
 import { type ReactNode, useMemo } from "react";
 
 import type { Media } from "@seedarr/sdk";
-import { useNavigate } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 
-import { handleSafeClick } from "@/shared/helpers/button.helper";
 import { CarouselItem } from "@/shared/ui/carousel";
 import { CarouselSeeMoreSlide } from "@/shared/ui/carousel-see-more-slide";
 import { CarouselWrapper } from "@/shared/ui/carousel-wrapper";
@@ -41,8 +39,6 @@ export function MediaCarousel({
   onTvItemFocused,
   tvSelectedMedia,
 }: MediaCarouselProps) {
-  const navigate = useNavigate();
-
   const displayedData = useMemo(() => {
     if (!data || data.length === 0) return [];
     const uniqueMap = new Map(data.map((item) => [item.id, item]));
@@ -65,18 +61,7 @@ export function MediaCarousel({
       tvBarUpFocusKey={tvBarUpFocusKey}
     >
       {displayedData.map((item, index) => (
-        <CarouselItem
-          key={item.id}
-          slideIndex={index}
-          className="cursor-pointer"
-          onClick={(e) =>
-            handleSafeClick(e, () => {
-              if (item.download?.id) {
-                navigate({ to: "/downloads/$id/play", params: { id: item.download.id } });
-              }
-            })
-          }
-        >
+        <CarouselItem key={item.id} slideIndex={index} className="cursor-pointer">
           <MediaCard
             media={item}
             showPreview

@@ -132,6 +132,7 @@ async function fetchSessionWithUser(tokenHash: string): Promise<{
         avatarPath: user.avatarPath,
         role: user.role,
         letterboxdUsername: user.letterboxdUsername,
+        autoSubtitleLanguage: user.autoSubtitleLanguage,
         onboarded: user.onboarded,
         createdAt: user.createdAt,
       },

@@ -94,21 +94,12 @@ function hasStartedWatching(media: Media): boolean {
   return (media.progress?.position ?? 0) > 0;
 }
 
-/** Primary navigation for library cards: play when a download exists, otherwise media detail. */
-export function getMediaCardLinkOptions(media: Media, options?: { tvMode?: boolean }): LinkOptions {
-  const tvSearch = options?.tvMode ? ({ mode: "tv" } as const) : undefined;
-  const downloadId = media.download?.id;
-  if (downloadId) {
-    return {
-      to: "/downloads/$id/play",
-      params: { id: downloadId },
-      ...(tvSearch ? { search: tvSearch } : {}),
-    } as LinkOptions;
-  }
+/** Cards always open the media page; playing is an explicit button. */
+export function getMediaDetailLinkOptions(media: Media, options?: { tvMode?: boolean }): LinkOptions {
   return {
     to: media.type === "tv" ? "/tv/$id" : "/movies/$id",
     params: { id: String(media.id) },
-    ...(tvSearch ? { search: tvSearch } : {}),
+    ...(options?.tvMode ? { search: { mode: "tv" } as const } : {}),
   } as LinkOptions;
 }
 

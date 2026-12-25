@@ -173,6 +173,7 @@ export class UserService extends IdentifiableService<User> {
     const data: Partial<{
       pseudo: string | null;
       letterboxdUsername: string | null;
+      autoSubtitleLanguage: UpdateProfileInput["autoSubtitleLanguage"];
     }> = {};
 
     if (input.pseudo !== undefined) data.pseudo = input.pseudo;
@@ -180,8 +181,11 @@ export class UserService extends IdentifiableService<User> {
       data.letterboxdUsername = input.letterboxdUsername ? input.letterboxdUsername.trim().toLowerCase() : null;
     }
 
+    if (input.autoSubtitleLanguage !== undefined) data.autoSubtitleLanguage = input.autoSubtitleLanguage;
+
     if (Object.keys(data).length > 0) {
       await userRepository.update(this.user.id, data);
+      invalidateSessionsForUser(this.user.id);
     }
     return this.get(this.user.id);
   }

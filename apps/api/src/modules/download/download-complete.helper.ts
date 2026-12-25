@@ -9,6 +9,7 @@ import { activityFor } from "@/modules/activity/activity.service";
 import { downloadRepository } from "@/modules/download/download.repository";
 import { validatePendingRequestsForMedia } from "@/modules/request/request.helper";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
+import { autoDownloadSubtitle } from "@/modules/subtitle/subtitle-auto.helper";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { runLocalLibraryHardlink } from "./local/local-library-hardlink";
@@ -41,6 +42,9 @@ export async function handleDownloadComplete(
       dl = await downloadRepository.find(downloadId);
     }
   }
+
+  // Retry here: single-file torrents only get their folder once done, and a start-time search may have failed.
+  await autoDownloadSubtitle(downloadId);
 
   // Local library hardlink (env-only) — finish before auto-transfer so local files still exist for link/copy.
   if (options.torrentName) {

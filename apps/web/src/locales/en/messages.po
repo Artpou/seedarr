@@ -30,17 +30,17 @@ msgstr ""
 #~ msgstr "Module"
 
 #. placeholder {0}: formatBytes(videoFile.size)
-#. placeholder {0}: import { plural } from "@lingui/core/macro"; import { Trans } from "@lingui/react/macro"; import type { Download, Movie, TV } from "@seedarr/sdk"; import { useQuery } from "@tanstack/react-query"; import { useNavigate } from "@tanstack/react-router"; import { ClapperboardIcon, PlayIcon } from "lucide-react"; import { cn } from "@/lib/utils"; import { TvFocusable } from "@/shared/ui/tv/tv-focusable"; import { usePosterStackLayout } from "@/shared/hooks/use-poster-stack-layout"; import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale"; import { Badge } from "@/shared/ui/badge"; import { Img } from "@/shared/ui/image"; import { Progress } from "@/shared/ui/progress"; import { useRole } from "@/features/auth/hooks/use-role"; import { downloadQueries } from "@/features/downloads/hooks/download.queries"; import { MediaDownloadButton } from "@/features/media/components/button/media-button-download"; import { MediaButtonPlay } from "@/features/media/components/button/media-button-play"; import { MediaButtonRequest } from "@/features/media/components/button/media-button-request"; import { MediaButtonTorrent } from "@/features/media/components/button/media-button-torrent"; import { MediaButtonTrailer } from "@/features/media/components/button/media-button-trailer"; import { getBackdropUrl, getPosterUrl, getWatchProgressPercent, hasWatchProgress, } from "@/features/media/helpers/media.helper"; import { trailerQueries } from "@/features/media/hooks/trailer.queries"; import { preloadMoviPlayer } from "@/features/player/helpers/movi-player.helper"; import { tvPlayFocusKey } from "@/features/tv-mode/tv-focus-keys"; import { useTvMode } from "@/features/tv-mode/tv-mode-store"; interface MediaPosterProps { data: Movie | TV; download?: Download | null; } function getDisplayTitle(data: Movie | TV): string { const item = "movie" in data ? data.movie : data.tv; if ("title" in item && item.title) return item.title; if ("name" in item && item.name) return item.name; return ""; } /** Poster + coherent full-width action stack (trailer / torrents / play / delete). */ export function MediaPoster({ data, download }: MediaPosterProps) { const { role } = useRole(); const tvMode = useTvMode(); const stackLayout = usePosterStackLayout(); const locale = useTmdbLocale(); const { media } = data; const playbackQuery = useQuery({ ...downloadQueries.playbackInfo(download?.id ?? ""), enabled: Boolean(download?.id), retry: false, }); const { data: videoFile } = useQuery({ ...downloadQueries.videoFile(download?.id ?? ""), enabled: Boolean(download?.id && playbackQuery.isSuccess), retry: false, }); const canPlay = Boolean(download?.id) && playbackQuery.isSuccess; const { data: trailer } = useQuery({ ...trailerQueries.get(media, locale), enabled: stackLayout, }); const displayTitle = getDisplayTitle(data); const playDownloadId = download?.id; const showWatchProgress = playDownloadId != null && hasWatchProgress(media) && media.progress?.downloadId === playDownloadId; const watchProgressPercent = getWatchProgressPercent(media); const remainingMinutes = showWatchProgress && media.progress ? Math.max(1, Math.ceil((media.progress.duration - media.progress.position) / 60)) : null; const canDownload = Boolean(download && (!download.torrent || download.torrent.done) && videoFile); const navigate = useNavigate(); const goPlay = () => { if (!playDownloadId) return; navigate({ to: "/downloads/$id/play", params: { id: playDownloadId } }); }; if (stackLayout) { if (download) { return ( <div className="flex w-full flex-col gap-2"> <div className="group/poster relative aspect-video w-full overflow-hidden rounded-md bg-muted"> <Img src={getBackdropUrl(media.backdrop_path, "w1280")} alt={displayTitle} className="size-full object-cover" fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />} /> {canPlay && ( <MediaButtonPlay className="absolute inset-0 flex items-center justify-center bg-black/20" media={media} downloadId={download.id} circular /> )} {download.quality && ( <Badge variant="glass" className="absolute top-2 left-2"> {download.quality} </Badge> )} </div> {showWatchProgress && <Progress value={watchProgressPercent} max={100} className="h-1 w-full" />} <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> {canDownload && videoFile && ( <MediaDownloadButton media={media} videoFile={videoFile} className="w-full" size="lg" /> )} </div> ); } return ( <div className="flex w-full flex-col gap-2"> <div className="relative aspect-video w-full overflow-hidden bg-muted"> {trailer?.key ? ( <iframe src={`https://www.youtube.com/embed/${trailer.key}?controls=0&modestbranding=1&rel=0&showinfo=0`} className="absolute inset-0 size-full pointer-events-none rounded-md" allow="autoplay; encrypted-media" title={trailer.name} /> ) : ( <Img src={getBackdropUrl(media.backdrop_path, "w1280")} alt={displayTitle} className="size-full object-cover" /> )} </div> {role !== "viewer" && <MediaButtonTorrent media={media} className="w-full" size="lg" />} {role === "viewer" && <MediaButtonRequest media={media} className="w-full" size="lg" />} <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> </div> ); } const posterImage = ( <Img fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />} src={getPosterUrl(media.poster_path, "w500")} alt={displayTitle} className="size-full object-cover" /> ); const qualityBadge = download?.quality ? ( <Badge variant="glass" className="absolute top-2 left-2 z-10"> {download.quality} </Badge> ) : null; return ( <div className={cn( "mx-auto flex w-full shrink-0 flex-col gap-3 lg:mx-0", tvMode ? "max-w-[300px]" : "max-w-[250px]", )} > {tvMode && canPlay && playDownloadId ? ( <> <TvFocusable focusRoot className="block w-full rounded-md" tv={{ focusKey: tvPlayFocusKey(playDownloadId), onPress: goPlay, accessibilityLabel: displayTitle, }} > <div className="group/poster relative aspect-2/3 w-full overflow-hidden rounded-md border border-secondary shadow-2xl" onMouseEnter={preloadMoviPlayer} onPointerDown={preloadMoviPlayer} > {posterImage} <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25"> <span className="flex size-16 items-center justify-center rounded-full bg-primary/85 shadow-lg"> <PlayIcon className="ml-1 size-8 fill-current text-white" aria-hidden /> </span> </div> {qualityBadge} </div> </TvFocusable> {showWatchProgress && ( <div className="flex w-full flex-col gap-1.5"> <Progress value={watchProgressPercent} max={100} className="h-1.5 w-full" /> {remainingMinutes != null && ( <p className="text-center text-sm text-muted-foreground"> <Trans> {plural(remainingMinutes, { one: "# minute remaining", other: "# minutes remaining", })} </Trans> </p> )} </div> )} </> ) : ( <> <div className="relative aspect-2/3 w-full"> <div className={cn( "group/poster relative w-full overflow-hidden rounded-md border border-secondary shadow-2xl", showWatchProgress && !tvMode ? "h-[calc(100%-0.75rem)]" : "h-full", )} > {posterImage} {canPlay && ( <MediaButtonPlay className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover/poster:bg-black/50" media={media} downloadId={download?.id} circular /> )} {qualityBadge} </div> </div> {showWatchProgress && !tvMode && ( <Progress value={watchProgressPercent} max={100} className="h-1 w-full" /> )} </> )} <div className="flex w-full flex-col gap-2"> {canPlay && !tvMode && ( <MediaButtonPlay media={media} downloadId={download?.id} className="w-full" /> )} {!download && role !== "viewer" && <MediaButtonTorrent media={media} className="w-full" size="lg" />} {!download && role === "viewer" && <MediaButtonRequest media={media} className="w-full" size="lg" />} {!download && ( <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> )} {canDownload && videoFile && !tvMode && ( <MediaDownloadButton media={media} videoFile={videoFile} className="w-full" /> )} </div> </div> ); } 
-#. placeholder {0}: import { useMemo } from "react"; import { plural } from "@lingui/core/macro"; import { Trans } from "@lingui/react/macro"; import type { Media, Torrent } from "@seedarr/sdk"; import { getVideoContainer, safeHttpUrl } from "@seedarr/shared"; import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_alphanumeric, sortFn_text, tableFeatures, } from "@tanstack/react-table"; import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, InfoIcon } from "lucide-react"; import { Flag } from "@/shared/components/flag"; import { Badge } from "@/shared/ui/badge"; import { Button } from "@/shared/ui/button"; import { DataTableColumnHeader } from "@/shared/ui/data-table-column-header"; import { indexerModuleImages } from "@/features/torrent/helpers/indexer-images"; export type TorrentWithMeta = Torrent & { indexerId?: string; moduleId?: string; }; export const torrentTableFeatures = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text }, }); type TorrentTableFeatures = typeof torrentTableFeatures; const columnHelper = createColumnHelper<TorrentTableFeatures, TorrentWithMeta>(); interface UseTorrentColumnsOptions { media: Media; count: number; onInspect: (torrent: TorrentWithMeta) => void; onDownload: (torrent: TorrentWithMeta) => void; isInLibrary?: (torrent: TorrentWithMeta) => boolean; /** TV: row is the action target — hide per-row buttons. */ tvMode?: boolean; } export function useTorrentColumns({ media, count, onInspect, onDownload, isInLibrary, tvMode = false, }: UseTorrentColumnsOptions) { return useMemo( () => columnHelper.columns([ columnHelper.accessor("title", { id: "title", meta: { headerClassName: "w-full", cellClassName: "w-full max-w-0" }, header: () => ( <span className="flex items-center gap-2"> <Badge variant="secondary">{count}</Badge> <Trans>{plural(count, { one: "Torrent", other: "Torrents" })}</Trans> </span> ), cell: ({ row }) => { const torrent = row.original; const container = getVideoContainer(torrent.title); const detailsHref = tvMode ? null : safeHttpUrl(torrent.detailsUrl); return ( <div className="flex flex-col gap-2 max-w-full"> {detailsHref ? ( <a href={detailsHref} target="_blank" rel="noopener noreferrer" className="block w-full font-medium truncate text-popover-foreground" onClick={(e) => e.stopPropagation()} > {torrent.title} </a> ) : ( <span className="block w-full font-medium truncate text-popover-foreground">{torrent.title}</span> )} <div className="flex flex-wrap items-center gap-2"> {isInLibrary?.(torrent) && ( <Badge variant="default"> <Trans>In library</Trans> </Badge> )} <Flag lang={torrent.mediaInfos?.languages?.[0] || media.original_language || ""} /> {torrent.mediaInfos?.resolution && <Badge variant="secondary">{torrent.mediaInfos.resolution}</Badge>} {container && <Badge variant="secondary">{container}</Badge>} <Badge variant="outline">{torrent.tracker}</Badge> {torrent.indexerType && ( <img src={indexerModuleImages[torrent.indexerType]} alt={torrent.indexerType} className="size-4" /> )} </div> </div> ); }, sortFn: "text", }), columnHelper.accessor("size", { id: "size", meta: { headerClassName: "hidden sm:table-cell text-center", cellClassName: "hidden sm:table-cell" }, header: ({ column }) => <DataTableColumnHeader column={column} title={<Trans>Size</Trans>} />, cell: ({ row }) => ( <span className="font-medium text-muted-foreground">{(row.original.size / 1e9).toFixed(2)} GB</span> ), }), columnHelper.accessor("seeders", { id: "health", meta: { headerClassName: "hidden md:table-cell text-right", cellClassName: "hidden md:table-cell", }, header: ({ column }) => ( <DataTableColumnHeader column={column} title={<Trans>Health</Trans>} className="justify-end" /> ), cell: ({ row }) => { const torrent = row.original; return ( <div className="flex items-center justify-end gap-3"> <div className="flex items-center gap-1 font-bold text-success"> <ArrowUpIcon className="size-3" /> <span className="text-xs">{torrent.seeders}</span> </div> {torrent.indexerType !== "stremio" && ( <div className="flex items-center gap-1 font-bold text-destructive"> <ArrowDownIcon className="size-3" /> <span className="text-xs">{torrent.peers}</span> </div> )} </div> ); }, }), ...(tvMode ? [] : [ columnHelper.display({ id: "actions", meta: { headerClassName: "w-auto text-right", cellClassName: "text-right" }, cell: ({ row }) => { const torrent = row.original; return ( <div className="flex items-center justify-end gap-1.5"> <Button variant="secondary" size="icon-sm" icon={InfoIcon} onClick={(e) => { e.stopPropagation(); onInspect(torrent); }} /> <Button size="sm" icon={DownloadIcon} onClick={(e) => { e.stopPropagation(); onDownload(torrent); }} > {isInLibrary?.(torrent) ? <Trans>Add episode</Trans> : <Trans>Download</Trans>} </Button> </div> ); }, enableSorting: false, }), ]), ]), [media.original_language, count, onInspect, onDownload, isInLibrary, tvMode], ); } 
+#. placeholder {0}: import { plural } from "@lingui/core/macro"; import { Trans } from "@lingui/react/macro"; import type { Download, Movie, TV } from "@seedarr/sdk"; import { useQuery } from "@tanstack/react-query"; import { useNavigate } from "@tanstack/react-router"; import { ClapperboardIcon, PlayIcon } from "lucide-react"; import { cn } from "@/lib/utils"; import { usePosterStackLayout } from "@/shared/hooks/use-poster-stack-layout"; import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale"; import { Badge } from "@/shared/ui/badge"; import { Img } from "@/shared/ui/image"; import { Progress } from "@/shared/ui/progress"; import { TvFocusable } from "@/shared/ui/tv/tv-focusable"; import { useRole } from "@/features/auth/hooks/use-role"; import { downloadQueries } from "@/features/downloads/hooks/download.queries"; import { MediaDownloadButton } from "@/features/media/components/button/media-button-download"; import { MediaButtonMore } from "@/features/media/components/button/media-button-more"; import { MediaButtonPlay } from "@/features/media/components/button/media-button-play"; import { MediaButtonRequest } from "@/features/media/components/button/media-button-request"; import { MediaButtonTorrent } from "@/features/media/components/button/media-button-torrent"; import { MediaButtonTrailer } from "@/features/media/components/button/media-button-trailer"; import { getBackdropUrl, getPosterUrl, getWatchProgressPercent, hasWatchProgress, } from "@/features/media/helpers/media.helper"; import { trailerQueries } from "@/features/media/hooks/trailer.queries"; import { preloadMoviPlayer } from "@/features/player/helpers/movi-player.helper"; import { tvPlayFocusKey } from "@/features/tv-mode/tv-focus-keys"; import { useTvMode } from "@/features/tv-mode/tv-mode-store"; interface MediaPosterProps { data: Movie | TV; download?: Download | null; torrentDownloads?: Download[]; } function getDisplayTitle(data: Movie | TV): string { const item = "movie" in data ? data.movie : data.tv; if ("title" in item && item.title) return item.title; if ("name" in item && item.name) return item.name; return ""; } /** Poster + coherent full-width action stack (trailer / torrents / play / delete). */ export function MediaPoster({ data, download, torrentDownloads = [] }: MediaPosterProps) { const { role } = useRole(); const tvMode = useTvMode(); const stackLayout = usePosterStackLayout(); const locale = useTmdbLocale(); const { media } = data; const playbackQuery = useQuery({ ...downloadQueries.playbackInfo(download?.id ?? ""), enabled: Boolean(download?.id), retry: false, }); const { data: videoFile } = useQuery({ ...downloadQueries.videoFile(download?.id ?? ""), enabled: Boolean(download?.id && playbackQuery.isSuccess), retry: false, }); const canPlay = Boolean(download?.id) && playbackQuery.isSuccess; const { data: trailer } = useQuery({ ...trailerQueries.get(media, locale), enabled: stackLayout, }); const displayTitle = getDisplayTitle(data); const playDownloadId = download?.id; const showWatchProgress = hasWatchProgress(media); const tvShowWatchProgress = tvMode && playDownloadId != null && hasWatchProgress(media) && media.progress?.downloadId === playDownloadId; const watchProgressPercent = getWatchProgressPercent(media); const remainingMinutes = tvShowWatchProgress && media.progress ? Math.max(1, Math.ceil((media.progress.duration - media.progress.position) / 60)) : null; const canDownload = Boolean(download && (!download.torrent || download.torrent.done) && videoFile); const navigate = useNavigate(); const goPlay = () => { if (!playDownloadId) return; navigate({ to: "/downloads/$id/play", params: { id: playDownloadId } }); }; const moreButton = ( <MediaButtonMore downloads={torrentDownloads} mediaType={media.type === "tv" ? "tv" : "movie"} mediaId={media.id} hasProgress={(media.progress?.position ?? 0) > 0} className="w-full" /> ); if (stackLayout) { if (download) { return ( <div className="flex w-full flex-col gap-2"> <div className="group/poster relative aspect-video w-full overflow-hidden rounded-md bg-muted"> <Img src={getBackdropUrl(media.backdrop_path, "w1280")} alt={displayTitle} className="size-full object-cover" fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />} /> {canPlay && ( <MediaButtonPlay className="absolute inset-0 flex items-center justify-center bg-black/20" media={media} downloadId={download.id} circular /> )} {download.quality && ( <Badge variant="glass" className="absolute top-2 left-2"> {download.quality} </Badge> )} </div> {showWatchProgress && <Progress value={watchProgressPercent} max={100} className="h-1 w-full" />} <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> {canDownload && videoFile && ( <MediaDownloadButton media={media} videoFile={videoFile} className="w-full" size="lg" /> )} {moreButton} </div> ); } return ( <div className="flex w-full flex-col gap-2"> <div className="relative aspect-video w-full overflow-hidden bg-muted"> {trailer?.key ? ( <iframe src={`https://www.youtube.com/embed/${trailer.key}?controls=0&modestbranding=1&rel=0&showinfo=0`} className="absolute inset-0 size-full pointer-events-none rounded-md" allow="autoplay; encrypted-media" title={trailer.name} /> ) : ( <Img src={getBackdropUrl(media.backdrop_path, "w1280")} alt={displayTitle} className="size-full object-cover" /> )} </div> {role !== "viewer" && <MediaButtonTorrent media={media} className="w-full" size="lg" />} {role === "viewer" && <MediaButtonRequest media={media} className="w-full" size="lg" />} <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> </div> ); } if (tvMode && canPlay && playDownloadId) { const posterImage = ( <Img fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />} src={getPosterUrl(media.poster_path, "w500")} alt={displayTitle} className="size-full object-cover" /> ); const qualityBadge = download?.quality ? ( <Badge variant="glass" className="absolute top-2 left-2 z-10"> {download.quality} </Badge> ) : null; return ( <div className="mx-auto flex w-full max-w-[300px] shrink-0 flex-col gap-3 lg:mx-0"> <TvFocusable focusRoot className="tv-media-poster-target block w-full rounded-md" tv={{ focusKey: tvPlayFocusKey(playDownloadId), onPress: goPlay, accessibilityLabel: displayTitle, }} > {/* biome-ignore lint/a11y/noStaticElementInteractions: hover preload on poster shell inside TV focus target */} <div data-slot="media-poster-play" className="group/poster relative aspect-2/3 w-full overflow-hidden rounded-md border-2 border-secondary shadow-2xl transition-[border-color,box-shadow]" onMouseEnter={preloadMoviPlayer} onPointerDown={preloadMoviPlayer} > {posterImage} <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 transition-colors"> <span className="tv-poster-play-icon flex size-16 items-center justify-center rounded-full bg-primary/85 shadow-lg transition-transform duration-150"> <PlayIcon className="ml-1 size-8 fill-current text-white" aria-hidden /> </span> </div> {qualityBadge} </div> </TvFocusable> {tvShowWatchProgress && ( <div className="flex w-full flex-col gap-1.5"> <Progress value={watchProgressPercent} max={100} className="h-1.5 w-full" /> {remainingMinutes != null && ( <p className="text-center text-sm text-muted-foreground"> <Trans> {plural(remainingMinutes, { one: "# minute remaining", other: "# minutes remaining", })} </Trans> </p> )} </div> )} <div className="flex w-full flex-col gap-2"> {!download && role !== "viewer" && <MediaButtonTorrent media={media} className="w-full" size="lg" />} {!download && role === "viewer" && <MediaButtonRequest media={media} className="w-full" size="lg" />} {!download && ( <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> )} {moreButton} </div> </div> ); } return ( <div className="mx-auto flex w-full max-w-[250px] shrink-0 flex-col gap-2 lg:mx-0"> <div className="relative aspect-2/3 w-full"> <div className={cn( "group/poster relative w-full overflow-hidden rounded-md border border-secondary shadow-2xl", showWatchProgress ? "h-[calc(100%-0.75rem)]" : "h-full", )} > <Img fallback={<ClapperboardIcon className="size-10 text-muted-foreground" />} src={getPosterUrl(media.poster_path, "w500")} alt={displayTitle} className="size-full object-cover" /> {canPlay && ( <MediaButtonPlay className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover/poster:bg-black/50" media={media} downloadId={download?.id} circular /> )} {download?.quality && ( <Badge variant="glass" className="absolute top-2 left-2"> {download.quality} </Badge> )} </div> </div> <div className="flex w-full flex-col gap-2"> {canPlay && <MediaButtonPlay media={media} downloadId={download?.id} className="w-full" />} {!download && role !== "viewer" && <MediaButtonTorrent media={media} className="w-full" size="lg" />} {!download && role === "viewer" && <MediaButtonRequest media={media} className="w-full" size="lg" />} {!download && ( <MediaButtonTrailer title={displayTitle} data={data} variant="secondary" className="w-full" size="lg" /> )} {canDownload && videoFile && <MediaDownloadButton media={media} videoFile={videoFile} className="w-full" />} {moreButton} </div> </div> ); } 
+#. placeholder {0}: import { useMemo } from "react"; import { plural } from "@lingui/core/macro"; import { Trans } from "@lingui/react/macro"; import type { Media, Torrent } from "@seedarr/sdk"; import { getVideoContainer, safeHttpUrl } from "@seedarr/shared"; import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_alphanumeric, sortFn_text, tableFeatures, } from "@tanstack/react-table"; import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, InfoIcon } from "lucide-react"; import { Flag } from "@/shared/components/flag"; import { Badge } from "@/shared/ui/badge"; import { Button } from "@/shared/ui/button"; import { DataTableColumnHeader } from "@/shared/ui/data-table-column-header"; import { indexerModuleImages } from "@/features/torrent/helpers/indexer-images"; import { torrentLanguageTags } from "@/features/torrent/helpers/torrent-filter.helper"; export type TorrentWithMeta = Torrent & { indexerId?: string; moduleId?: string; }; export const torrentTableFeatures = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text }, }); type TorrentTableFeatures = typeof torrentTableFeatures; const columnHelper = createColumnHelper<TorrentTableFeatures, TorrentWithMeta>(); interface UseTorrentColumnsOptions { media: Media; count: number; onInspect: (torrent: TorrentWithMeta) => void; onDownload: (torrent: TorrentWithMeta) => void; isInLibrary?: (torrent: TorrentWithMeta) => boolean; /** TV: row is the action target — hide per-row buttons. */ tvMode?: boolean; } export function useTorrentColumns({ media, count, onInspect, onDownload, isInLibrary, tvMode = false, }: UseTorrentColumnsOptions) { return useMemo( () => columnHelper.columns([ columnHelper.accessor("title", { id: "title", meta: { headerClassName: "w-full", cellClassName: "w-full max-w-0" }, header: () => ( <span className="flex items-center gap-2"> <Badge variant="secondary">{count}</Badge> <Trans>{plural(count, { one: "Torrent", other: "Torrents" })}</Trans> </span> ), cell: ({ row }) => { const torrent = row.original; const container = getVideoContainer(torrent.title); const detailsHref = tvMode ? null : safeHttpUrl(torrent.detailsUrl); return ( <div className="flex flex-col gap-2 max-w-full"> {detailsHref ? ( <a href={detailsHref} target="_blank" rel="noopener noreferrer" className="block w-full font-medium truncate text-popover-foreground" onClick={(e) => e.stopPropagation()} > {torrent.title} </a> ) : ( <span className="block w-full font-medium truncate text-popover-foreground">{torrent.title}</span> )} <div className="flex flex-wrap items-center gap-2"> {isInLibrary?.(torrent) && ( <Badge variant="default"> <Trans>In library</Trans> </Badge> )} {torrentLanguageTags(torrent, media.original_language ?? undefined).map((lang) => ( <Flag key={lang} lang={lang} /> ))} {torrent.mediaInfos?.resolution && <Badge variant="secondary">{torrent.mediaInfos.resolution}</Badge>} {container && <Badge variant="secondary">{container}</Badge>} <Badge variant="outline">{torrent.tracker}</Badge> {torrent.indexerType && ( <img src={indexerModuleImages[torrent.indexerType]} alt={torrent.indexerType} className="size-4" /> )} </div> </div> ); }, sortFn: "text", }), columnHelper.accessor("size", { id: "size", meta: { headerClassName: "hidden sm:table-cell text-center", cellClassName: "hidden sm:table-cell" }, header: ({ column }) => <DataTableColumnHeader column={column} title={<Trans>Size</Trans>} />, cell: ({ row }) => ( <span className="font-medium text-muted-foreground">{(row.original.size / 1e9).toFixed(2)} GB</span> ), }), columnHelper.accessor("seeders", { id: "health", meta: { headerClassName: "hidden md:table-cell text-right", cellClassName: "hidden md:table-cell", }, header: ({ column }) => ( <DataTableColumnHeader column={column} title={<Trans>Health</Trans>} className="justify-end" /> ), cell: ({ row }) => { const torrent = row.original; return ( <div className="flex items-center justify-end gap-3"> <div className="flex items-center gap-1 font-bold text-success"> <ArrowUpIcon className="size-3" /> <span className="text-xs">{torrent.seeders}</span> </div> {torrent.indexerType !== "stremio" && ( <div className="flex items-center gap-1 font-bold text-destructive"> <ArrowDownIcon className="size-3" /> <span className="text-xs">{torrent.peers}</span> </div> )} </div> ); }, }), ...(tvMode ? [] : [ columnHelper.display({ id: "actions", meta: { headerClassName: "w-auto text-right", cellClassName: "text-right" }, cell: ({ row }) => { const torrent = row.original; return ( <div className="flex items-center justify-end gap-1.5"> <Button variant="secondary" size="icon-sm" icon={InfoIcon} onClick={(e) => { e.stopPropagation(); onInspect(torrent); }} /> <Button size="sm" icon={DownloadIcon} onClick={(e) => { e.stopPropagation(); onDownload(torrent); }} > {isInLibrary?.(torrent) ? <Trans>Add episode</Trans> : <Trans>Download</Trans>} </Button> </div> ); }, enableSorting: false, }), ]), ]), [media.original_language, count, onInspect, onDownload, isInLibrary, tvMode], ); } 
 #: src/features/media/components/badge/media-badge-type.tsx:22
 #: src/features/media/components/button/media-button-download.tsx:39
-#: src/features/media/components/media-poster.tsx:199
-#: src/features/torrent/hooks/use-torrent-columns.tsx:66
+#: src/features/media/components/media-poster.tsx:209
+#: src/features/torrent/hooks/use-torrent-columns.tsx:67
 msgid "{0}"
 msgstr "{0}"
 
 #. placeholder {0}: stats.activeDownloads
-#: src/features/downloads/components/download-stats.tsx:108
+#: src/features/downloads/components/download-stats.tsx:137
 msgid "{0} active"
 msgstr "{0} active"
 
@@ -62,6 +62,11 @@ msgstr "{0} imported · {1} skipped · {2} errors"
 msgid "{0} peers connected"
 msgstr "{0} peers connected"
 
+#. placeholder {0}: media.seasons_number
+#: src/features/tv-mode/tv-media-preview-panel.tsx:93
+msgid "{0} seasons"
+msgstr "{0} seasons"
+
 #. placeholder {0}: tv.number_of_seasons
 #. placeholder {1}: tv.number_of_episodes
 #: src/features/media/components/sheet/media-sheet-info.tsx:54
@@ -74,11 +79,11 @@ msgstr "{0} seasons · {1} episodes"
 msgid "{0} synced, {1} need manual matching"
 msgstr "{0} synced, {1} need manual matching"
 
-#: src/features/torrent/hooks/use-torrent-columns.tsx:66
+#: src/features/torrent/hooks/use-torrent-columns.tsx:67
 msgid "{count, plural, one {Torrent} other {Torrents}}"
 msgstr "{count, plural, one {Torrent} other {Torrents}}"
 
-#: src/features/media/components/media-poster.tsx:200
+#: src/features/media/components/media-poster.tsx:210
 msgid "{remainingMinutes, plural, one {# minute remaining} other {# minutes remaining}}"
 msgstr "{remainingMinutes, plural, one {# minute remaining} other {# minutes remaining}}"
 
@@ -86,9 +91,13 @@ msgstr "{remainingMinutes, plural, one {# minute remaining} other {# minutes rem
 msgid "{starIndex} stars"
 msgstr "{starIndex} stars"
 
-#: src/features/downloads/components/download-files-list.tsx:104
+#: src/features/downloads/components/download-files-list.tsx:114
 msgid "{subtitleCount} subtitles"
 msgstr "{subtitleCount} subtitles"
+
+#: src/shared/ui/carousel-see-more-slide.tsx:71
+msgid "+{extraCount} titles"
+msgstr "+{extraCount} titles"
 
 #: src/features/onboarding/onboarding-stepper.tsx:6
 msgid "Account"
@@ -107,12 +116,11 @@ msgstr "Action"
 msgid "Actions"
 msgstr "Actions"
 
-#: src/features/settings/settings-activity-view.tsx:139
+#: src/features/settings/settings-activity-view.tsx:119
 msgid "Actions from the household will show up here."
 msgstr "Actions from the household will show up here."
 
-#: src/features/settings/settings-layout-view.tsx:22
-#: src/shared/components/topbar/topbar-settings.tsx:22
+#: src/features/settings/components/settings-page-nav.tsx:22
 msgid "Activity"
 msgstr "Activity"
 
@@ -120,19 +128,25 @@ msgstr "Activity"
 msgid "Actor"
 msgstr "Actor"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:215
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:337
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:348
 msgid "Add"
 msgstr "Add"
 
-#: src/features/settings/settings-general-view.tsx:170
+#: src/features/settings/settings-general-view.tsx:200
 msgid "Add a popular movies or TV row filtered by original language. Choose none to hide it."
 msgstr "Add a popular movies or TV row filtered by original language. Choose none to hide it."
 
-#: src/features/torrent/hooks/use-torrent-columns.tsx:171
+#: src/features/torrent/hooks/use-torrent-columns.tsx:174
 msgid "Add episode"
 msgstr "Add episode"
 
-#: src/features/player/components/player.tsx:217
+#. placeholder {0}: subtitle.release_name
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:366
+msgid "Add subtitle {0}"
+msgstr "Add subtitle {0}"
+
+#: src/features/player/components/player.tsx:273
 msgid "Add subtitles"
 msgstr "Add subtitles"
 
@@ -144,11 +158,12 @@ msgstr "Added to watch list"
 msgid "Added to your likes"
 msgstr "Added to your likes"
 
-#: src/features/torrent/components/torrent-table.tsx:234
+#: src/features/torrent/components/torrent-table.tsx:259
 msgid "Adding episode…"
 msgstr "Adding episode…"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:215
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:337
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:348
 msgid "Adding…"
 msgstr "Adding…"
 
@@ -158,7 +173,8 @@ msgstr "Admin"
 
 #: src/features/module/components/module-tabs-filter.tsx:17
 #: src/features/person/components/person-filmography.tsx:45
-#: src/features/settings/settings-activity-view.tsx:36
+#: src/features/search/tv-search-view.tsx:128
+#: src/features/settings/settings-activity-view.tsx:32
 msgid "All"
 msgstr "All"
 
@@ -177,20 +193,22 @@ msgstr "All"
 msgid "All episodes (full season)"
 msgstr "All episodes (full season)"
 
+#: src/features/torrent/components/torrent-table.tsx:225
 #: src/shared/components/select/select-lang.tsx:8
 msgid "All languages"
 msgstr "All languages"
 
+#: src/features/torrent/components/torrent-table.tsx:243
 #: src/shared/components/select/select-quality.tsx:21
 msgid "All qualities"
 msgstr "All qualities"
 
-#: src/features/user/components/user-profile-stats.tsx:24
-#: src/features/user/components/user-profile-stats.tsx:26
+#: src/features/user/components/user-profile-stats.tsx:39
+#: src/features/user/components/user-profile-stats.tsx:57
 msgid "all time"
 msgstr "all time"
 
-#: src/features/settings/settings-activity-view.tsx:44
+#: src/features/settings/settings-activity-view.tsx:40
 msgid "All types"
 msgstr "All types"
 
@@ -198,12 +216,12 @@ msgstr "All types"
 msgid "Allow self-signed certificates"
 msgstr "Allow self-signed certificates"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:111
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:252
 msgid "Already added"
 msgstr "Already added"
 
 #: src/features/onboarding/onboarding-account-view.tsx:71
-#: src/routes/_auth/login.tsx:43
+#: src/routes/_auth/login.tsx:46
 msgid "An error occurred"
 msgstr "An error occurred"
 
@@ -217,25 +235,26 @@ msgstr "Any"
 
 #: src/features/module/components/config/module-config-indexer.tsx:43
 #: src/features/module/components/config/module-config-system-key.tsx:30
+#: src/features/onboarding/onboarding-indexers-view.tsx:138
 msgid "API key"
 msgstr "API key"
 
 #: src/features/onboarding/onboarding-indexers-view.tsx:138
-msgid "API Key"
-msgstr "API Key"
+#~ msgid "API Key"
+#~ msgstr "API Key"
 
 #: src/features/settings/components/settings-general-view.tsx:35
 #~ msgid "Appearance"
 #~ msgstr "Appearance"
 
 #. placeholder {0}: selectedIds.length
-#: src/features/downloads/downloads-view.tsx:312
+#: src/features/downloads/downloads-view.tsx:278
 msgid "Are you sure you want to delete these {0} downloads? This action cannot be undone."
 msgstr "Are you sure you want to delete these {0} downloads? This action cannot be undone."
 
-#: src/features/downloads/components/download-modal-delete.tsx:43
-#: src/features/downloads/downloads-view.tsx:316
-#: src/features/tv/components/tv-episodes-section.tsx:321
+#: src/features/downloads/components/download-modal-delete.tsx:47
+#: src/features/downloads/downloads-view.tsx:282
+#: src/features/tv/components/tv-episodes-section.tsx:356
 msgid "Are you sure you want to delete this download? This action cannot be undone."
 msgstr "Are you sure you want to delete this download? This action cannot be undone."
 
@@ -252,11 +271,15 @@ msgstr "Are you sure you want to delete user \"{0}\"? This action cannot be undo
 msgid "Auto transfer"
 msgstr "Auto transfer"
 
+#: src/features/settings/settings-general-view.tsx:167
+msgid "Auto-download subtitles"
+msgstr "Auto-download subtitles"
+
 #: src/features/module/components/config/module-config-storage.tsx:135
 msgid "Automatically move completed downloads to remote storage."
 msgstr "Automatically move completed downloads to remote storage."
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:135
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:186
 msgid "Available subtitles"
 msgstr "Available subtitles"
 
@@ -266,14 +289,22 @@ msgstr "Available subtitles"
 msgid "Back"
 msgstr "Back"
 
-#: src/features/downloads/download-play-view.tsx:241
+#: src/features/downloads/download-play-view.tsx:345
 msgid "Back to media"
 msgstr "Back to media"
+
+#: src/features/tv-mode/tv-sidebar.tsx:138
+msgid "Browse"
+msgstr "Browse"
 
 #. js-lingui-explicit-id
 #: src/features/module/helpers/module-catalog-i18n.ts:28
 msgid "module.catalog.tmdb.description"
 msgstr "Browse movies and TV shows with rich metadata from TMDB."
+
+#: src/features/tv-mode/tv-media-preview-panel.tsx:38
+msgid "Browse titles below"
+msgstr "Browse titles below"
 
 #: src/features/media/components/media-details.tsx:47
 msgid "Budget"
@@ -283,20 +314,20 @@ msgstr "Budget"
 msgid "Buy / Rent"
 msgstr "Buy / Rent"
 
-#: src/features/user/user-profile-view.tsx:140
-#: src/shared/components/topbar/topbar-profile.tsx:90
+#: src/features/user/components/user-list-view.tsx:56
 msgid "Calendar"
 msgstr "Calendar"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:120
-#: src/features/downloads/components/button/download-button-synchronize.tsx:155
+#: src/features/downloads/components/button/download-button-synchronize.tsx:127
+#: src/features/downloads/components/button/download-button-synchronize.tsx:162
 #: src/features/media/components/media-review.tsx:125
 #: src/features/media/components/modal/media-search-modal.tsx:98
 #: src/features/torrent/components/torrent-unavailable-dialog.tsx:73
 #: src/features/user/components/user-button-letterboxd.tsx:158
 #: src/features/user/components/user-form-modal.tsx:188
 #: src/features/user/components/user-password-change-modal.tsx:120
-#: src/shared/components/dialog/dialog-delete.tsx:35
+#: src/shared/components/dialog/dialog-delete.tsx:69
+#: src/shared/components/dialog/dialog-delete.tsx:87
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -313,7 +344,7 @@ msgstr "Cancelled"
 msgid "request-status.cancelled"
 msgstr "Cancelled"
 
-#: src/features/settings/settings-general-view.tsx:167
+#: src/features/settings/settings-general-view.tsx:197
 msgid "Carousel language"
 msgstr "Carousel language"
 
@@ -331,13 +362,16 @@ msgstr "Categories"
 #~ msgid "Category"
 #~ msgstr "Category"
 
-#: src/features/media/components/media-download.tsx:126
+#: src/features/media/components/button/media-button-more.tsx:103
+#: src/features/media/components/button/media-button-more.tsx:106
+#: src/features/media/components/button/media-button-more.tsx:145
+#: src/features/media/components/card/media-card-menu.tsx:79
 #: src/features/media/components/media-server.tsx:86
 #: src/features/media/components/modal/media-search-modal.tsx:72
 msgid "Change media"
 msgstr "Change media"
 
-#: src/features/settings/settings-general-view.tsx:109
+#: src/features/settings/settings-general-view.tsx:114
 #: src/features/user/components/user-password-change-modal.tsx:68
 msgid "Change Password"
 msgstr "Change Password"
@@ -346,14 +380,18 @@ msgstr "Change Password"
 msgid "Change profile picture"
 msgstr "Change profile picture"
 
-#: src/features/settings/settings-activity-view.tsx:129
-#: src/features/settings/settings-users-view.tsx:89
+#: src/features/settings/settings-activity-view.tsx:109
+#: src/features/settings/settings-users-view.tsx:69
 msgid "Check your connection and try again."
 msgstr "Check your connection and try again."
 
 #: src/features/module/components/module-status-badge.tsx:53
 msgid "Checking…"
 msgstr "Checking…"
+
+#: src/features/search/tv-search-virtual-keyboard.tsx:33
+msgid "Clear"
+msgstr "Clear"
 
 #: src/shared/ui/file-dropzone.tsx:109
 msgid "Click or drag a file here"
@@ -363,7 +401,7 @@ msgstr "Click or drag a file here"
 msgid "Collection"
 msgstr "Collection"
 
-#: src/features/settings/settings-modules-view.tsx:163
+#: src/features/settings/settings-modules-view.tsx:162
 msgid "Coming soon"
 msgstr "Coming soon"
 
@@ -371,13 +409,13 @@ msgstr "Coming soon"
 msgid "Comment"
 msgstr "Comment"
 
-#: src/features/settings/settings-modules-view.tsx:187
-#: src/features/settings/settings-modules-view.tsx:196
+#: src/features/settings/settings-modules-view.tsx:186
+#: src/features/settings/settings-modules-view.tsx:195
 msgid "Configure"
 msgstr "Configure"
 
 #: src/features/torrent/components/torrent-indexers-table.tsx:152
-#: src/features/torrent/components/torrent-table.tsx:60
+#: src/features/torrent/components/torrent-table.tsx:71
 msgid "Configure indexers"
 msgstr "Configure indexers"
 
@@ -413,7 +451,11 @@ msgstr "Connection OK"
 msgid "Continue"
 msgstr "Continue"
 
-#: src/features/subtitles/hooks/subtitle.queries.ts:42
+#: src/features/user/profile-sections.ts:23
+#~ msgid "Continue watching"
+#~ msgstr "Continue watching"
+
+#: src/features/subtitles/hooks/subtitle.queries.ts:60
 msgid "Could not add subtitle"
 msgstr "Could not add subtitle"
 
@@ -421,11 +463,11 @@ msgstr "Could not add subtitle"
 msgid "Could not cancel request"
 msgstr "Could not cancel request"
 
-#: src/features/downloads/hooks/download.queries.ts:130
+#: src/features/downloads/hooks/download.queries.ts:129
 msgid "Could not delete download"
 msgstr "Could not delete download"
 
-#: src/features/downloads/hooks/download.queries.ts:141
+#: src/features/downloads/hooks/download.queries.ts:140
 msgid "Could not delete downloads"
 msgstr "Could not delete downloads"
 
@@ -433,7 +475,7 @@ msgstr "Could not delete downloads"
 msgid "Could not delete request"
 msgstr "Could not delete request"
 
-#: src/features/downloads/hooks/download.queries.ts:197
+#: src/features/downloads/hooks/download.queries.ts:196
 msgid "Could not download file"
 msgstr "Could not download file"
 
@@ -445,7 +487,7 @@ msgstr "Could not finish onboarding"
 msgid "Could not install module"
 msgstr "Could not install module"
 
-#: src/features/settings/settings-activity-view.tsx:128
+#: src/features/settings/settings-activity-view.tsx:108
 msgid "Could not load activity"
 msgstr "Could not load activity"
 
@@ -453,35 +495,36 @@ msgstr "Could not load activity"
 msgid "Could not load module"
 msgstr "Could not load module"
 
-#: src/features/downloads/download-play-view.tsx:195
+#: src/features/downloads/download-play-view.tsx:292
 msgid "Could not load the video stream. Check that the file is still available."
 msgstr "Could not load the video stream. Check that the file is still available."
 
-#: src/features/settings/settings-users-view.tsx:88
+#: src/features/settings/settings-users-view.tsx:68
 msgid "Could not load users"
 msgstr "Could not load users"
 
-#: src/features/downloads/hooks/download.queries.ts:153
+#: src/features/downloads/hooks/download.queries.ts:152
 msgid "Could not pause download"
 msgstr "Could not pause download"
 
-#: src/features/search/search-view.tsx:119
+#: src/features/search/search-view.tsx:129
+#: src/features/search/tv-search-view.tsx:169
 msgid "Could not reach the server. Try again in a moment."
 msgstr "Could not reach the server. Try again in a moment."
 
-#: src/features/downloads/hooks/download.queries.ts:174
+#: src/features/downloads/hooks/download.queries.ts:173
 msgid "Could not reannounce"
 msgstr "Could not reannounce"
 
-#: src/features/downloads/hooks/download.queries.ts:147
+#: src/features/downloads/hooks/download.queries.ts:146
 msgid "Could not reassign media"
 msgstr "Could not reassign media"
 
-#: src/features/downloads/hooks/download.queries.ts:167
+#: src/features/downloads/hooks/download.queries.ts:166
 msgid "Could not recheck download"
 msgstr "Could not recheck download"
 
-#: src/features/media/hooks/media.queries.ts:214
+#: src/features/media/hooks/media.queries.ts:233
 msgid "Could not remove rating"
 msgstr "Could not remove rating"
 
@@ -489,7 +532,11 @@ msgstr "Could not remove rating"
 msgid "Could not reopen request"
 msgstr "Could not reopen request"
 
-#: src/features/downloads/hooks/download.queries.ts:160
+#: src/features/media/hooks/media.queries.ts:187
+msgid "Could not reset progress"
+msgstr "Could not reset progress"
+
+#: src/features/downloads/hooks/download.queries.ts:159
 msgid "Could not resume download"
 msgstr "Could not resume download"
 
@@ -497,11 +544,11 @@ msgstr "Could not resume download"
 msgid "Could not save"
 msgstr "Could not save"
 
-#: src/features/media/hooks/media.queries.ts:200
+#: src/features/media/hooks/media.queries.ts:219
 msgid "Could not save review"
 msgstr "Could not save review"
 
-#: src/features/downloads/hooks/download.queries.ts:180
+#: src/features/downloads/hooks/download.queries.ts:179
 msgid "Could not start transfer"
 msgstr "Could not start transfer"
 
@@ -518,7 +565,7 @@ msgid "Could not update likes"
 msgstr "Could not update likes"
 
 #: src/features/module/components/config/module-config.tsx:83
-#: src/features/settings/settings-modules-view.tsx:209
+#: src/features/settings/settings-modules-view.tsx:208
 msgid "Could not update module"
 msgstr "Could not update module"
 
@@ -554,7 +601,7 @@ msgstr "Create a new user account with specified role"
 msgid "Create owner account"
 msgstr "Create owner account"
 
-#: src/features/settings/settings-users-view.tsx:73
+#: src/features/settings/settings-users-view.tsx:53
 #: src/features/user/components/user-form-modal.tsx:89
 msgid "Create User"
 msgstr "Create User"
@@ -580,14 +627,20 @@ msgstr "Current password"
 msgid "module.catalog.stremio-custom.label"
 msgstr "Custom Stremio addon"
 
-#: src/features/downloads/hooks/use-download-table-columns.tsx:132
+#: src/features/tv-mode/tv-sidebar.tsx:180
+#: src/features/tv-mode/tv-sidebar.tsx:194
+#: src/shared/components/topbar/app-topbar.tsx:178
+msgid "Dark mode"
+msgstr "Dark mode"
+
+#: src/features/downloads/hooks/use-download-table-columns.tsx:133
 #: src/features/media/hooks/use-media-table-columns.tsx:92
 #: src/features/settings/hooks/use-activity-columns.tsx:137
-#: src/features/settings/settings-activity-view.tsx:176
+#: src/features/settings/settings-activity-view.tsx:156
 msgid "Date"
 msgstr "Date"
 
-#: src/features/settings/settings-general-view.tsx:122
+#: src/features/settings/settings-general-view.tsx:127
 msgid "Default quality"
 msgstr "Default quality"
 
@@ -595,29 +648,34 @@ msgstr "Default quality"
 msgid "Default username"
 msgstr "Default username"
 
-#: src/features/player/components/player.tsx:216
+#: src/features/player/components/player.tsx:271
 msgid "Delay"
 msgstr "Delay"
 
-#: src/features/downloads/downloads-view.tsx:289
+#: src/features/downloads/downloads-view.tsx:254
+#: src/features/media/components/button/media-button-more.tsx:116
+#: src/features/media/components/button/media-button-more.tsx:119
+#: src/features/media/components/button/media-button-more.tsx:152
+#: src/features/media/components/card/media-card-menu.tsx:86
 #: src/features/media/components/media-review.tsx:118
 #: src/features/media/components/media-server.tsx:94
 #: src/features/user/hooks/use-users-columns.tsx:91
-#: src/shared/components/dialog/dialog-delete.tsx:42
+#: src/shared/components/dialog/dialog-delete.tsx:81
+#: src/shared/components/dialog/dialog-delete.tsx:94
 msgid "Delete"
 msgstr "Delete"
 
 #. placeholder {0}: selectedIds.length
-#: src/features/downloads/downloads-view.tsx:308
+#: src/features/downloads/downloads-view.tsx:274
 msgid "Delete {0} downloads"
 msgstr "Delete {0} downloads"
 
-#: src/features/tv/components/tv-episodes-section.tsx:297
+#: src/features/tv/components/tv-episodes-section.tsx:332
 msgid "Delete download"
 msgstr "Delete download"
 
-#: src/features/downloads/components/download-modal-delete.tsx:41
-#: src/features/downloads/downloads-view.tsx:308
+#: src/features/downloads/components/download-modal-delete.tsx:45
+#: src/features/downloads/downloads-view.tsx:274
 msgid "Delete Download"
 msgstr "Delete Download"
 
@@ -625,7 +683,7 @@ msgstr "Delete Download"
 msgid "Delete local after transfer"
 msgstr "Delete local after transfer"
 
-#: src/features/tv/components/tv-episodes-section.tsx:295
+#: src/features/tv/components/tv-episodes-section.tsx:330
 msgid "Delete multiple episodes"
 msgstr "Delete multiple episodes"
 
@@ -643,8 +701,8 @@ msgid "Delete review?"
 msgstr "Delete review?"
 
 #: src/features/media/components/media-download.tsx:134
-msgid "Delete torrent"
-msgstr "Delete torrent"
+#~ msgid "Delete torrent"
+#~ msgstr "Delete torrent"
 
 #: src/features/user/components/users-table.tsx:79
 msgid "Delete User"
@@ -658,12 +716,16 @@ msgstr "Details"
 msgid "Director"
 msgstr "Director"
 
+#: src/features/settings/settings-general-view.tsx:181
+msgid "Disabled"
+msgstr "Disabled"
+
 #. js-lingui-explicit-id
 #: src/features/module/helpers/module-catalog-i18n.ts:22
 msgid "module.catalog.discord.label"
 msgstr "Discord"
 
-#: src/features/settings/settings-general-view.tsx:162
+#: src/features/settings/settings-general-view.tsx:192
 msgid "Discover"
 msgstr "Discover"
 
@@ -671,57 +733,62 @@ msgstr "Discover"
 msgid "Disk quota (GB)"
 msgstr "Disk quota (GB)"
 
-#: src/features/settings/settings-general-view.tsx:77
-#: src/features/settings/settings-general-view.tsx:84
+#: src/features/settings/settings-general-view.tsx:85
+#: src/features/settings/settings-general-view.tsx:89
 msgid "Display name"
 msgstr "Display name"
 
-#: src/features/downloads/components/download-stats.tsx:107
+#: src/features/tv-mode/tv-exit-dialog.tsx:34
+msgid "Do you want to exit the application?"
+msgstr "Do you want to exit the application?"
+
+#: src/features/downloads/components/download-stats.tsx:135
 #: src/features/downloads/components/network/download-network-card.tsx:45
 #: src/features/media/components/button/media-button-download.tsx:35
-#: src/features/settings/settings-activity-view.tsx:38
-#: src/features/torrent/components/torrent-table.tsx:136
-#: src/features/torrent/hooks/use-torrent-columns.tsx:171
+#: src/features/media/components/card/media-card-menu.tsx:63
+#: src/features/settings/settings-activity-view.tsx:34
+#: src/features/torrent/components/torrent-table.tsx:149
+#: src/features/torrent/hooks/use-torrent-columns.tsx:174
 msgid "Download"
 msgstr "Download"
 
-#: src/features/downloads/hooks/download.queries.ts:129
+#: src/features/downloads/hooks/download.queries.ts:128
 msgid "Download deleted"
 msgstr "Download deleted"
 
-#: src/features/torrent/components/torrent-table.tsx:254
+#: src/features/torrent/components/torrent-table.tsx:279
 msgid "Download failed"
 msgstr "Download failed"
 
-#: src/features/downloads/hooks/download.queries.ts:152
+#: src/features/downloads/hooks/download.queries.ts:151
 msgid "Download paused"
 msgstr "Download paused"
 
-#: src/features/downloads/hooks/download.queries.ts:159
+#: src/features/downloads/hooks/download.queries.ts:158
 msgid "Download resumed"
 msgstr "Download resumed"
 
-#: src/features/torrent/components/torrent-table.tsx:238
+#: src/features/torrent/components/torrent-table.tsx:263
 msgid "Download started"
 msgstr "Download started"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:95
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:148
 msgid "Download subtitles"
 msgstr "Download subtitles"
 
-#: src/features/media/components/tabs/media-tabs-sort.tsx:39
-#~ msgid "Downloaded"
-#~ msgstr "Downloaded"
+#: src/features/media/components/carousel/media-carousel-watching.tsx:38
+msgid "Downloaded"
+msgstr "Downloaded"
 
-#: src/features/media/media-detail-view.tsx:78
+#: src/features/media/media-detail-view.tsx:81
 msgid "Downloads"
 msgstr "Downloads"
 
-#: src/features/downloads/hooks/download.queries.ts:140
+#: src/features/downloads/hooks/download.queries.ts:139
 msgid "Downloads deleted"
 msgstr "Downloads deleted"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:35
+#: src/features/subtitles/helpers/subtitle-language.ts:11
 msgid "Dutch"
 msgstr "Dutch"
 
@@ -763,11 +830,11 @@ msgstr "Encrypt the FTP connection (FTPS)."
 msgid "Ends at"
 msgstr "Ends at"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:29
+#: src/features/subtitles/helpers/subtitle-language.ts:5
 msgid "English"
 msgstr "English"
 
-#: src/features/onboarding/onboarding-indexers-view.tsx:139
+#: src/features/onboarding/onboarding-indexers-view.tsx:140
 msgid "Enter your API key..."
 msgstr "Enter your API key..."
 
@@ -784,16 +851,20 @@ msgid "Episode runtime (minutes)"
 msgstr "Episode runtime (minutes)"
 
 #: src/features/settings/components/settings-activity-badge-type.tsx:15
-#: src/features/settings/settings-activity-view.tsx:47
+#: src/features/settings/settings-activity-view.tsx:43
 #: src/features/torrent/components/torrent-indexers-table.tsx:42
 msgid "Error"
 msgstr "Error"
+
+#: src/features/tv-mode/tv-exit-dialog.tsx:62
+msgid "Exit"
+msgstr "Exit"
 
 #: src/features/user/components/user-button-letterboxd.tsx:114
 msgid "Export your data"
 msgstr "Export your data"
 
-#: src/features/media/components/media-download.tsx:84
+#: src/features/media/components/media-download.tsx:95
 msgid "Failed"
 msgstr "Failed"
 
@@ -801,9 +872,13 @@ msgstr "Failed"
 msgid "Failed to fetch torrent metadata"
 msgstr "Failed to fetch torrent metadata"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:128
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:179
 msgid "Failed to load subtitles"
 msgstr "Failed to load subtitles"
+
+#: src/features/settings/settings-general-view.tsx:170
+msgid "Fetch the closest matching subtitle when you download a movie."
+msgstr "Fetch the closest matching subtitle when you download a movie."
 
 #: src/features/media/components/modal/media-search-modal.tsx:227
 msgid "File"
@@ -813,7 +888,7 @@ msgstr "File"
 msgid "File is too large"
 msgstr "File is too large"
 
-#: src/features/downloads/components/download-files-list.tsx:94
+#: src/features/downloads/components/download-files-list.tsx:104
 msgid "Files"
 msgstr "Files"
 
@@ -821,11 +896,12 @@ msgstr "Files"
 msgid "Filmography"
 msgstr "Filmography"
 
-#: src/features/media/components/media-discover.tsx:277
+#: src/features/media/components/media-discover.tsx:322
+#: src/features/media/components/media-discover.tsx:419
 msgid "Films {languageLabel}"
 msgstr "Films {languageLabel}"
 
-#: src/features/media/components/media-discover.tsx:199
+#: src/features/media/components/media-discover.tsx:206
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:51
 msgid "Films {name}"
 msgstr "Films {name}"
@@ -848,7 +924,7 @@ msgstr "Filters"
 #~ msgid "First air date"
 #~ msgstr "First air date"
 
-#: src/routes/_app.tsx:90
+#: src/routes/_app.tsx:97
 #: src/shared/components/view/error-view.tsx:30
 msgid "Forbidden"
 msgstr "Forbidden"
@@ -857,7 +933,7 @@ msgstr "Forbidden"
 msgid "Found"
 msgstr "Found"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:30
+#: src/features/subtitles/helpers/subtitle-language.ts:6
 msgid "French"
 msgstr "French"
 
@@ -882,8 +958,7 @@ msgstr "FTP / FTPS"
 msgid "FTPS (TLS)"
 msgstr "FTPS (TLS)"
 
-#: src/features/settings/settings-layout-view.tsx:20
-#: src/shared/components/topbar/topbar-settings.tsx:20
+#: src/features/settings/components/settings-page-nav.tsx:20
 msgid "General"
 msgstr "General"
 
@@ -891,7 +966,7 @@ msgstr "General"
 #~ msgid "Genres"
 #~ msgstr "Genres"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:32
+#: src/features/subtitles/helpers/subtitle-language.ts:8
 msgid "German"
 msgstr "German"
 
@@ -899,8 +974,8 @@ msgstr "German"
 msgid "Get started"
 msgstr "Get started"
 
-#: src/shared/components/error/error-layout.tsx:36
-#: src/shared/components/topbar/app-topbar.tsx:154
+#: src/shared/components/error/error-layout.tsx:35
+#: src/shared/components/topbar/app-topbar.tsx:160
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:75
 msgid "Go back"
 msgstr "Go back"
@@ -909,7 +984,11 @@ msgstr "Go back"
 msgid "Go Back"
 msgstr "Go Back"
 
-#: src/features/torrent/hooks/use-torrent-columns.tsx:124
+#: src/features/user/components/user-list-view.tsx:55
+msgid "Grid"
+msgstr "Grid"
+
+#: src/features/torrent/hooks/use-torrent-columns.tsx:127
 msgid "Health"
 msgstr "Health"
 
@@ -921,7 +1000,7 @@ msgstr "Healthy"
 msgid "Hide indexer"
 msgstr "Hide indexer"
 
-#: src/features/settings/settings-general-view.tsx:137
+#: src/features/settings/settings-general-view.tsx:142
 msgid "Hide torrents larger than this size. Leave empty for no limit."
 msgstr "Hide torrents larger than this size. Leave empty for no limit."
 
@@ -950,9 +1029,9 @@ msgstr "Image too large. Maximum size is 2MB"
 msgid "IMDb"
 msgstr "IMDb"
 
-#: src/features/media/components/rating/media-rating.tsx:111
-msgid "IMDb score"
-msgstr "IMDb score"
+#: src/features/media/components/rating/media-rating.tsx:106
+#~ msgid "IMDb score"
+#~ msgstr "IMDb score"
 
 #: src/features/user/components/user-button-letterboxd.tsx:53
 #: src/features/user/components/user-button-letterboxd.tsx:161
@@ -972,7 +1051,11 @@ msgstr "Import your Letterboxd export to sync ratings and watched films into See
 msgid "module.catalog.letterboxd.description"
 msgstr "Import your Letterboxd watchlist and film ratings."
 
-#: src/features/torrent/hooks/use-torrent-columns.tsx:93
+#: src/features/downloads/components/download-stats.tsx:66
+msgid "in library"
+msgstr "in library"
+
+#: src/features/torrent/hooks/use-torrent-columns.tsx:94
 msgid "In library"
 msgstr "In library"
 
@@ -986,19 +1069,19 @@ msgstr "Indexer manager for *arr apps"
 msgid "Indexers"
 msgstr "Indexers"
 
-#: src/features/downloads/hooks/use-download-table-columns.tsx:86
+#: src/features/downloads/hooks/use-download-table-columns.tsx:87
 #: src/features/media/hooks/use-media-table-columns.tsx:59
-#: src/features/media/media-detail-view.tsx:71
-#: src/features/torrent/components/torrent-table.tsx:133
+#: src/features/media/media-detail-view.tsx:74
+#: src/features/torrent/components/torrent-table.tsx:146
 msgid "Info"
 msgstr "Info"
 
 #: src/features/module/module-new-view.tsx:45
-#: src/features/settings/settings-modules-view.tsx:179
+#: src/features/settings/settings-modules-view.tsx:178
 msgid "Install"
 msgstr "Install"
 
-#: src/features/torrent/components/torrent-table.tsx:56
+#: src/features/torrent/components/torrent-table.tsx:67
 msgid "Install and enable an indexer module to search torrents."
 msgstr "Install and enable an indexer module to search torrents."
 
@@ -1016,7 +1099,7 @@ msgstr "Install any Stremio torrent addon from a manifest URL."
 msgid "Interface language"
 msgstr "Interface language"
 
-#: src/features/settings/settings-general-view.tsx:64
+#: src/features/settings/settings-general-view.tsx:71
 msgid "Interface language for Seedarr."
 msgstr "Interface language for Seedarr."
 
@@ -1032,7 +1115,7 @@ msgstr "Invalid image type. Allowed: JPEG, PNG, WebP, GIF"
 msgid "Issue"
 msgstr "Issue"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:33
+#: src/features/subtitles/helpers/subtitle-language.ts:9
 msgid "Italian"
 msgstr "Italian"
 
@@ -1041,7 +1124,7 @@ msgstr "Italian"
 msgid "module.catalog.jackett.label"
 msgstr "Jackett"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:38
+#: src/features/subtitles/helpers/subtitle-language.ts:14
 msgid "Japanese"
 msgstr "Japanese"
 
@@ -1054,25 +1137,26 @@ msgstr "Keywords"
 msgid "Known for"
 msgstr "Known for"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:39
+#: src/features/subtitles/helpers/subtitle-language.ts:15
 msgid "Korean"
 msgstr "Korean"
 
-#: src/features/settings/settings-general-view.tsx:61
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:103
+#: src/features/settings/settings-general-view.tsx:68
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:155
 msgid "Language"
 msgstr "Language"
 
-#. placeholder {0}: lastEpisode.season_number
-#. placeholder {1}: lastEpisode.episode_number
-#. placeholder {2}: new Date(lastEpisode.air_date).toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric", })
 #: src/features/media/components/sheet/media-sheet-info.tsx:98
-msgid "Last episode: S{0}E{1} - {2}"
-msgstr "Last episode: S{0}E{1} - {2}"
+#~ msgid "Last episode: S{0}E{1} - {2}"
+#~ msgstr "Last episode: S{0}E{1} - {2}"
 
 #: src/features/user/components/user-form-modal.tsx:119
 msgid "leave empty to keep current"
 msgstr "leave empty to keep current"
+
+#: src/features/tv-mode/tv-exit-dialog.tsx:31
+msgid "Leave Seedarr?"
+msgstr "Leave Seedarr?"
 
 #. js-lingui-explicit-id
 #: src/features/module/helpers/module-catalog-i18n.ts:17
@@ -1104,18 +1188,22 @@ msgstr "Letterboxd synchronized"
 msgid "nav.library"
 msgstr "Library"
 
-#: src/features/downloads/downloads-view.tsx:126
+#: src/features/downloads/downloads-view.tsx:112
 msgid "Library"
 msgstr "Library"
 
-#: src/features/media/components/media-social-actions.tsx:65
-#: src/features/media/components/media-social-actions.tsx:71
+#: src/features/tv-mode/tv-sidebar.tsx:180
+#: src/features/tv-mode/tv-sidebar.tsx:194
+#: src/shared/components/topbar/app-topbar.tsx:178
+msgid "Light mode"
+msgstr "Light mode"
+
+#: src/features/media/components/media-social-actions.tsx:61
+#: src/features/media/components/media-social-actions.tsx:67
 msgid "Like"
 msgstr "Like"
 
-#: src/features/user/user-profile-view.tsx:142
-#: src/routes/_app/user/$id.likes.tsx:15
-#: src/shared/components/topbar/topbar-profile.tsx:96
+#: src/features/user/profile-sections.ts:36
 msgid "Liked"
 msgstr "Liked"
 
@@ -1144,35 +1232,38 @@ msgstr "Loading"
 #~ msgid "Loading…"
 #~ msgstr "Loading…"
 
-#: src/features/downloads/hooks/use-download-table-columns.tsx:109
+#: src/features/downloads/hooks/use-download-table-columns.tsx:110
 #: src/features/tv/components/tv-episode-download-panel.tsx:50
 msgid "Local"
 msgstr "Local"
 
-#: src/features/downloads/components/download-stats.tsx:24
+#: src/features/downloads/components/download-stats.tsx:25
 msgid "Local storage"
 msgstr "Local storage"
 
-#: src/routes/_auth/login.tsx:55
-#: src/routes/_auth/login.tsx:89
+#: src/routes/_auth/login.tsx:58
+#: src/routes/_auth/login.tsx:99
 msgid "Login"
 msgstr "Login"
 
-#: src/shared/components/topbar/app-topbar.tsx:175
-#: src/shared/components/topbar/app-topbar.tsx:219
+#: src/shared/components/topbar/app-topbar.tsx:195
 msgid "Main"
 msgstr "Main"
+
+#: src/features/tv-mode/tv-sidebar.tsx:110
+msgid "Main navigation"
+msgstr "Main navigation"
 
 #: src/features/module/components/config/module-config-stremio-addon.tsx:22
 #: src/features/module/module-new-view.tsx:37
 msgid "Manifest URL"
 msgstr "Manifest URL"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:140
+#: src/features/downloads/components/button/download-button-synchronize.tsx:147
 msgid "Manual sync"
 msgstr "Manual sync"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:80
+#: src/features/downloads/components/button/download-button-synchronize.tsx:84
 msgid "Manual sync complete"
 msgstr "Manual sync complete"
 
@@ -1180,15 +1271,19 @@ msgstr "Manual sync complete"
 msgid "Manual sync failed"
 msgstr "Manual sync failed"
 
-#: src/features/torrent/components/torrent-table.tsx:380
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:301
+msgid "Match with your video file"
+msgstr "Match with your video file"
+
+#: src/features/torrent/components/torrent-table.tsx:437
 msgid "Max {preferenceMaxSize} GB"
 msgstr "Max {preferenceMaxSize} GB"
 
-#: src/features/settings/settings-general-view.tsx:134
+#: src/features/settings/settings-general-view.tsx:139
 msgid "Max torrent size"
 msgstr "Max torrent size"
 
-#: src/features/downloads/hooks/download.queries.ts:146
+#: src/features/downloads/hooks/download.queries.ts:145
 msgid "Media reassigned"
 msgstr "Media reassigned"
 
@@ -1196,13 +1291,13 @@ msgstr "Media reassigned"
 msgid "Member"
 msgstr "Member"
 
-#: src/features/settings/settings-activity-view.tsx:183
+#: src/features/settings/settings-activity-view.tsx:163
 msgid "Metadata"
 msgstr "Metadata"
 
 #: src/features/onboarding/onboarding-account-view.tsx:95
 #: src/features/user/components/user-form-modal.tsx:108
-#: src/routes/_auth/login.tsx:68
+#: src/routes/_auth/login.tsx:79
 msgid "Min 3 characters"
 msgstr "Min 3 characters"
 
@@ -1211,7 +1306,7 @@ msgstr "Min 3 characters"
 msgid "Min 8 characters"
 msgstr "Min 8 characters"
 
-#: src/features/settings/settings-general-view.tsx:125
+#: src/features/settings/settings-general-view.tsx:130
 msgid "Minimum quality filter applied when searching torrents."
 msgstr "Minimum quality filter applied when searching torrents."
 
@@ -1219,8 +1314,8 @@ msgstr "Minimum quality filter applied when searching torrents."
 msgid "Minimum rating"
 msgstr "Minimum rating"
 
-#: src/features/settings/settings-activity-view.tsx:39
-#: src/features/settings/settings-modules-view.tsx:122
+#: src/features/settings/settings-activity-view.tsx:35
+#: src/features/settings/settings-modules-view.tsx:121
 msgid "Module"
 msgstr "Module"
 
@@ -1232,10 +1327,15 @@ msgstr "Module installed"
 msgid "Module uninstalled"
 msgstr "Module uninstalled"
 
-#: src/features/settings/settings-layout-view.tsx:21
-#: src/shared/components/topbar/topbar-settings.tsx:21
+#: src/features/settings/components/settings-page-nav.tsx:21
 msgid "Modules"
 msgstr "Modules"
+
+#: src/features/media/components/button/media-button-more.tsx:63
+#: src/features/media/components/button/media-button-more.tsx:67
+#: src/features/media/components/card/media-card-menu.tsx:52
+msgid "More..."
+msgstr "More..."
 
 #. js-lingui-explicit-id
 #: src/features/module/helpers/module-catalog-i18n.ts:68
@@ -1251,11 +1351,12 @@ msgstr "Movie path"
 msgid "nav.movies"
 msgstr "Movies"
 
-#: src/features/downloads/components/download-stats.tsx:97
-#: src/features/media/components/media-discover.tsx:208
-#: src/features/search/search-view.tsx:148
-#: src/features/user/components/user-profile-stats.tsx:22
-#: src/features/user/components/user-profile-stats.tsx:24
+#: src/features/downloads/components/download-stats.tsx:113
+#: src/features/media/components/media-discover.tsx:215
+#: src/features/search/search-view.tsx:158
+#: src/features/search/tv-search-view.tsx:129
+#: src/features/user/components/user-profile-stats.tsx:29
+#: src/features/user/components/user-profile-stats.tsx:38
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:60
 msgid "Movies"
 msgstr "Movies"
@@ -1266,11 +1367,15 @@ msgstr "Movies"
 msgid "media-type.movies"
 msgstr "Movies"
 
+#: src/features/media/components/badge/media-badge-rating.tsx:59
+msgid "My rating"
+msgstr "My rating"
+
 #: src/features/user/user-requests-view.tsx:44
 msgid "My Requests"
 msgstr "My Requests"
 
-#: src/features/media/components/rating/media-rating.tsx:136
+#: src/features/media/components/rating/media-rating.tsx:130
 msgid "My score"
 msgstr "My score"
 
@@ -1290,11 +1395,12 @@ msgstr "Needed for many NAS devices. Disable to enforce certificate verification
 msgid "Networks"
 msgstr "Networks"
 
-#: src/features/media/components/media-discover.tsx:286
+#: src/features/media/components/media-discover.tsx:333
+#: src/features/media/components/media-discover.tsx:428
 msgid "New"
 msgstr "New"
 
-#: src/features/media/components/media-discover.tsx:195
+#: src/features/media/components/media-discover.tsx:202
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:47
 msgid "New Movies"
 msgstr "New Movies"
@@ -1306,11 +1412,11 @@ msgstr "New password"
 #. placeholder {0}: nextEpisode.season_number
 #. placeholder {1}: nextEpisode.episode_number
 #. placeholder {2}: new Date(nextEpisode.air_date).toLocaleDateString()
-#: src/features/media/components/sheet/media-sheet-info.tsx:90
+#: src/features/media/components/sheet/media-sheet-info.tsx:89
 msgid "Next episode: S{0}E{1} - {2}"
 msgstr "Next episode: S{0}E{1} - {2}"
 
-#: src/features/settings/settings-activity-view.tsx:138
+#: src/features/settings/settings-activity-view.tsx:118
 msgid "No activity yet"
 msgstr "No activity yet"
 
@@ -1318,15 +1424,16 @@ msgstr "No activity yet"
 msgid "No categories found."
 msgstr "No categories found."
 
-#: src/features/downloads/downloads-view.tsx:296
+#: src/features/downloads/downloads-view.tsx:262
 msgid "No downloads"
 msgstr "No downloads"
 
-#: src/features/downloads/downloads-view.tsx:217
+#: src/features/downloads/components/tv-library-view.tsx:47
+#: src/features/downloads/downloads-view.tsx:182
 msgid "No downloads yet"
 msgstr "No downloads yet"
 
-#: src/features/tv/components/tv-episodes-section.tsx:155
+#: src/features/tv/components/tv-episodes-section.tsx:140
 msgid "No episodes available"
 msgstr "No episodes available"
 
@@ -1335,7 +1442,7 @@ msgstr "No episodes available"
 #~ msgstr "No genres found."
 
 #: src/features/torrent/components/torrent-indexers-table.tsx:142
-#: src/features/torrent/components/torrent-table.tsx:55
+#: src/features/torrent/components/torrent-table.tsx:66
 msgid "No indexers configured"
 msgstr "No indexers configured"
 
@@ -1343,7 +1450,7 @@ msgstr "No indexers configured"
 #~ msgid "No items found."
 #~ msgstr "No items found."
 
-#: src/features/user/components/user-list-view.tsx:45
+#: src/features/user/components/user-list-view.tsx:74
 msgid "No items yet."
 msgstr "No items yet."
 
@@ -1355,7 +1462,7 @@ msgstr "No keyword found."
 msgid "No magnet URI found"
 msgstr "No magnet URI found"
 
-#: src/features/settings/settings-modules-view.tsx:245
+#: src/features/settings/settings-modules-view.tsx:236
 msgid "No modules found"
 msgstr "No modules found"
 
@@ -1383,11 +1490,16 @@ msgstr "No requests."
 msgid "No results found"
 msgstr "No results found"
 
-#: src/features/downloads/downloads-view.tsx:215
+#: src/features/search/tv-search-view.tsx:179
+msgid "No results found for \"{debouncedQuery}\""
+msgstr "No results found for \"{debouncedQuery}\""
+
+#: src/features/downloads/components/tv-library-view.tsx:45
+#: src/features/downloads/downloads-view.tsx:180
 msgid "No results found for \"{effectiveQuery}\""
 msgstr "No results found for \"{effectiveQuery}\""
 
-#: src/features/search/search-view.tsx:126
+#: src/features/search/search-view.tsx:136
 msgid "No results found for \"{q}\""
 msgstr "No results found for \"{q}\""
 
@@ -1403,15 +1515,15 @@ msgstr "No setup required. Browse torrents from public trackers instantly."
 msgid "No streaming services found."
 msgstr "No streaming services found."
 
-#: src/features/player/components/player.tsx:219
+#: src/features/player/components/player.tsx:275
 msgid "No subtitle tracks available"
 msgstr "No subtitle tracks available"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:141
+#: src/features/subtitles/components/subtitle-search-dialog.tsx:204
 msgid "No subtitles found for this language."
 msgstr "No subtitles found for this language."
 
-#: src/features/torrent/components/torrent-table.tsx:69
+#: src/features/torrent/components/torrent-table.tsx:80
 msgid "No torrents found"
 msgstr "No torrents found"
 
@@ -1423,7 +1535,7 @@ msgstr "No trackers found in this torrent — peer discovery relies on DHT only.
 msgid "No TV shows found"
 msgstr "No TV shows found"
 
-#: src/features/settings/settings-users-view.tsx:98
+#: src/features/settings/settings-users-view.tsx:78
 #: src/features/user/components/users-table.tsx:68
 msgid "No users found"
 msgstr "No users found"
@@ -1432,12 +1544,12 @@ msgstr "No users found"
 msgid "No watched media yet"
 msgstr "No watched media yet"
 
-#: src/shared/components/select/select-discover-carousel-language.tsx:29
+#: src/shared/components/select/select-discover-carousel-language.tsx:28
 msgid "None"
 msgstr "None"
 
 #: src/features/media/components/media-table.tsx:55
-#: src/features/user/user-profile-view.tsx:271
+#: src/features/user/user-profile-view.tsx:117
 msgid "Nothing here yet"
 msgstr "Nothing here yet"
 
@@ -1446,7 +1558,7 @@ msgid "Notifications"
 msgstr "Notifications"
 
 #: src/features/module/components/module-status-badge.tsx:47
-#: src/features/player/components/player.tsx:218
+#: src/features/player/components/player.tsx:274
 msgid "Off"
 msgstr "Off"
 
@@ -1454,7 +1566,7 @@ msgstr "Off"
 msgid "Only .zip files, max 50MB"
 msgstr "Only .zip files, max 50MB"
 
-#: src/shared/components/topbar/topbar-profile.tsx:63
+#: src/shared/components/topbar/topbar-profile.tsx:45
 msgid "Open profile"
 msgstr "Open profile"
 
@@ -1466,9 +1578,13 @@ msgstr "Open profile"
 #~ msgid "Optionally connect FTP or WebDAV to move completed downloads to a NAS or cloud folder."
 #~ msgstr "Optionally connect FTP or WebDAV to move completed downloads to a NAS or cloud folder."
 
-#: src/features/settings/settings-activity-view.tsx:40
+#: src/features/settings/settings-activity-view.tsx:36
 msgid "Others"
 msgstr "Others"
+
+#: src/features/user/components/profile-page-nav.tsx:30
+msgid "Overview"
+msgstr "Overview"
 
 #: src/shared/components/badge/badge-role.tsx:24
 msgid "Owner"
@@ -1484,15 +1600,15 @@ msgstr "Page not found"
 
 #: src/features/module/components/config/module-config-storage.tsx:64
 #: src/features/onboarding/onboarding-account-view.tsx:104
-#: src/features/settings/settings-general-view.tsx:105
+#: src/features/settings/settings-general-view.tsx:110
 #: src/features/user/components/user-form-modal.tsx:116
-#: src/routes/_auth/login.tsx:76
+#: src/routes/_auth/login.tsx:91
 msgid "Password"
 msgstr "Password"
 
 #: src/features/onboarding/onboarding-account-view.tsx:106
 #: src/features/user/components/user-form-modal.tsx:127
-#: src/routes/_auth/login.tsx:81
+#: src/routes/_auth/login.tsx:93
 msgid "Password is required"
 msgstr "Password is required"
 
@@ -1511,14 +1627,16 @@ msgstr "Password updated"
 msgid "Passwords do not match"
 msgstr "Passwords do not match"
 
-#: src/features/downloads/components/download-progress.tsx:91
-#: src/features/downloads/components/download-progress.tsx:192
-#: src/features/downloads/components/download-progress.tsx:229
+#: src/features/downloads/components/download-progress.tsx:108
+#: src/features/downloads/components/download-progress.tsx:223
+#: src/features/downloads/components/download-progress.tsx:224
+#: src/features/downloads/components/download-progress.tsx:260
+#: src/features/downloads/components/download-progress.tsx:262
 msgid "Pause"
 msgstr "Pause"
 
-#: src/features/downloads/components/download-progress.tsx:172
-#: src/features/downloads/components/download-progress.tsx:204
+#: src/features/downloads/components/download-progress.tsx:203
+#: src/features/downloads/components/download-progress.tsx:236
 msgid "Paused"
 msgstr "Paused"
 
@@ -1535,11 +1653,11 @@ msgstr "Pending"
 msgid "request-status.pending"
 msgstr "Pending"
 
-#: src/features/request/components/request-carousel.tsx:31
+#: src/features/request/components/request-carousel.tsx:32
 msgid "Pending Requests"
 msgstr "Pending Requests"
 
-#: src/features/torrent/components/torrent-table.tsx:268
+#: src/features/torrent/components/torrent-table.tsx:293
 msgid "Pick an episode to download, or choose \"All episodes (full season)\"."
 msgstr "Pick an episode to download, or choose \"All episodes (full season)\"."
 
@@ -1547,14 +1665,14 @@ msgstr "Pick an episode to download, or choose \"All episodes (full season)\"."
 msgid "Pick your language and optionally import your Letterboxd watchlist. You can change this later."
 msgstr "Pick your language and optionally import your Letterboxd watchlist. You can change this later."
 
-#: src/features/media/components/button/media-button-play.tsx:60
-#: src/features/media/components/button/media-button-play.tsx:75
-#: src/features/media/components/button/media-button-play.tsx:96
-#: src/features/media/components/button/media-button-play.tsx:132
+#: src/features/media/components/button/media-button-play.tsx:64
+#: src/features/media/components/button/media-button-play.tsx:78
+#: src/features/media/components/button/media-button-play.tsx:100
+#: src/features/media/components/button/media-button-play.tsx:162
 msgid "Play"
 msgstr "Play"
 
-#: src/features/downloads/download-play-view.tsx:194
+#: src/features/downloads/download-play-view.tsx:291
 msgid "Playback failed"
 msgstr "Playback failed"
 
@@ -1564,20 +1682,21 @@ msgstr "Playback failed"
 msgid "Please confirm your password"
 msgstr "Please confirm your password"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:36
+#: src/features/subtitles/helpers/subtitle-language.ts:12
 msgid "Polish"
 msgstr "Polish"
 
-#: src/features/media/components/media-discover.tsx:267
+#: src/features/media/components/media-discover.tsx:311
+#: src/features/media/components/media-discover.tsx:409
 msgid "Popular"
 msgstr "Popular"
 
-#: src/features/media/components/media-discover.tsx:192
+#: src/features/media/components/media-discover.tsx:199
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:44
 msgid "Popular Movies"
 msgstr "Popular Movies"
 
-#: src/features/media/components/media-discover.tsx:192
+#: src/features/media/components/media-discover.tsx:199
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:44
 msgid "Popular TV Shows"
 msgstr "Popular TV Shows"
@@ -1586,17 +1705,18 @@ msgstr "Popular TV Shows"
 msgid "Port"
 msgstr "Port"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:34
+#: src/features/subtitles/helpers/subtitle-language.ts:10
 msgid "Portuguese"
 msgstr "Portuguese"
 
 #. js-lingui-explicit-id
-#: src/routes/_app.tsx:98
-#: src/shared/components/topbar/app-topbar.tsx:34
+#: src/features/tv-mode/tv-sidebar.tsx:22
+#: src/routes/_app.tsx:105
+#: src/shared/components/topbar/app-topbar.tsx:29
 msgid "nav.profile"
 msgstr "Profile"
 
-#: src/features/settings/settings-general-view.tsx:55
+#: src/features/settings/settings-general-view.tsx:62
 msgid "Profile"
 msgstr "Profile"
 
@@ -1607,6 +1727,10 @@ msgstr "Profile picture updated"
 #: src/features/user/hooks/user.queries.ts:55
 msgid "Profile updated"
 msgstr "Profile updated"
+
+#: src/features/media/hooks/media.queries.ts:184
+msgid "Progress reset"
+msgstr "Progress reset"
 
 #. js-lingui-explicit-id
 #: src/features/module/helpers/module-catalog-i18n.ts:15
@@ -1625,7 +1749,7 @@ msgstr "Proxy server for torrent trackers"
 msgid "Rating"
 msgstr "Rating"
 
-#: src/features/media/hooks/media.queries.ts:211
+#: src/features/media/hooks/media.queries.ts:230
 msgid "Rating removed"
 msgstr "Rating removed"
 
@@ -1641,11 +1765,12 @@ msgstr "Read more"
 #~ msgid "Reannounce"
 #~ msgstr "Reannounce"
 
-#: src/features/downloads/hooks/download.queries.ts:173
+#: src/features/downloads/hooks/download.queries.ts:172
 msgid "Reannounce sent"
 msgstr "Reannounce sent"
 
-#: src/features/media/components/media-download.tsx:108
+#: src/features/media/components/media-download.tsx:125
+#: src/features/media/components/media-download.tsx:129
 msgid "Reannounce torrent"
 msgstr "Reannounce torrent"
 
@@ -1654,21 +1779,26 @@ msgstr "Reannounce torrent"
 msgid "module.catalog.telegram.description"
 msgstr "Receive Seedarr alerts through a Telegram bot."
 
+#: src/features/user/profile-sections.ts:18
+msgid "Recently viewed"
+msgstr "Recently viewed"
+
 #: src/features/media/components/media-download.tsx:113
 #~ msgid "Recheck"
 #~ msgstr "Recheck"
 
-#: src/features/downloads/hooks/download.queries.ts:166
+#: src/features/downloads/hooks/download.queries.ts:165
 msgid "Recheck started"
 msgstr "Recheck started"
 
-#: src/features/media/components/media-download.tsx:98
+#: src/features/media/components/media-download.tsx:109
+#: src/features/media/components/media-download.tsx:113
 msgid "Recheck torrent"
 msgstr "Recheck torrent"
 
 #: src/features/movies/components/movie-related.tsx:29
 #: src/features/onboarding/onboarding-indexers-view.tsx:85
-#: src/features/settings/settings-modules-view.tsx:64
+#: src/features/settings/settings-modules-view.tsx:63
 #: src/features/tv/components/tv-related.tsx:14
 msgid "Recommended"
 msgstr "Recommended"
@@ -1686,8 +1816,8 @@ msgstr "Refine the list of TV shows by combining several criteria."
 #~ msgid "Release date"
 #~ msgstr "Release date"
 
-#: src/features/media/helpers/media.helper.ts:76
-#: src/features/media/helpers/media.helper.ts:76
+#: src/features/media/helpers/media.helper.ts:77
+#: src/features/media/helpers/media.helper.ts:77
 msgid "remaining"
 msgstr "remaining"
 
@@ -1695,7 +1825,7 @@ msgstr "remaining"
 msgid "Remote"
 msgstr "Remote"
 
-#: src/features/downloads/hooks/use-download-table-columns.tsx:116
+#: src/features/downloads/hooks/use-download-table-columns.tsx:117
 msgid "Remote server"
 msgstr "Remote server"
 
@@ -1703,7 +1833,7 @@ msgstr "Remote server"
 msgid "Remote server unavailable"
 msgstr "Remote server unavailable"
 
-#: src/features/downloads/components/download-stats.tsx:24
+#: src/features/downloads/components/download-stats.tsx:25
 msgid "Remote storage"
 msgstr "Remote storage"
 
@@ -1723,7 +1853,7 @@ msgstr "Remote sync finished with unmatched files"
 msgid "Remove file"
 msgstr "Remove file"
 
-#: src/features/downloads/components/download-modal-delete.tsx:54
+#: src/features/downloads/components/download-modal-delete.tsx:58
 msgid "Remove from library only (keep files on disk)"
 msgstr "Remove from library only (keep files on disk)"
 
@@ -1777,25 +1907,36 @@ msgstr "Requests by {displayName}"
 #~ msgstr "Required for catalog browse and search if not set in the server environment."
 
 #: src/features/media/components/sheet/media-sheet-filter.tsx:234
+#: src/features/player/components/player.tsx:272
 msgid "Reset"
 msgstr "Reset"
 
-#: src/features/downloads/components/download-progress.tsx:91
-#: src/features/downloads/components/download-progress.tsx:192
-#: src/features/downloads/components/download-progress.tsx:229
-#: src/features/media/components/button/media-button-play.tsx:130
+#: src/features/media/components/button/media-button-more.tsx:85
+#: src/features/media/components/button/media-button-more.tsx:88
+#: src/features/media/components/button/media-button-more.tsx:134
+#: src/features/media/components/card/media-card-menu.tsx:70
+msgid "Reset progress"
+msgstr "Reset progress"
+
+#: src/features/downloads/components/download-progress.tsx:108
+#: src/features/downloads/components/download-progress.tsx:223
+#: src/features/downloads/components/download-progress.tsx:224
+#: src/features/downloads/components/download-progress.tsx:260
+#: src/features/downloads/components/download-progress.tsx:262
+#: src/features/media/components/button/media-button-play.tsx:98
+#: src/features/media/components/button/media-button-play.tsx:160
 msgid "Resume"
 msgstr "Resume"
 
 #: src/features/media/components/carousel/media-carousel-watching.tsx:26
-msgid "Resume watching"
-msgstr "Resume watching"
+#~ msgid "Resume watching"
+#~ msgstr "Resume watching"
 
 #: src/features/module/components/config/module-config.tsx:67
-#: src/features/settings/settings-activity-view.tsx:132
-#: src/features/settings/settings-users-view.tsx:92
+#: src/features/settings/settings-activity-view.tsx:112
+#: src/features/settings/settings-users-view.tsx:72
 #: src/features/torrent/components/torrent-unavailable-dialog.tsx:60
-#: src/shared/components/error/error-layout.tsx:40
+#: src/shared/components/error/error-layout.tsx:39
 msgid "Retry"
 msgstr "Retry"
 
@@ -1805,12 +1946,12 @@ msgstr "Revenue"
 
 #: src/features/media/components/button/media-button-review.tsx:27
 #: src/features/media/components/media-review.tsx:76
-#: src/features/media/components/media-social-actions.tsx:43
-#: src/features/media/components/media-social-actions.tsx:49
+#: src/features/media/components/media-social-actions.tsx:39
+#: src/features/media/components/media-social-actions.tsx:45
 msgid "Review"
 msgstr "Review"
 
-#: src/features/media/hooks/media.queries.ts:197
+#: src/features/media/hooks/media.queries.ts:216
 msgid "Review saved"
 msgstr "Review saved"
 
@@ -1825,15 +1966,15 @@ msgstr "Role"
 msgid "Runtime (minutes)"
 msgstr "Runtime (minutes)"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:37
+#: src/features/subtitles/helpers/subtitle-language.ts:13
 msgid "Russian"
 msgstr "Russian"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:161
+#: src/features/downloads/components/button/download-button-synchronize.tsx:168
 #: src/features/media/components/media-review.tsx:133
 #: src/features/media/components/modal/media-search-modal.tsx:101
 #: src/features/module/components/config/module-config-actions.tsx:39
-#: src/features/settings/settings-general-view.tsx:94
+#: src/features/settings/settings-general-view.tsx:100
 msgid "Save"
 msgstr "Save"
 
@@ -1841,16 +1982,23 @@ msgstr "Save"
 #~ msgid "Save & continue"
 #~ msgstr "Save & continue"
 
-#: src/shared/components/topbar/topbar-global-search.tsx:38
-#: src/shared/components/topbar/topbar-global-search.tsx:64
+#: src/features/search/tv-search-view.tsx:201
+#: src/shared/components/topbar/topbar-global-search.tsx:72
+#: src/shared/components/topbar/topbar-global-search.tsx:90
+#: src/shared/components/topbar/topbar-global-search.tsx:105
 msgid "Search"
+msgstr "Search"
+
+#. js-lingui-explicit-id
+#: src/features/tv-mode/tv-sidebar.tsx:23
+msgid "nav.search"
 msgstr "Search"
 
 #: src/features/search/components/search-view.tsx:66
 #~ msgid "Search a movie..."
 #~ msgstr "Search a movie..."
 
-#: src/shared/components/topbar/topbar-requests.tsx:26
+#: src/shared/components/topbar/topbar-route-search.tsx:96
 msgid "Search a request..."
 msgstr "Search a request..."
 
@@ -1858,7 +2006,7 @@ msgstr "Search a request..."
 #~ msgid "Search a TV show..."
 #~ msgstr "Search a TV show..."
 
-#: src/features/settings/settings-activity-view.tsx:95
+#: src/shared/components/topbar/topbar-route-search.tsx:72
 msgid "Search activity…"
 msgstr "Search activity…"
 
@@ -1871,19 +2019,20 @@ msgstr "Search and add keywords..."
 msgid "module.catalog.subdl.description"
 msgstr "Search and download subtitles for movies and TV shows."
 
-#: src/features/search/search-view.tsx:116
+#: src/features/search/search-view.tsx:126
+#: src/features/search/tv-search-view.tsx:166
 msgid "Search failed"
 msgstr "Search failed"
 
-#: src/features/user/user-profile-view.tsx:202
-#: src/features/user/user-profile-view.tsx:216
-#: src/shared/components/topbar/topbar-profile.tsx:115
+#: src/shared/components/topbar/topbar-route-search.tsx:62
 msgid "Search in my profile..."
 msgstr "Search in my profile..."
 
-#: src/features/downloads/downloads-view.tsx:135
-#: src/features/downloads/downloads-view.tsx:150
-#: src/shared/components/topbar/topbar-downloads.tsx:51
+#: src/shared/components/topbar/topbar-route-search.tsx:51
+msgid "Search in your library"
+msgstr "Search in your library"
+
+#: src/shared/components/topbar/topbar-route-search.tsx:49
 msgid "Search in your library..."
 msgstr "Search in your library..."
 
@@ -1891,7 +2040,7 @@ msgstr "Search in your library..."
 msgid "Search keywords..."
 msgstr "Search keywords..."
 
-#: src/features/settings/settings-modules-view.tsx:233
+#: src/shared/components/topbar/topbar-route-search.tsx:70
 msgid "Search modules…"
 msgstr "Search modules…"
 
@@ -1899,7 +2048,7 @@ msgstr "Search modules…"
 #~ msgid "Search movies and TV shows..."
 #~ msgstr "Search movies and TV shows..."
 
-#: src/shared/components/topbar/topbar-global-search.tsx:35
+#: src/shared/components/topbar/topbar-global-search.tsx:69
 msgid "Search movies, TV shows..."
 msgstr "Search movies, TV shows..."
 
@@ -1913,7 +2062,7 @@ msgstr "Search movies, TV shows..."
 #~ msgid "Search TV shows..."
 #~ msgstr "Search TV shows..."
 
-#: src/features/settings/settings-users-view.tsx:59
+#: src/shared/components/topbar/topbar-route-search.tsx:73
 msgid "Search users…"
 msgstr "Search users…"
 
@@ -1932,7 +2081,7 @@ msgstr "Season"
 #. placeholder {0}: s.season_number
 #. placeholder {0}: season.season_number
 #: src/features/media/media-torrents-view.tsx:108
-#: src/features/tv/components/tv-episodes-section.tsx:110
+#: src/features/tv/components/tv-episodes-section.tsx:113
 msgid "Season {0}"
 msgstr "Season {0}"
 
@@ -1940,7 +2089,8 @@ msgstr "Season {0}"
 #~ msgid "Season {selectedSeason}"
 #~ msgstr "Season {selectedSeason}"
 
-#: src/shared/ui/carousel-wrapper.tsx:90
+#: src/shared/ui/carousel-see-more-slide.tsx:40
+#: src/shared/ui/carousel-wrapper.tsx:91
 msgid "See more"
 msgstr "See more"
 
@@ -1948,7 +2098,7 @@ msgstr "See more"
 msgid "Seedarr found no reachable peers. The download will likely stall — try another release."
 msgstr "Seedarr found no reachable peers. The download will likely stall — try another release."
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:112
+#: src/features/downloads/components/button/download-button-synchronize.tsx:119
 msgid "Seedarr will scan your library folders (remote storage, HARDLINK paths, or downloads), match titles with TMDB, and organize files into Title (year) folders. Existing entries are skipped."
 msgstr "Seedarr will scan your library folders (remote storage, HARDLINK paths, or downloads), match titles with TMDB, and organize files into Title (year) folders. Existing entries are skipped."
 
@@ -1956,9 +2106,13 @@ msgstr "Seedarr will scan your library folders (remote storage, HARDLINK paths, 
 #~ msgid "Seedarr will scan your movie and TV folders on the storage server, match titles with TMDB, and move files into organized folders (Title (year) / Season XX). Existing library entries are skipped."
 #~ msgstr "Seedarr will scan your movie and TV folders on the storage server, match titles with TMDB, and move files into organized folders (Title (year) / Season XX). Existing library entries are skipped."
 
-#: src/features/torrent/components/torrent-table.tsx:264
+#: src/features/torrent/components/torrent-table.tsx:289
 msgid "Select a season first."
 msgstr "Select a season first."
+
+#: src/features/downloads/components/tv-library-view.tsx:28
+msgid "Select a title in your library"
+msgstr "Select a title in your library"
 
 #: src/features/downloads/hooks/use-download-table-columns.tsx:59
 msgid "Select all"
@@ -1984,7 +2138,7 @@ msgstr "Select streaming services..."
 #~ msgid "Select..."
 #~ msgstr "Select..."
 
-#: src/features/downloads/downloads-view.tsx:286
+#: src/features/downloads/downloads-view.tsx:251
 msgid "selected"
 msgstr "selected"
 
@@ -2003,11 +2157,13 @@ msgstr "Self-hosted proxy that translates tracker APIs into a common format."
 msgid "module.catalog.discord.description"
 msgstr "Send download and request notifications to a Discord webhook."
 
-#: src/features/media/media-detail-view.tsx:94
+#: src/features/media/media-detail-view.tsx:97
 msgid "Server"
 msgstr "Server"
 
-#: src/shared/components/topbar/app-topbar.tsx:264
+#: src/features/tv-mode/tv-sidebar.tsx:203
+#: src/shared/components/topbar/app-topbar.tsx:144
+#: src/shared/components/topbar/app-topbar.tsx:240
 msgid "Settings"
 msgstr "Settings"
 
@@ -2027,8 +2183,8 @@ msgstr "Show indexer"
 msgid "Show less"
 msgstr "Show less"
 
-#: src/features/settings/settings-general-view.tsx:183
-#: src/shared/components/topbar/topbar-profile.tsx:106
+#: src/features/settings/settings-general-view.tsx:213
+#: src/shared/components/topbar/topbar-profile.tsx:76
 msgid "Sign out"
 msgstr "Sign out"
 
@@ -2037,11 +2193,11 @@ msgstr "Sign out"
 msgid "Signed in as {0}. Choose the interface language to continue setting up your instance."
 msgstr "Signed in as {0}. Choose the interface language to continue setting up your instance."
 
-#: src/features/torrent/hooks/use-torrent-columns.tsx:112
+#: src/features/torrent/hooks/use-torrent-columns.tsx:115
 msgid "Size"
 msgstr "Size"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:158
+#: src/features/downloads/components/button/download-button-synchronize.tsx:165
 #: src/features/onboarding/onboarding-member-view.tsx:45
 msgid "Skip"
 msgstr "Skip"
@@ -2060,21 +2216,29 @@ msgstr "Social"
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
-#: src/features/subtitles/components/subtitle-search-dialog.tsx:31
+#: src/features/subtitles/helpers/subtitle-language.ts:7
 msgid "Spanish"
 msgstr "Spanish"
 
-#: src/features/torrent/components/torrent-table.tsx:234
+#: src/features/search/tv-search-view.tsx:204
+msgid "Start typing…"
+msgstr "Start typing…"
+
+#: src/features/torrent/components/torrent-table.tsx:259
 msgid "Starting download…"
 msgstr "Starting download…"
 
 #: src/features/media/components/media-details.tsx:39
 #: src/features/media/components/media-details.tsx:81
 #: src/features/settings/hooks/use-activity-columns.tsx:122
-#: src/features/settings/settings-modules-view.tsx:148
+#: src/features/settings/settings-modules-view.tsx:147
 #: src/features/torrent/components/torrent-indexers-table.tsx:95
 msgid "Status"
 msgstr "Status"
+
+#: src/features/tv-mode/tv-exit-dialog.tsx:48
+msgid "Stay"
+msgstr "Stay"
 
 #: src/features/module/components/module-tabs-filter.tsx:20
 msgid "Storage"
@@ -2089,7 +2253,8 @@ msgstr "Store completed downloads on a remote WebDAV server."
 msgid "Store locally"
 msgstr "Store locally"
 
-#: src/features/media/components/button/media-button-play.tsx:134
+#: src/features/media/components/button/media-button-play.tsx:101
+#: src/features/media/components/button/media-button-play.tsx:164
 #: src/features/media/components/media-providers.tsx:49
 #: src/features/media/components/media-providers.tsx:70
 msgid "Streaming"
@@ -2105,12 +2270,12 @@ msgstr "Streaming services"
 msgid "module.catalog.subdl.label"
 msgstr "SUBDL"
 
-#: src/features/subtitles/hooks/subtitle.queries.ts:39
+#: src/features/subtitles/hooks/subtitle.queries.ts:57
 msgid "Subtitle added"
 msgstr "Subtitle added"
 
 #: src/features/settings/components/settings-activity-badge-type.tsx:27
-#: src/features/settings/settings-activity-view.tsx:45
+#: src/features/settings/settings-activity-view.tsx:41
 #: src/features/torrent/components/torrent-indexers-table.tsx:48
 msgid "Success"
 msgstr "Success"
@@ -2124,12 +2289,12 @@ msgstr "Sync"
 msgid "module.catalog.trakt.description"
 msgstr "Sync watch history and progress with your Trakt account."
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:103
-#: src/features/downloads/components/button/download-button-synchronize.tsx:129
+#: src/features/downloads/components/button/download-button-synchronize.tsx:110
+#: src/features/downloads/components/button/download-button-synchronize.tsx:136
 msgid "Synchronize"
 msgstr "Synchronize"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:109
+#: src/features/downloads/components/button/download-button-synchronize.tsx:116
 msgid "Synchronize library?"
 msgstr "Synchronize library?"
 
@@ -2173,7 +2338,7 @@ msgstr "The page you're looking for doesn't exist."
 msgid "The remote storage server could not be reached. Choose how you would like to proceed with this download."
 msgstr "The remote storage server could not be reached. Choose how you would like to proceed with this download."
 
-#: src/features/tv/components/tv-episodes-section.tsx:304
+#: src/features/tv/components/tv-episodes-section.tsx:339
 msgid "This download contains a full season pack. Deleting it will remove all of the following episodes:"
 msgstr "This download contains a full season pack. Deleting it will remove all of the following episodes:"
 
@@ -2193,12 +2358,12 @@ msgstr "This torrent looks reachable from Seedarr."
 msgid "This will delete the remote files. Check the option below to only unlink them from Seedarr and keep the files on the server."
 msgstr "This will delete the remote files. Check the option below to only unlink them from Seedarr and keep the files on the server."
 
-#: src/features/media/components/media-download.tsx:194
+#: src/features/media/components/button/media-button-more.tsx:168
 msgid "This will stop the torrent and delete local files. If a remote copy exists, it will not be affected."
 msgstr "This will stop the torrent and delete local files. If a remote copy exists, it will not be affected."
 
-#: src/features/user/components/user-profile-stats.tsx:22
-#: src/features/user/components/user-profile-stats.tsx:25
+#: src/features/user/components/user-profile-stats.tsx:30
+#: src/features/user/components/user-profile-stats.tsx:48
 msgid "this year"
 msgstr "this year"
 
@@ -2212,32 +2377,37 @@ msgstr "TMDB"
 #~ msgid "TMDB API Key"
 #~ msgstr "TMDB API Key"
 
-#: src/features/downloads/components/button/download-button-synchronize.tsx:64
+#: src/features/downloads/components/button/download-button-synchronize.tsx:68
 msgid "TMDB API key is required for synchronization. Configure it in Settings > Modules."
 msgstr "TMDB API key is required for synchronization. Configure it in Settings > Modules."
 
-#: src/features/media/components/rating/media-rating.tsx:90
-msgid "TMDB score"
-msgstr "TMDB score"
+#: src/features/media/components/rating/media-rating.tsx:85
+#~ msgid "TMDB score"
+#~ msgstr "TMDB score"
 
 #: src/features/media/components/filter/media-filter-date-range.tsx:24
 msgid "To"
 msgstr "To"
 
-#: src/features/tv/components/tv-episodes-section.tsx:261
+#: src/features/tv/components/tv-episodes-section.tsx:281
 msgid "Toggle details"
 msgstr "Toggle details"
 
-#: src/features/media/components/media-discover.tsx:295
+#: src/features/user/profile-sections.ts:25
+msgid "Top rated"
+msgstr "Top rated"
+
+#: src/features/media/components/media-discover.tsx:344
+#: src/features/media/components/media-discover.tsx:437
 msgid "Top Rated"
 msgstr "Top Rated"
 
-#: src/features/media/components/media-discover.tsx:202
+#: src/features/media/components/media-discover.tsx:209
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:54
 msgid "Top Rated Movies"
 msgstr "Top Rated Movies"
 
-#: src/features/media/components/media-discover.tsx:202
+#: src/features/media/components/media-discover.tsx:209
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:54
 msgid "Top Rated TV Shows"
 msgstr "Top Rated TV Shows"
@@ -2258,12 +2428,10 @@ msgstr "Torrentio"
 #: src/features/media/components/button/media-button-torrent.tsx:36
 #: src/features/media/components/button/media-button-torrent.tsx:47
 #: src/features/media/components/button/media-button-torrent.tsx:51
-#: src/features/settings/settings-general-view.tsx:117
+#: src/features/settings/settings-general-view.tsx:122
 #: src/features/tv/components/tv-carousel.tsx:110
-#: src/features/tv/components/tv-episodes-section.tsx:132
-#: src/features/tv/components/tv-episodes-section.tsx:136
-#: src/features/tv/components/tv-episodes-section.tsx:142
-#: src/features/tv/components/tv-episodes-section.tsx:242
+#: src/features/tv/components/tv-episodes-section.tsx:127
+#: src/features/tv/components/tv-episodes-section.tsx:262
 msgid "Torrents"
 msgstr "Torrents"
 
@@ -2281,23 +2449,25 @@ msgstr "Trakt"
 msgid "module.catalog.ftp.description"
 msgstr "Transfer completed downloads to a remote FTP server."
 
-#: src/features/downloads/hooks/download.queries.ts:179
+#: src/features/downloads/hooks/download.queries.ts:178
 msgid "Transfer started"
 msgstr "Transfer started"
 
-#: src/features/media/components/media-download.tsx:118
+#: src/features/media/components/media-download.tsx:141
+#: src/features/media/components/media-download.tsx:142
 msgid "Transfer torrent"
 msgstr "Transfer torrent"
 
-#: src/features/downloads/components/download-progress.tsx:147
+#: src/features/downloads/components/download-progress.tsx:178
 msgid "Transferring"
 msgstr "Transferring"
 
-#: src/features/settings/settings-users-view.tsx:99
+#: src/features/settings/settings-users-view.tsx:79
 msgid "Try a different search or create a new user."
 msgstr "Try a different search or create a new user."
 
-#: src/features/search/search-view.tsx:129
+#: src/features/search/search-view.tsx:139
+#: src/features/search/tv-search-view.tsx:182
 msgid "Try a different search term"
 msgstr "Try a different search term"
 
@@ -2311,13 +2481,13 @@ msgstr "Try adjusting your filters or criteria"
 #~ msgid "Try adjusting your filters or search criteria"
 #~ msgstr "Try adjusting your filters or search criteria"
 
-#: src/features/torrent/components/torrent-table.tsx:69
+#: src/features/torrent/components/torrent-table.tsx:80
 msgid "Try adjusting your search query"
 msgstr "Try adjusting your search query"
 
-#: src/features/downloads/components/download-stats.tsx:101
-#: src/features/user/components/user-profile-stats.tsx:25
-#: src/features/user/components/user-profile-stats.tsx:26
+#: src/features/downloads/components/download-stats.tsx:120
+#: src/features/user/components/user-profile-stats.tsx:47
+#: src/features/user/components/user-profile-stats.tsx:56
 msgid "TV"
 msgstr "TV"
 
@@ -2330,8 +2500,9 @@ msgstr "TV path"
 msgid "nav.tv-shows"
 msgstr "TV Shows"
 
-#: src/features/media/components/media-discover.tsx:208
-#: src/features/search/search-view.tsx:152
+#: src/features/media/components/media-discover.tsx:215
+#: src/features/search/search-view.tsx:162
+#: src/features/search/tv-search-view.tsx:130
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:60
 msgid "TV Shows"
 msgstr "TV Shows"
@@ -2342,16 +2513,17 @@ msgstr "TV Shows"
 msgid "media-type.tv-shows"
 msgstr "TV Shows"
 
-#: src/features/media/components/media-discover.tsx:277
+#: src/features/media/components/media-discover.tsx:322
+#: src/features/media/components/media-discover.tsx:419
 msgid "TV Shows {languageLabel}"
 msgstr "TV Shows {languageLabel}"
 
-#: src/features/media/components/media-discover.tsx:199
+#: src/features/media/components/media-discover.tsx:206
 #: src/shared/components/topbar/topbar-discover-scoped.tsx:51
 msgid "TV Shows {name}"
 msgstr "TV Shows {name}"
 
-#: src/features/settings/settings-activity-view.tsx:155
+#: src/features/settings/settings-activity-view.tsx:135
 msgid "Type"
 msgstr "Type"
 
@@ -2373,7 +2545,7 @@ msgstr "Uninstall"
 msgid "Uninstall {0}"
 msgstr "Uninstall {0}"
 
-#: src/features/torrent/components/torrent-table.tsx:253
+#: src/features/torrent/components/torrent-table.tsx:278
 msgid "Unknown error"
 msgstr "Unknown error"
 
@@ -2410,36 +2582,39 @@ msgstr "URL"
 msgid "Use HTTPS for the WebDAV server."
 msgstr "Use HTTPS for the WebDAV server."
 
+#: src/features/search/tv-search-view.tsx:152
+msgid "Use the keyboard to search movies and TV shows"
+msgstr "Use the keyboard to search movies and TV shows"
+
 #: src/features/settings/hooks/use-activity-columns.tsx:127
-#: src/features/settings/settings-activity-view.tsx:37
-#: src/features/settings/settings-activity-view.tsx:162
+#: src/features/settings/settings-activity-view.tsx:33
+#: src/features/settings/settings-activity-view.tsx:142
 #: src/features/user/hooks/use-users-columns.tsx:54
 msgid "User"
 msgstr "User"
 
-#: src/features/settings/settings-activity-view.tsx:169
+#: src/features/settings/settings-activity-view.tsx:149
 msgid "User ID"
 msgstr "User ID"
 
 #: src/features/module/components/config/module-config-storage.tsx:61
 #: src/features/onboarding/onboarding-account-view.tsx:92
 #: src/features/user/components/user-form-modal.tsx:102
-#: src/routes/_auth/login.tsx:62
+#: src/routes/_auth/login.tsx:75
 msgid "Username"
 msgstr "Username"
 
 #: src/features/onboarding/onboarding-account-view.tsx:94
 #: src/features/user/components/user-form-modal.tsx:107
-#: src/routes/_auth/login.tsx:67
+#: src/routes/_auth/login.tsx:78
 msgid "Username is required"
 msgstr "Username is required"
 
-#: src/features/settings/settings-layout-view.tsx:23
-#: src/shared/components/topbar/topbar-settings.tsx:23
+#: src/features/settings/components/settings-page-nav.tsx:23
 msgid "Users"
 msgstr "Users"
 
-#: src/features/torrent/components/torrent-table.tsx:238
+#: src/features/torrent/components/torrent-table.tsx:263
 msgid "Using existing download"
 msgstr "Using existing download"
 
@@ -2461,26 +2636,25 @@ msgid "Viewer"
 msgstr "Viewer"
 
 #: src/features/settings/components/settings-activity-badge-type.tsx:21
-#: src/features/settings/settings-activity-view.tsx:46
+#: src/features/settings/settings-activity-view.tsx:42
 msgid "Warning"
 msgstr "Warning"
 
-#: src/features/user/user-profile-view.tsx:143
-#: src/shared/components/topbar/topbar-profile.tsx:99
-msgid "Watch history"
-msgstr "Watch history"
+#: src/features/user/profile-sections.ts:45
+#~ msgid "Watch history"
+#~ msgstr "Watch history"
 
 #: src/routes/_app/user/$id.history.tsx:15
-msgid "Watch History"
-msgstr "Watch History"
+#~ msgid "Watch History"
+#~ msgstr "Watch History"
 
 #: src/routes/_app/user/$id.watch-list.tsx:15
-msgid "Watch List"
-msgstr "Watch List"
+#~ msgid "Watch List"
+#~ msgstr "Watch List"
 
-#: src/features/media/components/button/media-button-trailer.tsx:59
-#: src/features/media/components/button/media-button-trailer.tsx:63
-#: src/features/media/components/button/media-button-trailer.tsx:79
+#: src/features/media/components/button/media-button-trailer.tsx:62
+#: src/features/media/components/button/media-button-trailer.tsx:66
+#: src/features/media/components/button/media-button-trailer.tsx:82
 msgid "Watch Trailer"
 msgstr "Watch Trailer"
 
@@ -2488,10 +2662,9 @@ msgstr "Watch Trailer"
 msgid "Watched on"
 msgstr "Watched on"
 
-#: src/features/media/components/media-social-actions.tsx:87
-#: src/features/media/components/media-social-actions.tsx:93
-#: src/features/user/user-profile-view.tsx:141
-#: src/shared/components/topbar/topbar-profile.tsx:93
+#: src/features/media/components/media-social-actions.tsx:83
+#: src/features/media/components/media-social-actions.tsx:89
+#: src/features/user/profile-sections.ts:32
 msgid "Watchlist"
 msgstr "Watchlist"
 
@@ -2521,7 +2694,7 @@ msgstr "Welcome, {0}"
 msgid "Write a short review…"
 msgstr "Write a short review…"
 
-#: src/routes/_app.tsx:90
+#: src/routes/_app.tsx:97
 #: src/shared/components/view/error-view.tsx:31
 msgid "You are not authorized to access this page."
 msgstr "You are not authorized to access this page."

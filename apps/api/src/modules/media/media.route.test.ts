@@ -59,6 +59,26 @@ describe("Media Routes", () => {
       expect(body.liked).toBe(false);
     });
 
+    it("DELETE /:id/progress - forgets the watch progress", async () => {
+      await mediaRoutes.request("/500/progress", json("PATCH", { position: 60, duration: 600 }));
+      expect((await bodyOf(await mediaRoutes.request("/500"))).progress).toMatchObject({ position: 60 });
+
+      const res = await mediaRoutes.request("/500/progress", { method: "DELETE" });
+
+      expect(res.status).toBe(200);
+      expect((await bodyOf(await mediaRoutes.request("/500"))).progress).toBeFalsy();
+    });
+
+    it("GET /?filter=rated - keeps reviewed media only, not liked ones", async () => {
+      const list = async () => (await bodyOf(await mediaRoutes.request("/?filter=rated"))).results;
+      await mediaRoutes.request("/like", json("POST", SAMPLE_MEDIA));
+      expect(await list()).toHaveLength(0);
+
+      await mediaRoutes.request("/500/review", json("PUT", { score: 8 }));
+
+      expect(await list()).toMatchObject([{ id: 500 }]);
+    });
+
     it("POST /watchlist - adds to watchlist", async () => {
       const body = await bodyOf(await mediaRoutes.request("/watchlist", json("POST", SAMPLE_MEDIA)));
       expect(body.inWatchList).toBe(true);

@@ -51,4 +51,9 @@ export const mediaRoutes = MediaService.createRouter()
       const { id } = c.req.valid("param");
       return c.json(await c.var.service.updateProgress(Number(id), c.req.valid("json")));
     },
-  );
+  )
+  .delete("/:id/progress", zValidator("param", mediaIdParamDto), requireMediaExists, async (c) => {
+    const { id } = c.req.valid("param");
+    await c.var.service.resetProgress(Number(id));
+    return c.json({ success: true });
+  });

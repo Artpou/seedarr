@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import { SUBTITLE_LANGUAGE_CODES } from "@seedarr/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { FileIcon, LayoutGridIcon, LogOutIcon, UserIcon } from "lucide-react";
 
+import { Select } from "@/shared/components/select/select";
 import { SelectDiscoverCarouselLanguage } from "@/shared/components/select/select-discover-carousel-language";
 import { SelectI18nLang } from "@/shared/components/select/select-i18n-lang";
 import { SelectQuality } from "@/shared/components/select/select-quality";
@@ -13,7 +15,10 @@ import { Label } from "@/shared/ui/label";
 
 import { useAuth } from "@/features/auth/auth-store";
 import { useLogout } from "@/features/auth/hooks/auth.queries";
+import { useRole } from "@/features/auth/hooks/use-role";
+import { useModule } from "@/features/module/hooks/use-module";
 import { useUserPreferences } from "@/features/settings/stores/user-preference-store";
+import { SUBTITLE_LANGUAGE_LABELS } from "@/features/subtitles/helpers/subtitle-language";
 import { PasswordChangeModal } from "@/features/user/components/user-password-change-modal";
 import { useUpdateProfile } from "@/features/user/hooks/user.queries";
 
@@ -22,6 +27,8 @@ export function SettingsGeneralView() {
   const navigate = useNavigate();
   const currentUser = useAuth((s) => s.user);
   const updateProfile = useUpdateProfile();
+  const { hasRole } = useRole();
+  const showAutoSubtitles = useModule("subdl").isAvailable && hasRole("member");
   const logoutMutation = useLogout(() => {
     navigate({ to: "/login" });
   });
@@ -152,6 +159,31 @@ export function SettingsGeneralView() {
             <span className="shrink-0 text-sm text-muted-foreground">GB</span>
           </div>
         </div>
+
+        {showAutoSubtitles && (
+          <div className="flex flex-col gap-1 sm:gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <Label>
+                <Trans>Auto-download subtitles</Trans>
+              </Label>
+              <p className="hidden text-xs text-muted-foreground md:block">
+                <Trans>Fetch the closest matching subtitle when you download a movie.</Trans>
+              </p>
+            </div>
+            <Select
+              value={currentUser?.autoSubtitleLanguage ?? "off"}
+              onValueChange={(value) =>
+                updateProfile.mutate({
+                  autoSubtitleLanguage: SUBTITLE_LANGUAGE_CODES.find((code) => code === value) ?? null,
+                })
+              }
+              options={[
+                { value: "off", label: <Trans>Disabled</Trans> },
+                ...SUBTITLE_LANGUAGE_CODES.map((code) => ({ value: code, label: t(SUBTITLE_LANGUAGE_LABELS[code]) })),
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-4 rounded-md border p-4">

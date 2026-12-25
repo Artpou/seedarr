@@ -36,6 +36,7 @@ import { Route as AppPersonIdIndexRouteImport } from './routes/_app/person/$id.i
 import { Route as AppMoviesIdIndexRouteImport } from './routes/_app/movies/$id.index'
 import { Route as AppDownloadsIdIndexRouteImport } from './routes/_app/downloads/$id.index'
 import { Route as AppUserIdWatchListRouteImport } from './routes/_app/user/$id.watch-list'
+import { Route as AppUserIdTopRatedRouteImport } from './routes/_app/user/$id.top-rated'
 import { Route as AppUserIdRequestsRouteImport } from './routes/_app/user/$id.requests'
 import { Route as AppUserIdLikesRouteImport } from './routes/_app/user/$id.likes'
 import { Route as AppUserIdHistoryRouteImport } from './routes/_app/user/$id.history'
@@ -178,6 +179,11 @@ const AppUserIdWatchListRoute = AppUserIdWatchListRouteImport.update({
   path: '/user/$id/watch-list',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUserIdTopRatedRoute = AppUserIdTopRatedRouteImport.update({
+  id: '/user/$id/top-rated',
+  path: '/user/$id/top-rated',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUserIdRequestsRoute = AppUserIdRequestsRouteImport.update({
   id: '/user/$id/requests',
   path: '/user/$id/requests',
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/user/$id/history': typeof AppUserIdHistoryRoute
   '/user/$id/likes': typeof AppUserIdLikesRoute
   '/user/$id/requests': typeof AppUserIdRequestsRoute
+  '/user/$id/top-rated': typeof AppUserIdTopRatedRoute
   '/user/$id/watch-list': typeof AppUserIdWatchListRoute
   '/downloads/$id': typeof AppDownloadsIdIndexRoute
   '/movies/$id': typeof AppMoviesIdIndexRoute
@@ -280,6 +287,7 @@ export interface FileRoutesByTo {
   '/user/$id/history': typeof AppUserIdHistoryRoute
   '/user/$id/likes': typeof AppUserIdLikesRoute
   '/user/$id/requests': typeof AppUserIdRequestsRoute
+  '/user/$id/top-rated': typeof AppUserIdTopRatedRoute
   '/user/$id/watch-list': typeof AppUserIdWatchListRoute
   '/downloads/$id': typeof AppDownloadsIdIndexRoute
   '/movies/$id': typeof AppMoviesIdIndexRoute
@@ -318,6 +326,7 @@ export interface FileRoutesById {
   '/_app/user/$id/history': typeof AppUserIdHistoryRoute
   '/_app/user/$id/likes': typeof AppUserIdLikesRoute
   '/_app/user/$id/requests': typeof AppUserIdRequestsRoute
+  '/_app/user/$id/top-rated': typeof AppUserIdTopRatedRoute
   '/_app/user/$id/watch-list': typeof AppUserIdWatchListRoute
   '/_app/downloads/$id/': typeof AppDownloadsIdIndexRoute
   '/_app/movies/$id/': typeof AppMoviesIdIndexRoute
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/user/$id/history'
     | '/user/$id/likes'
     | '/user/$id/requests'
+    | '/user/$id/top-rated'
     | '/user/$id/watch-list'
     | '/downloads/$id'
     | '/movies/$id'
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/user/$id/history'
     | '/user/$id/likes'
     | '/user/$id/requests'
+    | '/user/$id/top-rated'
     | '/user/$id/watch-list'
     | '/downloads/$id'
     | '/movies/$id'
@@ -426,6 +437,7 @@ export interface FileRouteTypes {
     | '/_app/user/$id/history'
     | '/_app/user/$id/likes'
     | '/_app/user/$id/requests'
+    | '/_app/user/$id/top-rated'
     | '/_app/user/$id/watch-list'
     | '/_app/downloads/$id/'
     | '/_app/movies/$id/'
@@ -632,6 +644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUserIdWatchListRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/user/$id/top-rated': {
+      id: '/_app/user/$id/top-rated'
+      path: '/user/$id/top-rated'
+      fullPath: '/user/$id/top-rated'
+      preLoaderRoute: typeof AppUserIdTopRatedRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/user/$id/requests': {
       id: '/_app/user/$id/requests'
       path: '/user/$id/requests'
@@ -735,6 +754,7 @@ interface AppRouteChildren {
   AppUserIdHistoryRoute: typeof AppUserIdHistoryRoute
   AppUserIdLikesRoute: typeof AppUserIdLikesRoute
   AppUserIdRequestsRoute: typeof AppUserIdRequestsRoute
+  AppUserIdTopRatedRoute: typeof AppUserIdTopRatedRoute
   AppUserIdWatchListRoute: typeof AppUserIdWatchListRoute
   AppDownloadsIdIndexRoute: typeof AppDownloadsIdIndexRoute
   AppMoviesIdIndexRoute: typeof AppMoviesIdIndexRoute
@@ -758,6 +778,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppUserIdHistoryRoute: AppUserIdHistoryRoute,
   AppUserIdLikesRoute: AppUserIdLikesRoute,
   AppUserIdRequestsRoute: AppUserIdRequestsRoute,
+  AppUserIdTopRatedRoute: AppUserIdTopRatedRoute,
   AppUserIdWatchListRoute: AppUserIdWatchListRoute,
   AppDownloadsIdIndexRoute: AppDownloadsIdIndexRoute,
   AppMoviesIdIndexRoute: AppMoviesIdIndexRoute,
