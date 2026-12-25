@@ -10,7 +10,7 @@ export function tvMediaDownloadPanelFocusKey(
   mediaId: number | string,
   download: Download,
   storageRemoteEnabled: boolean,
-): string {
+): string | undefined {
   const fk = (action: DownloadAction) => tvMediaDownloadActionFocusKey(mediaType, mediaId, download.id, action);
 
   const status = getDownloadStatus(download);
@@ -27,5 +27,5 @@ export function tvMediaDownloadPanelFocusKey(
   if (showProgress) return fk("pause-resume");
   if (hasActiveTorrentSession && !isCompleted) return fk("recheck");
   if (canTransfer) return fk("transfer");
-  return fk("change-media");
+  return download.torrent?.files?.length ? fk("files-toggle") : undefined;
 }

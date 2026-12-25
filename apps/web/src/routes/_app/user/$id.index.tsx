@@ -3,27 +3,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { mediaQueries } from "@/features/media/hooks/media.queries";
 import { requestQueries } from "@/features/request/hooks/request.queries";
 import { userQueries } from "@/features/user/hooks/user.queries";
+import { PROFILE_CAROUSEL_LIMIT, PROFILE_SECTIONS } from "@/features/user/profile-sections";
 import { UserProfileView } from "@/features/user/user-profile-view";
-import { pickProfileLibraryFilters, validateProfileSearch } from "@/routes/helpers/profile-route.helper";
+import { validateProfileSearch } from "@/routes/helpers/profile-route.helper";
 
 export const Route = createFileRoute("/_app/user/$id/")({
   validateSearch: validateProfileSearch,
-  // Exclude `q` so typing in the search field does NOT re-trigger the loader (and the full skeleton).
-  loaderDeps: ({ search }) => {
-    const { q: _q, ...rest } = search;
-    return rest;
-  },
-  loader: ({ context, params, deps }) => {
+  loader: ({ context, params }) => {
     const prefetch: Promise<unknown>[] = [
       context.queryClient.ensureQueryData(userQueries.details(params.id)),
       context.queryClient.ensureQueryData(userQueries.stats(params.id)),
-      context.queryClient.ensureInfiniteQueryData(
-        mediaQueries.list({
-          filter: "calendar",
-          userId: params.id,
-          ...pickProfileLibraryFilters(deps),
-          limit: 100,
-        }),
+      ...Object.values(PROFILE_SECTIONS).map((section) =>
+        context.queryClient.ensureInfiniteQueryData(
+          mediaQueries.list({ ...section.query, userId: params.id, limit: PROFILE_CAROUSEL_LIMIT }),
+        ),
       ),
     ];
 

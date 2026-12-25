@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/** Languages offered by the subtitle search and the auto-download preference (SUBDL codes). */
+export const SUBTITLE_LANGUAGE_CODES = ["EN", "FR", "ES", "DE", "IT", "PT", "NL", "PL", "RU", "JA", "KO"] as const;
+export type SubtitleLanguageCode = (typeof SUBTITLE_LANGUAGE_CODES)[number];
+
 export const subtitlesSearchDto = z.object({
   tmdb_id: z.string().max(32),
   languages: z.string().max(128),

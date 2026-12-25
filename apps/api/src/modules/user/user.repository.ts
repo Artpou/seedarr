@@ -15,6 +15,7 @@ const userPublicColumns = {
   avatarPath: true,
   role: true,
   letterboxdUsername: true,
+  autoSubtitleLanguage: true,
   onboarded: true,
   createdAt: true,
 } as const;
@@ -112,6 +113,7 @@ export const userRepository = {
       avatarPath: user.avatarPath,
       role: user.role,
       letterboxdUsername: user.letterboxdUsername,
+      autoSubtitleLanguage: user.autoSubtitleLanguage,
       onboarded: user.onboarded,
       createdAt: user.createdAt,
     });

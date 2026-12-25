@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getBackdropUrl,
-  getMediaCardLinkOptions,
+  getMediaDetailLinkOptions,
   getMediaType,
   getPosterUrl,
   getRemainingTime,
@@ -30,17 +30,13 @@ describe("media.helper", () => {
     expect(getMediaType(1)).toBeUndefined();
   });
 
-  it("links downloaded media to play and preserves tv mode", () => {
+  it("links a card to the media page, even when downloaded, and preserves tv mode", () => {
     const movie = { id: 1, type: "movie", download: { id: "dl-1" } } as never;
-    expect(getMediaCardLinkOptions(movie)).toEqual({ to: "/downloads/$id/play", params: { id: "dl-1" } });
-    expect(getMediaCardLinkOptions(movie, { tvMode: true })).toEqual({
-      to: "/downloads/$id/play",
-      params: { id: "dl-1" },
-      search: { mode: "tv" },
-    });
-    expect(getMediaCardLinkOptions({ id: 2, type: "tv" } as never)).toEqual({
+    expect(getMediaDetailLinkOptions(movie)).toEqual({ to: "/movies/$id", params: { id: "1" } });
+    expect(getMediaDetailLinkOptions({ id: 2, type: "tv" } as never, { tvMode: true })).toEqual({
       to: "/tv/$id",
       params: { id: "2" },
+      search: { mode: "tv" },
     });
   });
 

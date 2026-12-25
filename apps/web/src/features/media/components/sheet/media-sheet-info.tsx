@@ -121,10 +121,10 @@ export function MediaSheetInfo({ data, children }: MediaSheetInfoProps) {
       )}
 
       <div className="flex flex-col gap-5 pt-1">
-        <div className="flex items-end gap-6 flex-wrap">
-          <MediaRatingImdb rating={data.imdbRating} imdbId={imdbId} />
-          <MediaRatingTmdb score={tmdbScore} tmdbId={tmdbId} type={type} />
+        <div className="flex items-center gap-6 flex-wrap">
           {media && <MediaRatingUser media={media} />}
+          <MediaRatingTmdb score={tmdbScore} tmdbId={tmdbId} type={type} />
+          <MediaRatingImdb rating={data.imdbRating} imdbId={imdbId} />
         </div>
         <MediaProviders watchProviders={watchProviders} mediaName={title} />
       </div>

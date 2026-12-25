@@ -16,7 +16,6 @@ import {
 import { MediaCardHorizontal } from "@/features/media/components/card/media-card-horizontal";
 import { getRemainingTime, getWatchProgressPercent, hasWatchProgress } from "@/features/media/helpers/media.helper";
 import { preloadMoviPlayer } from "@/features/player/helpers/movi-player.helper";
-import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
 const MAX_ITEMS = 20;
 
@@ -43,7 +42,6 @@ export function MediaCarouselHorizontal({
   onTvItemFocused,
   tvSelectedMedia,
 }: MediaCarouselHorizontalProps) {
-  const _tvMode = useTvMode();
   const uniqueMedias = useMemo(() => {
     if (!medias || medias.length === 0) return [];
     const uniqueMap = new Map(medias.map((item) => [item.id, item]));
@@ -78,6 +76,7 @@ export function MediaCarouselHorizontal({
           <div className="h-full">
             <MediaCardHorizontal
               media={item}
+              showMenu
               className="h-full"
               onTvFocused={onTvItemFocused}
               tvHighlighted={
@@ -86,7 +85,7 @@ export function MediaCarouselHorizontal({
               tvBarUpFocusKey={tvBarUpFocusKey}
             >
               <div className="flex items-end justify-between gap-1">
-                {getRemainingTime(item) && <Badge variant="secondary">{getRemainingTime(item)}</Badge>}
+                {hasWatchProgress(item) && <Badge variant="default">{getRemainingTime(item)}</Badge>}
               </div>
 
               {hasWatchProgress(item) && (

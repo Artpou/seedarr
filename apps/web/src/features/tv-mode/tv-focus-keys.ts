@@ -68,6 +68,14 @@ export function tvMediaReviewFocusKey(mediaId: number | string, mediaType: "movi
   return `REVIEW-${mediaType}-${mediaId}`;
 }
 
+export function tvMediaMoreFocusKey(mediaType: "movie" | "tv", mediaId: number | string): string {
+  return `MORE-${mediaType}-${mediaId}`;
+}
+
+export function tvMediaResetProgressFocusKey(mediaType: "movie" | "tv", mediaId: number | string): string {
+  return `RESET-PROGRESS-${mediaType}-${mediaId}`;
+}
+
 export function tvMediaDetailTabFocusPrefix(mediaType: "movie" | "tv", mediaId: number | string): string {
   return `MEDIA-TAB-${mediaType}-${mediaId}`;
 }

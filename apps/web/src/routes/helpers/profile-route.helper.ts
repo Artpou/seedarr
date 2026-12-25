@@ -37,7 +37,15 @@ export function pickProfileLibraryFilters(search: ProfileRouteSearch): LibraryFi
   };
 }
 
-const OWN_PROFILE_SUFFIXES = ["", "/", "/likes", "/watch-list", "/history"] as const;
+const OWN_PROFILE_SUFFIXES = [
+  "",
+  "/",
+
+  "/top-rated",
+  "/likes",
+  "/watch-list",
+  "/history",
+] as const;
 
 export function isOwnProfileTopbarPath(pathname: string, userId: string): boolean {
   const base = `/user/${userId}`;

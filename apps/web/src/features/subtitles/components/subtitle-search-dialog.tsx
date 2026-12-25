@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
 
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
+import { SUBTITLE_LANGUAGE_CODES, type SubtitleLanguageCode } from "@seedarr/contracts";
 import type { Media, SubdlSubtitle } from "@seedarr/sdk";
+import { isVideoFile, parseSeasonEpisode, pickLargestBySize } from "@seedarr/shared";
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, DownloadIcon, StarIcon, SubtitlesIcon } from "lucide-react";
+import { CheckIcon, DownloadIcon, SubtitlesIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Flag } from "@/shared/components/flag";
 import { ResponsiveTabs } from "@/shared/components/responsive-tabs";
 import { Select } from "@/shared/components/select/select";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Label } from "@/shared/ui/label";
@@ -25,28 +27,9 @@ import { useTvBackIntercept } from "@/features/tv-mode/tv-back-intercept";
 import { tvSubtitleLangFocusPrefix, tvSubtitleRowFocusKey } from "@/features/tv-mode/tv-focus-keys";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 import { useTvInitialFocus } from "@/features/tv-mode/use-tv-initial-focus";
-import {
-  collectAddedSubtitleLanguages,
-  isMatchingSubtitleRelease,
-  sortSubtitlesByTitleMatch,
-} from "../helpers/subtitle.helper";
+import { collectAddedSubtitleLanguages, rankSubtitles } from "../helpers/subtitle.helper";
+import { SUBTITLE_LANGUAGE_LABELS } from "../helpers/subtitle-language";
 import { subtitleQueries, useDownloadSubtitle } from "../hooks/subtitle.queries";
-
-const SUBDL_LANGUAGE_CODES = ["EN", "FR", "ES", "DE", "IT", "PT", "NL", "PL", "RU", "JA", "KO"] as const;
-
-const SUBDL_LANGUAGE_LABELS: Record<(typeof SUBDL_LANGUAGE_CODES)[number], ReturnType<typeof msg>> = {
-  EN: msg`English`,
-  FR: msg`French`,
-  ES: msg`Spanish`,
-  DE: msg`German`,
-  IT: msg`Italian`,
-  PT: msg`Portuguese`,
-  NL: msg`Dutch`,
-  PL: msg`Polish`,
-  RU: msg`Russian`,
-  JA: msg`Japanese`,
-  KO: msg`Korean`,
-};
 
 export interface SubtitleSearchDialogProps {
   open: boolean;
@@ -95,19 +78,27 @@ export function SubtitleSearchDialog({
     return collectAddedSubtitleLanguages(mediaTitle, externalSubtitles?.paths ?? [], torrentFileNames);
   }, [download, externalSubtitles?.paths, mediaTitle]);
 
-  const subtitles = useMemo(
-    () => sortSubtitlesByTitleMatch(data?.subtitles ?? [], mediaTitle),
-    [data?.subtitles, mediaTitle],
-  );
+  /** The file being played: release names are matched against it, not against the media title. */
+  const videoName = useMemo(() => {
+    const videos = (download ? getTorrentFiles(download) : []).filter((file) => isVideoFile(file.name));
+    const episodeVideos = videos.filter((file) => {
+      const parsed = parseSeasonEpisode(file.name);
+      return parsed?.season === season && parsed?.episode === episode;
+    });
+    const picked = pickLargestBySize(episodeVideos.length > 0 ? episodeVideos : videos, (file) => file.length);
+    return picked?.name ?? mediaTitle;
+  }, [download, season, episode, mediaTitle]);
+
+  const subtitles = useMemo(() => rankSubtitles(data?.subtitles ?? [], videoName), [data?.subtitles, videoName]);
 
   const languageOptions = useMemo(
     () =>
-      SUBDL_LANGUAGE_CODES.map((code) => ({
+      SUBTITLE_LANGUAGE_CODES.map((code) => ({
         value: code,
         label: (
           <SubtitleLanguageOptionLabel
             code={code}
-            name={t(SUBDL_LANGUAGE_LABELS[code])}
+            name={t(SUBTITLE_LANGUAGE_LABELS[code])}
             alreadyAdded={addedLanguages.has(code)}
             tvMode={tvMode}
           />
@@ -213,10 +204,11 @@ export function SubtitleSearchDialog({
                       <Trans>No subtitles found for this language.</Trans>
                     </li>
                   ) : (
-                    subtitles.map((sub, index) => (
+                    subtitles.map(({ sub, score }, index) => (
                       <SubtitleRow
                         key={sub.url}
                         subtitle={sub}
+                        score={score}
                         mediaTitle={mediaTitle}
                         downloadId={downloadId}
                         language={language}
@@ -244,7 +236,7 @@ function SubtitleLanguageOptionLabel({
   alreadyAdded,
   tvMode,
 }: {
-  code: (typeof SUBDL_LANGUAGE_CODES)[number];
+  code: SubtitleLanguageCode;
   name: string;
   alreadyAdded: boolean;
   tvMode: boolean;
@@ -266,6 +258,7 @@ function SubtitleLanguageOptionLabel({
 
 function SubtitleRow({
   subtitle,
+  score,
   mediaTitle,
   downloadId,
   language,
@@ -276,6 +269,7 @@ function SubtitleRow({
   isDownloading,
 }: {
   subtitle: SubdlSubtitle;
+  score: number;
   mediaTitle: string;
   downloadId: string;
   language: string;
@@ -286,8 +280,6 @@ function SubtitleRow({
   isDownloading: boolean;
 }) {
   const { t } = useLingui();
-  const isBestMatch = isMatchingSubtitleRelease(subtitle.release_name, mediaTitle);
-
   const download = () =>
     onDownload({
       downloadId,
@@ -302,16 +294,14 @@ function SubtitleRow({
     <>
       <div className="min-w-0 overflow-hidden">
         <div className="flex min-w-0 items-start gap-3">
-          {isBestMatch && (
-            <StarIcon
-              className={
-                tvMode
-                  ? "mt-1 size-6 shrink-0 fill-primary text-primary"
-                  : "mt-0.5 size-4 shrink-0 fill-primary text-primary"
-              }
-              aria-hidden
-            />
-          )}
+          <Badge
+            variant={score >= 70 ? "default" : "secondary"}
+            size={tvMode ? "lg" : "default"}
+            className="mt-0.5 w-12 tabular-nums"
+            title={t`Match with your video file`}
+          >
+            {score}%
+          </Badge>
           <div className="min-w-0 flex-1 overflow-hidden">
             <p className={cn("truncate font-medium", tvMode ? "text-base" : "text-sm")} title={subtitle.release_name}>
               {subtitle.release_name}

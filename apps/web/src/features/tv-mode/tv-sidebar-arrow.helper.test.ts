@@ -1,10 +1,11 @@
-import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
+import { doesFocusableExist, setFocus } from "@noriginmedia/norigin-spatial-navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tvSidebarVerticalArrow } from "@/features/tv-mode/tv-sidebar-arrow.helper";
 
 vi.mock("@noriginmedia/norigin-spatial-navigation", () => ({
   setFocus: vi.fn(),
+  doesFocusableExist: vi.fn(() => true),
 }));
 
 const storeState = vi.hoisted(() => ({
@@ -42,5 +43,12 @@ describe("tvSidebarVerticalArrow", () => {
     expect(handler?.("left")).toBe(false);
     expect(handler?.("right")).toBe(false);
     expect(setFocus).toHaveBeenCalledWith("CONTENT-1");
+  });
+
+  it("lets spatial navigation pick a target when the last content focus is gone", () => {
+    vi.mocked(doesFocusableExist).mockReturnValueOnce(false);
+    const handler = tvSidebarVerticalArrow(undefined, undefined).onArrowPress;
+    expect(handler?.("right")).toBe(true);
+    expect(setFocus).not.toHaveBeenCalled();
   });
 });

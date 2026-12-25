@@ -1,4 +1,4 @@
-import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
+import { doesFocusableExist, setFocus } from "@noriginmedia/norigin-spatial-navigation";
 
 import type { TvFocusTarget } from "@/shared/ui/tv/tv-focusable";
 
@@ -24,7 +24,7 @@ export function tvSidebarVerticalArrow(
       }
       if (direction === "right") {
         const lastContentFocusKey = useTvSidebarStore.getState().lastContentFocusKey;
-        if (lastContentFocusKey) {
+        if (lastContentFocusKey && doesFocusableExist(lastContentFocusKey)) {
           useTvSidebarStore.getState().markPendingContentFocusRestore();
           setFocus(lastContentFocusKey);
           return false;

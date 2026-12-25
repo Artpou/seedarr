@@ -12,7 +12,7 @@ import { IdentifiableService } from "@/shared/services/authenticated.service";
 
 import { ROLE_LEVELS } from "@/modules/auth/role.guard";
 import { downloadRepository } from "@/modules/download/download.repository";
-import type { Download, DownloadStats, TvScope } from "@/modules/download/download.schema";
+import type { Download, DownloadStats, TorrentLiveData, TvScope } from "@/modules/download/download.schema";
 import {
   applyTorrentFilePolicy,
   assertTvScopeForRequest,
@@ -31,6 +31,7 @@ import {
 import { mediaRepository } from "@/modules/media/media.repository";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
+import { autoDownloadSubtitle } from "@/modules/subtitle/subtitle-auto.helper";
 import { resolveTorrentSource } from "@/modules/torrent/torrent-source.helper";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -53,6 +54,14 @@ const DOWNLOAD_FILE_TOKEN_TTL_SECONDS = 60;
 const METADATA_TIMEOUT_MAGNET_MS = 10_000;
 /** .torrent buffers already carry metadata; only wait for ready/error. */
 const METADATA_TIMEOUT_FILE_MS = 5_000;
+
+/**
+ * Fetch subtitles right away so they are there while watching. Single-file torrents wait for completion:
+ * their folder would collide with the file being written.
+ */
+function startAutoSubtitle(downloadId: string, torrent: TorrentLiveData): void {
+  if (torrent.files.some((file) => file.path.includes("/"))) void autoDownloadSubtitle(downloadId);
+}
 
 export class DownloadService extends IdentifiableService<Download> {
   async getMany(args?: { ids?: string[] }): Promise<Download[]> {
@@ -263,6 +272,7 @@ export class DownloadService extends IdentifiableService<Download> {
         });
 
         setupTorrentHandlers(torrent, existingDownload.id, { tvScope: effectiveScope });
+        startAutoSubtitle(existingDownload.id, liveData);
         logger.info("DOWNLOAD", `Reused download ${existingDownload.id} for ${torrent.infoHash}`);
 
         const updated = await downloadRepository.find(existingDownload.id);
@@ -288,6 +298,7 @@ export class DownloadService extends IdentifiableService<Download> {
       });
 
       setupTorrentHandlers(torrent, newDownload.id, { tvScope: effectiveScope });
+      startAutoSubtitle(newDownload.id, liveData);
 
       logger.info("DOWNLOAD", `Started in background: ${input.name || torrent.infoHash}`);
 

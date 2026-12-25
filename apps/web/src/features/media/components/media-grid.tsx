@@ -111,7 +111,7 @@ function MediaGridTv({
                     tvSelectedMedia != null && tvSelectedMedia.id === item.id && tvSelectedMedia.type === item.type
                   }
                   onTvFocused={handleTvFocus}
-                  tvBarUpFocusKey={tvBarUpFocusKey}
+                  tvBarUpFocusKey={row === 0 ? tvBarUpFocusKey : undefined}
                 />
               </div>
             </Fragment>
@@ -212,6 +212,7 @@ function MediaGridVirtual({ items, query, showType, downloadMode }: MediaGridPro
                       showType={showType}
                       showQuality={downloadMode}
                       showDownload
+                      showMenu={downloadMode}
                     />
                   </div>
                 ))}

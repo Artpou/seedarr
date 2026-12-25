@@ -1,4 +1,4 @@
-import { userRoleEnum } from "@seedarr/contracts";
+import { SUBTITLE_LANGUAGE_CODES, userRoleEnum } from "@seedarr/contracts";
 import { sql } from "drizzle-orm";
 import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -19,6 +19,8 @@ export const user = sqliteTable(
     avatarPath: text("avatar_path"),
     role: text("role", { enum: userRoleEnum }).notNull().default("viewer"),
     letterboxdUsername: text("letterboxd_username"),
+    /** Subtitles fetched when this user starts a movie download (`null` = off). */
+    autoSubtitleLanguage: text("auto_subtitle_language", { enum: SUBTITLE_LANGUAGE_CODES }),
     onboarded: integer("onboarded", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("createdAt", { mode: "timestamp" })
       .notNull()

@@ -62,4 +62,8 @@ export class MediaService extends IdentifiableService<MediaEnriched> {
   async updateProgress(mediaId: number, input: UpdateProgressQuery): Promise<void> {
     await mediaRelationsRepository.updateProgress(this.user.id, mediaId, input);
   }
+
+  async resetProgress(mediaId: number): Promise<void> {
+    await mediaRelationsRepository.deleteProgress(this.user.id, mediaId);
+  }
 }

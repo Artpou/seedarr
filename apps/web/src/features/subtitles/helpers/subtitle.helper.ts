@@ -1,5 +1,5 @@
 import type { SubdlSubtitle } from "@seedarr/sdk";
-import { sanitizeFileName } from "@seedarr/shared";
+import { sanitizeFileName, subtitleMatchScore } from "@seedarr/shared";
 
 import { detectLanguage } from "@/shared/helpers/lang.helper";
 
@@ -64,15 +64,9 @@ export function collectAddedSubtitleLanguages(
   return languages;
 }
 
-export function isMatchingSubtitleRelease(releaseName: string, mediaTitle: string): boolean {
-  return sanitizeFileName(releaseName).toLowerCase() === sanitizeFileName(mediaTitle).toLowerCase();
-}
-
-export function sortSubtitlesByTitleMatch(subtitles: SubdlSubtitle[], mediaTitle: string): SubdlSubtitle[] {
-  return [...subtitles].sort((left, right) => {
-    const leftMatch = isMatchingSubtitleRelease(left.release_name, mediaTitle);
-    const rightMatch = isMatchingSubtitleRelease(right.release_name, mediaTitle);
-    if (leftMatch === rightMatch) return 0;
-    return leftMatch ? -1 : 1;
-  });
+/** Best match first, with its sync likelihood against the video file name. */
+export function rankSubtitles(subtitles: SubdlSubtitle[], videoName: string): { sub: SubdlSubtitle; score: number }[] {
+  return subtitles
+    .map((sub) => ({ sub, score: subtitleMatchScore(sub.release_name, videoName) }))
+    .sort((left, right) => right.score - left.score);
 }

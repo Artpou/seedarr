@@ -22,6 +22,7 @@ import { MediaButtonPlay } from "@/features/media/components/button/media-button
 import { MediaImg } from "@/features/media/components/media-image";
 import { tvArrowUpHandler } from "@/features/tv-mode/tv-arrow.helper";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
+import { MediaCardMenu } from "./media-card-menu";
 import { MediaCardPreview } from "./media-card-preview";
 
 type MediaCardProps = {
@@ -34,6 +35,8 @@ type MediaCardProps = {
   showPlay?: boolean;
   showPreview?: boolean;
   showQuality?: boolean;
+  /** "⋮" menu (download / change media / delete) once the download is over. Not in TV mode. */
+  showMenu?: boolean;
   tvHighlighted?: boolean;
   onTvFocused?: (media: Media) => void;
   tvBarUpFocusKey?: string;
@@ -49,6 +52,7 @@ export function MediaCard({
   showPlay,
   showPreview,
   showQuality,
+  showMenu,
   tvHighlighted,
   onTvFocused,
   tvBarUpFocusKey,
@@ -154,7 +158,14 @@ export function MediaCard({
   );
 
   if (tvMode || !showPreview || isMobile) {
-    return <div className="relative group">{focusableCard}</div>;
+    return (
+      <div className="relative group">
+        {focusableCard}
+        {showMenu && !tvMode && media.download && !showDownloadProgress && (
+          <MediaCardMenu media={media} className="absolute top-2 right-2" />
+        )}
+      </div>
+    );
   }
 
   return (
