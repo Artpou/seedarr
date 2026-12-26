@@ -94,8 +94,8 @@ export function useDownloadTableColumns({ canDelete, onDelete }: UseDownloadTabl
               status === "queued" ||
               status === "paused" ||
               Boolean(dl.torrent?.transferring);
-            const hasLocal = Boolean(dl.torrent);
-            const hasRemote = Boolean(dl.remoteLocation);
+            const hasLocal = Boolean(dl.torrent || dl.libraryFiles?.length);
+            const hasRemote = Boolean(dl.remoteFiles?.length);
 
             return (
               <div className="space-y-1 min-w-0">

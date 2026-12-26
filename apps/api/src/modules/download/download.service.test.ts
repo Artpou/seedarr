@@ -10,11 +10,10 @@ import os from "node:os";
 import path from "node:path";
 import { DownloadService } from "./download.service";
 
-const { isEnabled, isAvailable, listFiles, remove, pauseTorrent, destroyLocalTorrentFiles } = vi.hoisted(() => ({
+const { isEnabled, isAvailable, removeFiles, pauseTorrent, destroyLocalTorrentFiles } = vi.hoisted(() => ({
   isEnabled: vi.fn(),
   isAvailable: vi.fn(),
-  listFiles: vi.fn(),
-  remove: vi.fn(),
+  removeFiles: vi.fn(),
   pauseTorrent: vi.fn(),
   destroyLocalTorrentFiles: vi.fn(),
 }));
@@ -23,8 +22,7 @@ vi.mock("@/modules/storage-config/remote/remote-storage.service", () => ({
   remoteStorageService: {
     isEnabled,
     isAvailable,
-    listFiles,
-    remove,
+    removeFiles,
     getDiskSpace: vi.fn().mockResolvedValue(null),
     getProtocol: vi.fn().mockResolvedValue(null),
   },
@@ -71,8 +69,7 @@ describe("DownloadService", () => {
     service = new DownloadService(user as never);
     isEnabled.mockReset().mockResolvedValue(true);
     isAvailable.mockReset().mockResolvedValue(true);
-    listFiles.mockReset().mockResolvedValue([{ name: "a.mkv", path: "a.mkv", length: 10 }]);
-    remove.mockReset().mockResolvedValue(undefined);
+    removeFiles.mockReset().mockResolvedValue(undefined);
     pauseTorrent.mockReset().mockResolvedValue({ success: true });
     destroyLocalTorrentFiles.mockReset();
   });
@@ -81,7 +78,8 @@ describe("DownloadService", () => {
     id: string,
     overrides: {
       mediaId?: number | null;
-      remoteLocation?: string | null;
+      libraryFiles?: { path: string; size: number }[] | null;
+      remoteFiles?: { path: string; size: number }[] | null;
       size?: number | null;
       torrent?: Partial<TorrentLiveData>;
     } = {},
@@ -154,7 +152,7 @@ describe("DownloadService", () => {
     seedDownload("dl-incomplete", { torrent: { name: "X", done: false } });
     await expect(service.transfer("dl-incomplete")).rejects.toThrow(/not complete/);
 
-    seedDownload("dl-remote", { remoteLocation: "/movies/X" });
+    seedDownload("dl-remote", { remoteFiles: [{ path: "movies/X/a.mkv", size: 10 }] });
     await expect(service.transfer("dl-remote")).rejects.toThrow(/Already present/);
 
     isEnabled.mockResolvedValue(false);
@@ -165,16 +163,6 @@ describe("DownloadService", () => {
   it("transfer starts when remote is available", async () => {
     seedDownload("dl-ok");
     await expect(service.transfer("dl-ok")).resolves.toEqual({ success: true });
-  });
-
-  it("listRemoteFiles returns [] without remoteLocation", async () => {
-    seedDownload("dl-local");
-    await expect(service.listRemoteFiles("dl-local")).resolves.toEqual([]);
-  });
-
-  it("listRemoteFiles proxies remote listing", async () => {
-    seedDownload("dl-remote", { remoteLocation: "/movies/X" });
-    await expect(service.listRemoteFiles("dl-remote")).resolves.toEqual([{ name: "a.mkv", path: "a.mkv", length: 10 }]);
   });
 
   it("reassignMedia updates mediaId", async () => {
@@ -198,95 +186,69 @@ describe("DownloadService", () => {
     expect(destroyLocalTorrentFiles).toHaveBeenCalled();
   });
 
-  it("delete remote scope removes local synced folder under DOWNLOADS_PATH", async () => {
-    const downloadsRoot = await fs.mkdtemp(path.join(os.tmpdir(), "seedarr-dl-root-"));
-    const previousDownloadsPath = process.env.DOWNLOADS_PATH;
-    process.env.DOWNLOADS_PATH = downloadsRoot;
+  const row = (id: string) => testDbRef.current.query.download.findFirst({ where: eq(download.id, id) });
 
-    const folder = path.join(downloadsRoot, "Avatar Aang The Last Airbender (2026)");
-    await fs.mkdir(folder);
-    await fs.writeFile(path.join(folder, "movie.mkv"), "video");
+  async function withLibrary(run: (file: { path: string; size: number }, library: string) => Promise<void>) {
+    const library = await fs.mkdtemp(path.join(os.tmpdir(), "seedarr-lib-"));
+    const previous = process.env.HARDLINK_PATH;
+    process.env.HARDLINK_PATH = library;
+    const file = { path: path.join(library, "Dune (2021)", "Dune.mkv"), size: 5 };
+    await fs.mkdir(path.dirname(file.path));
+    await fs.writeFile(file.path, "video");
+    try {
+      await run(file, library);
+    } finally {
+      if (previous === undefined) delete process.env.HARDLINK_PATH;
+      else process.env.HARDLINK_PATH = previous;
+      await fs.rm(library, { recursive: true, force: true });
+    }
+  }
 
-    testDbRef.current.insert(media).values({ id: 980431, type: "movie", title: "Aang", imdbId: "tt1" }).run();
-    testDbRef.current
-      .insert(download)
-      .values({
-        id: "dl-local-sync",
-        userId: user.id,
-        mediaId: 980431,
-        origin: "remote-sync",
-        remoteLocation: folder,
-        torrent: null,
-        createdAt: new Date(),
-      })
-      .run();
-
-    await expect(service.delete("dl-local-sync", { scope: "remote" })).resolves.toEqual({ success: true });
-
-    const row = await testDbRef.current.query.download.findFirst({ where: eq(download.id, "dl-local-sync") });
-    expect(row).toBeUndefined();
-    await expect(fs.access(folder)).rejects.toThrow();
-    expect(remove).not.toHaveBeenCalled();
-
-    if (previousDownloadsPath === undefined) delete process.env.DOWNLOADS_PATH;
-    else process.env.DOWNLOADS_PATH = previousDownloadsPath;
-    await fs.rm(downloadsRoot, { recursive: true, force: true });
+  it("delete removes the library files and their emptied folder", async () => {
+    await withLibrary(async (file, library) => {
+      seedDownload("dl-1", { libraryFiles: [file] });
+      await service.delete("dl-1", { scope: "all" });
+      expect(await row("dl-1")).toBeUndefined();
+      await expect(fs.readdir(library)).resolves.toEqual([]);
+    });
   });
 
-  it("delete remote scope keeps the other TV episode in Show (year)", async () => {
-    const downloadsRoot = await fs.mkdtemp(path.join(os.tmpdir(), "seedarr-tv-del-"));
-    const previousDownloadsPath = process.env.DOWNLOADS_PATH;
-    process.env.DOWNLOADS_PATH = downloadsRoot;
+  it("delete changes nothing while the library disk is away", async () => {
+    await withLibrary(async (file) => {
+      seedDownload("dl-1", { libraryFiles: [file] });
+      process.env.HARDLINK_PATH = "/nowhere/unplugged";
+      await expect(service.delete("dl-1", { scope: "all" })).rejects.toThrow(/not connected/);
+      expect(await row("dl-1")).toBeDefined();
+      expect(destroyLocalTorrentFiles).not.toHaveBeenCalled();
+    });
+  });
 
-    const folder = path.join(downloadsRoot, "Show (2020)");
-    await fs.mkdir(folder);
-    await fs.writeFile(path.join(folder, "Show.S01E01.mkv"), "ep1");
-    await fs.writeFile(path.join(folder, "Show.S01E02.mkv"), "ep2");
+  it("delete changes nothing while the server is unavailable", async () => {
+    isAvailable.mockResolvedValue(false);
+    seedDownload("dl-1", { remoteFiles: [{ path: "movies/X/a.mkv", size: 10 }] });
+    await expect(service.delete("dl-1", { scope: "all" })).rejects.toThrow(/unavailable/);
+    expect(await row("dl-1")).toBeDefined();
+    expect(destroyLocalTorrentFiles).not.toHaveBeenCalled();
+  });
 
-    testDbRef.current
-      .insert(media)
-      .values({ id: 1396, type: "tv", title: "Show", imdbId: "tt1396", release_date: "2020-01-01" })
-      .run();
-    testDbRef.current
-      .insert(download)
-      .values({
-        id: "dl-e1",
-        userId: user.id,
-        mediaId: 1396,
-        remoteLocation: folder,
-        torrent: sampleTorrent({
-          name: "Show (2020)",
-          path: folder,
-          files: [{ name: "Show.S01E01.mkv", path: "Show.S01E01.mkv", length: 3, downloaded: 3, progress: 1 }],
-        }),
-        createdAt: new Date(),
-      })
-      .run();
-    testDbRef.current
-      .insert(download)
-      .values({
-        id: "dl-e2",
-        userId: user.id,
-        mediaId: 1396,
-        remoteLocation: folder,
-        torrent: sampleTorrent({
-          name: "Show (2020)",
-          path: folder,
-          files: [{ name: "Show.S01E02.mkv", path: "Show.S01E02.mkv", length: 3, downloaded: 3, progress: 1 }],
-        }),
-        createdAt: new Date(),
-      })
-      .run();
+  it("delete of the server copy keeps the download and its library files", async () => {
+    await withLibrary(async (file) => {
+      seedDownload("dl-1", { libraryFiles: [file], remoteFiles: [{ path: "movies/X/a.mkv", size: 10 }] });
+      await service.delete("dl-1", { scope: "remote" });
+      expect(removeFiles).toHaveBeenCalledWith(["movies/X/a.mkv"]);
+      expect(await row("dl-1")).toMatchObject({ remoteFiles: null, libraryFiles: [file] });
+      await expect(fs.access(file.path)).resolves.toBeUndefined();
+    });
+  });
 
-    await expect(service.delete("dl-e1", { scope: "remote" })).resolves.toEqual({ success: true });
-
-    await expect(fs.access(path.join(folder, "Show.S01E01.mkv"))).rejects.toThrow();
-    await expect(fs.readFile(path.join(folder, "Show.S01E02.mkv"), "utf8")).resolves.toBe("ep2");
-    expect(remove).not.toHaveBeenCalled();
-
-    if (previousDownloadsPath === undefined) delete process.env.DOWNLOADS_PATH;
-    else process.env.DOWNLOADS_PATH = previousDownloadsPath;
-    await fs.rm(downloadsRoot, { recursive: true, force: true });
+  it("delete of the local copy keeps the server one", async () => {
+    await withLibrary(async (file) => {
+      seedDownload("dl-1", { libraryFiles: [file], remoteFiles: [{ path: "movies/X/a.mkv", size: 10 }] });
+      await service.delete("dl-1", { scope: "torrent" });
+      expect(removeFiles).not.toHaveBeenCalled();
+      expect(await row("dl-1")).toMatchObject({ torrent: null, libraryFiles: null });
+      await expect(fs.access(file.path)).rejects.toThrow();
+    });
   });
 
   it("batchDelete skips foreign downloads for members", async () => {

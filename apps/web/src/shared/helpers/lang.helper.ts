@@ -34,14 +34,36 @@ const exceptions: Record<string, string> = {
   da: "dk",
   sv: "se",
   fil: "ph",
+  uk: "ua",
+  cs: "cz",
+  vi: "vn",
+  he: "il",
+  hi: "in",
+  ar: "sa",
+  ms: "my",
+  nb: "no",
+  et: "ee",
+  sl: "si",
+  fa: "ir",
+  sr: "rs",
+  bs: "ba",
+  sq: "al",
+  ka: "ge",
+  ca: "es-ct",
+  eu: "es-pv",
+  gl: "es-ga",
 };
+
+export function getCountryFlagUrl(country: string): string {
+  return `${FLAG_ICONS_CDN}/${country}.svg`;
+}
 
 export function getFlagUrl(langCode?: string) {
   if (!langCode) return "";
 
   const base = langCode.split("-")?.[0] || langCode;
   const country = exceptions[base?.toLowerCase()] || detectLanguage(base)?.[1];
-  return `${FLAG_ICONS_CDN}/${country}.svg`;
+  return country ? getCountryFlagUrl(country) : "";
 }
 
 /** Language name written in that language ("fr" → "Français"), falling back to the code. */

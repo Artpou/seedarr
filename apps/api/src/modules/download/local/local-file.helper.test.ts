@@ -47,7 +47,17 @@ describe("getDownloadableFile", () => {
       .values({
         id: "dl-1",
         userId: user.id,
-        torrent: sampleTorrent({ name: "Movie", done: true, files: [] }),
+        torrent: sampleTorrent({
+          name: "Movie",
+          done: true,
+          files: ["sample.mkv", "sample.mp4"].map((name) => ({
+            name,
+            path: `Movie/${name}`,
+            length: 1,
+            downloaded: 1,
+            progress: 1,
+          })),
+        }),
         createdAt: new Date(),
       })
       .run();

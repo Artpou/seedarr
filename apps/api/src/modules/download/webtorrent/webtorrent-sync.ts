@@ -2,14 +2,14 @@ import { formatError } from "@seedarr/shared";
 import type WebTorrent from "webtorrent";
 
 import { logger } from "@/shared/helpers/logger.helper";
-import { getDownloadFolderName, resolveTorrentStorePath } from "@/shared/helpers/path.helper";
+import { resolveTorrentStorePath } from "@/shared/helpers/path.helper";
 
 import { downloadRepository } from "@/modules/download/download.repository";
 import type { TorrentLiveData, TvScope } from "@/modules/download/download.schema";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
 import { handleDownloadComplete } from "../download-complete.helper";
 import { applyTorrentFilePolicy } from "../download-tv-scope.helper";
-import { handleTorrentUnloaded } from "../local/local-library-hardlink";
+import { releaseDownloadSource } from "../local/local-library-hardlink";
 import { extractTorrentLiveData } from "./webtorrent.service";
 import { torrentClient } from "./webtorrent-manager";
 
@@ -23,6 +23,8 @@ const handlersAttached = new Set<string>();
 /** Latest selective scope passed to setupTorrentHandlers (survives early-return re-entry). */
 const latestTvScopeByDownload = new Map<string, TvScope | null | undefined>();
 let healthCheckTimer: ReturnType<typeof setInterval> | null = null;
+/** Completed torrents still within their seeding time: `scheduleUnload` unloads them. */
+const seedingTorrents = new WeakSet<WebTorrent.Torrent>();
 
 function reapplyFilePolicyFromDb(torrent: WebTorrent.Torrent, downloadId: string): void {
   if (torrentClient.isDestroying(downloadId) || !torrent.ready) return;
@@ -120,7 +122,7 @@ export function setupTorrentHandlers(
       await syncDb(true, { done: true });
 
       const dl = await downloadRepository.find(downloadId);
-      const torrentFolderName = (dl ? getDownloadFolderName(dl) : undefined) ?? torrent.name;
+      const torrentFolderName = dl?.torrent?.name || torrent.name;
       if (!torrentFolderName) {
         logger.warn("WEBTORRENT", `Completed download ${downloadId} has no folder name; skipping post-complete hooks`);
         return;
@@ -164,6 +166,8 @@ function scheduleUnload(downloadId: string): void {
   if (SEED_AFTER_COMPLETE_MINUTES < 0) return;
 
   const delayMs = SEED_AFTER_COMPLETE_MINUTES * 60_000;
+  const seeding = torrentClient.getActiveTorrent(downloadId);
+  if (seeding) seedingTorrents.add(seeding);
   const timer = setTimeout(() => {
     if (torrentClient.isDestroying(downloadId)) return;
     const current = torrentClient.getActiveTorrent(downloadId);
@@ -176,8 +180,8 @@ function scheduleUnload(downloadId: string): void {
         torrentClient.unmarkDestroying(downloadId);
         clearHandlersForDownload(downloadId);
         logger.info("WEBTORRENT", `Unloaded completed torrent: ${current.name}`);
-        handleTorrentUnloaded(downloadId, current.name).catch((err) => {
-          logger.warn("HARDLINK", `Error handling unload staging cleanup: ${formatError(err)}`);
+        releaseDownloadSource(downloadId).catch((err) => {
+          logger.warn("LIBRARY", `Error cleaning up the downloads copy: ${formatError(err)}`);
         });
       });
     } catch {
@@ -249,13 +253,18 @@ function startHealthCheck(): void {
       if (torrent.paused) continue;
 
       if (torrent.done) {
-        if (SEED_AFTER_COMPLETE_MINUTES < 0) continue;
+        if (SEED_AFTER_COMPLETE_MINUTES < 0 || seedingTorrents.has(torrent)) continue;
         logger.debug("WEBTORRENT", `Unloading lingering completed torrent: ${torrent.name}`);
         try {
-          for (const id of torrentClient.detachTorrent(torrent)) {
-            clearHandlersForDownload(id);
-          }
-          torrent.destroy({ destroyStore: false });
+          const ids = torrentClient.detachTorrent(torrent);
+          torrent.destroy({ destroyStore: false }, () => {
+            for (const id of ids) {
+              releaseDownloadSource(id).catch((err) => {
+                logger.warn("LIBRARY", `Error cleaning up the downloads copy: ${formatError(err)}`);
+              });
+            }
+          });
+          for (const id of ids) clearHandlersForDownload(id);
         } catch {}
         continue;
       }

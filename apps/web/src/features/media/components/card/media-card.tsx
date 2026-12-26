@@ -16,6 +16,7 @@ import { TvFocusable } from "@/shared/ui/tv/tv-focusable";
 import { useTvCarouselEmblaScroll } from "@/shared/ui/tv/use-tv-carousel-embla-scroll";
 
 import { DownloadProgress } from "@/features/downloads/components/download-progress";
+import { isStored } from "@/features/downloads/helpers/downloads.helper";
 import { MediaBadgeRating } from "@/features/media/components/badge/media-badge-rating";
 import { MediaBadgeType } from "@/features/media/components/badge/media-badge-type";
 import { MediaButtonPlay } from "@/features/media/components/button/media-button-play";
@@ -74,7 +75,7 @@ export function MediaCard({
     showDownload &&
     media.download &&
     (!media.download.torrent?.done || media.download.torrent?.transferring) &&
-    !(!media.download.torrent && media.download.remoteLocation);
+    !(!media.download.torrent && isStored(media.download));
 
   const cardBody = (
     <>

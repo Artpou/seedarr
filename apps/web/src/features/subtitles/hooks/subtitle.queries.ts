@@ -17,8 +17,8 @@ export const subtitleQueries = {
           api.streaming[":id"].subtitles.$get({
             param: { id: downloadId },
             query: {
-              ...(scope?.season != null ? { season: scope.season } : {}),
-              ...(scope?.episode != null ? { episode: scope.episode } : {}),
+              ...(scope?.season != null ? { season: String(scope.season) } : {}),
+              ...(scope?.episode != null ? { episode: String(scope.episode) } : {}),
             },
           }),
         ),

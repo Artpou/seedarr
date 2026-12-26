@@ -81,11 +81,37 @@ describe("remoteStorageService", () => {
     await expect(remoteStorageService.getConnectionOptions()).resolves.toBeNull();
   });
 
-  it("getSyncRoots falls back to DOWNLOADS_PATH when nothing else is set", async () => {
-    const roots = await remoteStorageService.getSyncRoots();
-    expect(roots.local).toBe(true);
-    expect(roots.moviePath).toBe(roots.tvPath);
-    expect(roots.moviePath).toContain("downloads");
+  it("listSyncSources falls back to DOWNLOADS_PATH when nothing else is set", async () => {
+    const [source] = await remoteStorageService.listSyncSources();
+    expect(source).toMatchObject({ local: true });
+    expect(source?.moviePath).toBe(source?.tvPath);
+    expect(source?.moviePath).toContain("downloads");
+  });
+
+  it("listSyncSources scans both the server and the local library", async () => {
+    const previous = process.env.HARDLINK_PATH;
+    process.env.HARDLINK_PATH = "/library";
+    seedConfig();
+    try {
+      await expect(remoteStorageService.listSyncSources()).resolves.toEqual([
+        { moviePath: "movies", tvPath: "tv", storageModuleId: "cfg-1", local: false },
+        { moviePath: "/library", tvPath: "/library", storageModuleId: null, local: true },
+      ]);
+    } finally {
+      if (previous === undefined) delete process.env.HARDLINK_PATH;
+      else process.env.HARDLINK_PATH = previous;
+    }
+  });
+
+  it("removeFiles removes the folders it empties, never a library root", async () => {
+    seedConfig();
+    ftpListFiles.mockResolvedValue([]);
+    await remoteStorageService.removeFiles(["movies/Dune (2021)/Dune.mkv", "movies/Loose.mkv"]);
+    expect(ftpRemove.mock.calls.map((call) => call[0])).toEqual([
+      "movies/Dune (2021)/Dune.mkv",
+      "movies/Loose.mkv",
+      "movies/Dune (2021)",
+    ]);
   });
 
   it("loads connection options and path helpers", async () => {
@@ -94,12 +120,6 @@ describe("remoteStorageService", () => {
     await expect(remoteStorageService.shouldDeleteLocalAfterTransfer()).resolves.toBe(true);
     await expect(remoteStorageService.resolveTransferPath("Dune", "movie")).resolves.toBe("movies/Dune");
     await expect(remoteStorageService.resolveTransferPath("Show", "tv")).resolves.toBe("tv/Show");
-  });
-
-  it("getSyncRoots prefers enabled remote storage", async () => {
-    seedConfig();
-    const roots = await remoteStorageService.getSyncRoots();
-    expect(roots).toMatchObject({ moviePath: "movies", tvPath: "tv", local: false, storageModuleId: "cfg-1" });
   });
 
   it("isAvailable uses adapter testConnection", async () => {

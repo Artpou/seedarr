@@ -162,6 +162,20 @@
       "when": 1798217963732,
       "tag": "0022_windy_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798245533118,
+      "tag": "0023_abandoned_valeria_richards",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798245534582,
+      "tag": "0024_lively_genesis",
+      "breakpoints": true
     }
   ]
 }

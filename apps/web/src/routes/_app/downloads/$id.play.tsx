@@ -25,12 +25,12 @@ export const Route = createFileRoute("/_app/downloads/$id/play")({
     if (!download?.mediaId) throw new Error("Media ID not found");
 
     const search = validatePlaySearch((location.search ?? {}) as Record<string, unknown>);
-    const subtitleScope =
+    const episodeScope =
       search.season != null && search.episode != null ? { season: search.season, episode: search.episode } : undefined;
 
     await Promise.all([
-      context.queryClient.ensureQueryData(downloadQueries.playbackInfo(params.id)),
-      context.queryClient.ensureQueryData(subtitleQueries.external(params.id, subtitleScope)),
+      context.queryClient.ensureQueryData(downloadQueries.playbackInfo(params.id, episodeScope)),
+      context.queryClient.ensureQueryData(subtitleQueries.external(params.id, episodeScope)),
       // Always refetch — ensureQueryData would return stale progress from cache.
       context.queryClient.fetchQuery(mediaQueries.details(download.mediaId)),
     ]);

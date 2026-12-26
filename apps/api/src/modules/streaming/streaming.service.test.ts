@@ -8,16 +8,9 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 
-const {
-  getActiveTorrent,
-  findLargestVideoFile,
-  resolveRemoteVideoInfo,
-  probeVideoStreams,
-  convertToFragmentedMp4Stream,
-} = vi.hoisted(() => ({
+const { getActiveTorrent, findLargestVideoFile, probeVideoStreams, convertToFragmentedMp4Stream } = vi.hoisted(() => ({
   getActiveTorrent: vi.fn(),
   findLargestVideoFile: vi.fn(),
-  resolveRemoteVideoInfo: vi.fn(),
   probeVideoStreams: vi.fn(),
   convertToFragmentedMp4Stream: vi.fn(),
 }));
@@ -35,14 +28,6 @@ vi.mock("@/modules/storage-config/remote/remote-storage.service", () => ({
     createReadStream: vi.fn(),
   },
 }));
-
-vi.mock("./streaming.helper", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./streaming.helper")>();
-  return {
-    ...actual,
-    resolveRemoteVideoInfo,
-  };
-});
 
 vi.mock("@/shared/helpers/video.helper", () => ({
   probeVideoStreams,
@@ -79,7 +64,6 @@ describe("StreamingService", () => {
     seedTestUser(testDbRef.current, user);
     getActiveTorrent.mockReset();
     findLargestVideoFile.mockReset();
-    resolveRemoteVideoInfo.mockReset();
     probeVideoStreams.mockReset();
     convertToFragmentedMp4Stream.mockReset();
   });
@@ -94,11 +78,20 @@ describe("StreamingService", () => {
     await fs.rm(tmpRoot, { recursive: true, force: true });
   });
 
+  const files = (file: string) => [{ name: path.basename(file), path: file, length: 1 }];
+
   function dl(overrides: Partial<Download> = {}): Download {
     return {
       id: "dl-1",
       userId: user.id,
-      torrent: { name: "Movie", done: true, progress: 1, length: 100, durationSeconds: 90 },
+      torrent: {
+        name: "Movie",
+        done: true,
+        progress: 1,
+        length: 100,
+        durationSeconds: 90,
+        files: files("Movie/Movie.mkv"),
+      },
       createdAt: new Date(),
       ...overrides,
     } as Download;
@@ -137,18 +130,49 @@ describe("StreamingService", () => {
     expect(info).toEqual({ size: 999, fileName: "Live.mkv", hasTorrentFile: true });
   });
 
-  it("resolves remote source when available", async () => {
-    invalidateStreamSource("dl-remote");
-    resolveRemoteVideoInfo.mockResolvedValue({
-      size: 500,
-      fileName: "Remote.mkv",
-      remotePath: "/movies/Remote.mkv",
+  it("plays the requested episode, not the largest one", async () => {
+    const folder = path.join(tmpRoot, "Show");
+    await fs.mkdir(folder);
+    await fs.writeFile(path.join(folder, "Show.S01E01.mkv"), Buffer.alloc(200));
+    await fs.writeFile(path.join(folder, "Show.S01E02.mkv"), Buffer.alloc(100));
+    const pack = dl({
+      id: "dl-pack",
+      torrent: {
+        name: "Show",
+        done: true,
+        files: [...files("Show/Show.S01E01.mkv"), ...files("Show/Show.S01E02.mkv")],
+      } as Download["torrent"],
+    });
+    invalidateStreamSource("dl-pack");
+
+    for (const episode of [2, 1, 2]) {
+      const source = await service.resolveSourceInfo(pack, { season: 1, episode });
+      expect(source?.fileName).toBe(`Show.S01E0${episode}.mkv`);
+    }
+    await expect(service.resolveSourceInfo(pack, { season: 1, episode: 3 })).resolves.toBeUndefined();
+  });
+
+  it("plays the requested episode from the server", async () => {
+    invalidateStreamSource("dl-remote-pack");
+    const pack = dl({
+      id: "dl-remote-pack",
+      torrent: null,
+      remoteFiles: [
+        { path: "tv/Show/Show.S01E01.mkv", size: 200 },
+        { path: "tv/Show/Show.S01E02.mkv", size: 100 },
+      ],
     });
 
+    const source = await service.resolveSourceInfo(pack, { season: 1, episode: 2 });
+    expect(source?.remotePath).toBe("tv/Show/Show.S01E02.mkv");
+  });
+
+  it("resolves the server copy when nothing is on the disk", async () => {
+    invalidateStreamSource("dl-remote");
     const info = await service.resolveSourceInfo(
-      dl({ id: "dl-remote", remoteLocation: "/movies/Remote", moduleStorageId: "storage-1", torrent: null }),
+      dl({ id: "dl-remote", remoteFiles: [{ path: "movies/Remote/Remote.mkv", size: 500 }], torrent: null }),
     );
-    expect(info).toMatchObject({ isRemote: true, remotePath: "/movies/Remote.mkv", fileName: "Remote.mkv" });
+    expect(info).toMatchObject({ isRemote: true, remotePath: "movies/Remote/Remote.mkv", size: 500 });
   });
 
   it("prepareDirectStream returns 416 for unsatisfiable range", async () => {
@@ -242,7 +266,13 @@ describe("StreamingService", () => {
     const info = await service.getPlaybackInfo(
       dl({
         id: "dl-probe",
-        torrent: { name: "Movie", done: true, length: 512, durationSeconds: 55 } as Download["torrent"],
+        torrent: {
+          name: "Movie",
+          done: true,
+          length: 512,
+          durationSeconds: 55,
+          files: files("Movie/Movie.mkv"),
+        } as Download["torrent"],
       }),
     );
     expect(info.duration).toBe(55);
@@ -258,7 +288,7 @@ describe("StreamingService", () => {
     const info = await service.getPlaybackInfo(
       dl({
         id: "dl-no-dur",
-        torrent: { name: "Movie2", done: true, length: 512 } as Download["torrent"],
+        torrent: { name: "Movie2", done: true, length: 512, files: files("Movie2/Movie2.mkv") } as Download["torrent"],
       }),
     );
     expect(info.duration).toBeNull();
@@ -285,6 +315,7 @@ describe("StreamingService", () => {
     const download = dl({
       id: "dl-hardlink",
       mediaId: 42,
+      libraryFiles: [{ path: libVideo, size: 12 }],
       torrent: {
         name: "Dune.2021.1080p",
         done: true,

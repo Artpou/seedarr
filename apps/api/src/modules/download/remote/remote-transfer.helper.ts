@@ -1,25 +1,25 @@
-import { formatError, VIDEO_EXTENSIONS } from "@seedarr/shared";
+import { formatError, isVideoFile } from "@seedarr/shared";
 
 import { logger } from "@/shared/helpers/logger.helper";
 import {
   listDownloadOwnedFilePaths,
   ownedFileRelativePath,
   pruneEmptyStagingParents,
-  resolveDownloadStagingPath,
-  resolveWithinDownloads,
 } from "@/shared/helpers/path.helper";
 
 import { activityFor } from "@/modules/activity/activity.service";
 import { downloadRepository } from "@/modules/download/download.repository";
-import type { Download } from "@/modules/download/download.schema";
+import type { Download, StoredFile } from "@/modules/download/download.schema";
 import { getOrganizedMediaRelativePath } from "@/modules/download/paths.helper";
+import { commonDirectory, statStoredFile, videosOf } from "@/modules/download/stored-files.helper";
 import { mediaRepository } from "@/modules/media/media.repository";
 import { moduleRepository } from "@/modules/module/module.repository";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
 import { waitUntilNoStreams } from "@/modules/streaming/lease/streaming-lease";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
-import { listSidecarSubtitlePaths, removeSidecarSubtitles } from "@/modules/subtitle/subtitle-path.helper";
+import { listSidecarSubtitlePaths } from "@/modules/subtitle/subtitle-path.helper";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { torrentClient, UNMARK_DESTROYING_DELAY_MS } from "../webtorrent/webtorrent-manager";
 
 const activeTransfers = new Set<string>();
@@ -50,20 +50,34 @@ async function resolveOrganizedTransferPath(dl: {
   return getOrganizedMediaRelativePath(mediaRow, basePath);
 }
 
-async function listTransferLocalPaths(dl: Download): Promise<string[]> {
-  const paths = new Set<string>();
-  for (const ownedPath of listDownloadOwnedFilePaths(dl)) {
-    const stats = await fs.stat(ownedPath).catch(() => null);
-    if (!stats) continue;
-    paths.add(ownedPath);
-    if (stats.isFile() && VIDEO_EXTENSIONS.test(ownedPath)) {
-      for (const subtitlePath of await listSidecarSubtitlePaths(ownedPath)) paths.add(subtitlePath);
+type TransferFile = { local: string; relative: string; size: number; fromDownloads: boolean };
+
+/** The downloads copy (with its subtitles) when it is still there, else the library copy. */
+async function listTransferFiles(dl: Download): Promise<TransferFile[]> {
+  const downloaded = new Map<string, TransferFile>();
+  const add = async (local: string, relative: string) => {
+    const file = await statStoredFile(local);
+    if (file) downloaded.set(local, { local, relative, size: file.size, fromDownloads: true });
+  };
+
+  for (const owned of listDownloadOwnedFilePaths(dl)) {
+    const relative = ownedFileRelativePath(dl, owned);
+    await add(owned, relative);
+    if (!isVideoFile(owned)) continue;
+    for (const subtitle of await listSidecarSubtitlePaths(owned)) {
+      await add(subtitle, path.posix.join(path.posix.dirname(relative), path.basename(subtitle)));
     }
   }
-  if (paths.size > 0) return [...paths];
+  if (downloaded.size > 0) return [...downloaded.values()];
 
-  const staging = resolveDownloadStagingPath(dl) ?? (dl.torrent?.name ? resolveWithinDownloads(dl.torrent.name) : null);
-  return staging ? [staging] : [];
+  const library = dl.libraryFiles ?? [];
+  const root = commonDirectory(videosOf(library).map((file) => path.dirname(file.path)));
+  const files: TransferFile[] = [];
+  for (const file of library) {
+    if (!(await statStoredFile(file.path))) continue;
+    files.push({ local: file.path, relative: path.relative(root, file.path), size: file.size, fromDownloads: false });
+  }
+  return files;
 }
 
 /** Tear down any in-memory WebTorrent session for this download (files may already be gone). */
@@ -89,10 +103,7 @@ export async function markTransferStarting(downloadId: string): Promise<void> {
   await downloadRepository.updateTorrent(downloadId, { transferring: true, transferProgress: 0 }, { error: null });
 }
 
-export async function runRemoteTransfer(
-  downloadId: string,
-  options?: { replace?: boolean; isAutoTransfer?: boolean },
-): Promise<void> {
+export async function runRemoteTransfer(downloadId: string, options?: { isAutoTransfer?: boolean }): Promise<void> {
   if (activeTransfers.has(downloadId)) {
     throw new Error("Transfer already in progress");
   }
@@ -105,81 +116,73 @@ export async function runRemoteTransfer(
     if (!dl.torrent.done) throw new Error("Download is not complete");
 
     const torrentName = dl.torrent.name;
-    const localPaths = await listTransferLocalPaths(dl);
-    if (localPaths.length === 0) throw new Error("Download has no local files");
+    const files = await listTransferFiles(dl);
+    if (files.length === 0) throw new Error("Download has no local files");
+
     const userId = dl.userId;
-    const remotePath = await resolveOrganizedTransferPath(dl);
-    const mediaRow = await resolveMediaRow(dl.mediaId);
-    const videoFiles = localPaths.filter((filePath) => VIDEO_EXTENSIONS.test(filePath));
-    const storedRemoteLocation =
-      mediaRow?.type === "tv" && videoFiles.length === 1
-        ? `${remotePath.replace(/\/+$/, "")}/${ownedFileRelativePath(dl, videoFiles[0] ?? "")}`
-        : remotePath;
+    const remotePath = (await resolveOrganizedTransferPath(dl)).replace(/\/+$/, "");
     const storageModuleId = await moduleRepository.getEnabledStorageModuleId();
 
     if (!dl.torrent.transferring) {
       await markTransferStarting(downloadId);
     }
 
-    const shouldReplace = Boolean(options?.replace || dl.remoteLocation);
-    if (shouldReplace) {
-      logger.info("TRANSFER", `Replacing existing remote files under: ${remotePath}`);
-    }
-
     logger.info("TRANSFER", `Transferring to remote: ${remotePath}`);
 
-    const totalSize = dl.torrent.length ?? 0;
+    const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+    let sentBytes = 0;
     let lastProgressAt = Date.now();
     let lastProgressBytes = 0;
 
-    const reportProgress = async (progress: number) => {
+    const reportProgress = async (currentBytes: number) => {
       const now = Date.now();
       const elapsed = (now - lastProgressAt) / 1000;
-      const currentBytes = progress * totalSize;
       const speed = elapsed > 0 ? (currentBytes - lastProgressBytes) / elapsed : 0;
       lastProgressAt = now;
       lastProgressBytes = currentBytes;
 
       await downloadRepository.updateTorrent(downloadId, {
         transferring: true,
-        transferProgress: progress,
+        transferProgress: totalSize > 0 ? currentBytes / totalSize : 0,
         transferSpeed: Math.max(0, Math.round(speed)),
       });
     };
 
-    for (const [index, localPath] of localPaths.entries()) {
-      const localStat = await fs.stat(localPath);
-      const remoteTarget = localStat.isFile()
-        ? `${remotePath.replace(/\/+$/, "")}/${ownedFileRelativePath(dl, localPath)}`
-        : remotePath;
-      if (shouldReplace && localStat.isFile()) {
-        await remoteStorageService.remove(remoteTarget);
-      } else if (shouldReplace && mediaRow?.type !== "tv") {
-        await remoteStorageService.remove(remotePath);
-      }
-      await remoteStorageService.transferDirectory(localPath, remoteTarget, async (progress) => {
-        await reportProgress((index + progress) / localPaths.length);
+    // Each file is overwritten in place: nothing else in the remote folder is touched.
+    const remoteFiles: StoredFile[] = [];
+    const progressUpdates: Promise<void>[] = [];
+    for (const file of files) {
+      const target = `${remotePath}/${file.relative}`;
+      await remoteStorageService.transferDirectory(file.local, target, (progress) => {
+        progressUpdates.push(reportProgress(sentBytes + progress * file.size));
       });
+      sentBytes += file.size;
+      remoteFiles.push({ path: target, size: file.size });
     }
+    await Promise.all(progressUpdates);
 
     await downloadRepository.updateTorrent(
       downloadId,
       { transferring: false, transferProgress: 1 },
-      { remoteLocation: storedRemoteLocation, moduleStorageId: storageModuleId, error: null },
+      { remoteFiles, moduleStorageId: storageModuleId, error: null },
     );
 
     invalidateStreamSource(downloadId);
     logger.info("TRANSFER", `Transfer complete: ${torrentName} -> ${remotePath}`);
 
+    // `[]`: the library still waits for this copy (disk away, copy failed).
+    const awaitsLibrary = (await downloadRepository.find(downloadId))?.libraryFiles?.length === 0;
     const shouldDeleteLocal =
-      options?.isAutoTransfer === true && (await remoteStorageService.shouldDeleteLocalAfterTransfer());
+      !awaitsLibrary &&
+      options?.isAutoTransfer === true &&
+      (await remoteStorageService.shouldDeleteLocalAfterTransfer());
     if (shouldDeleteLocal) {
       await waitUntilNoStreams(downloadId);
       unloadTorrentSession(downloadId);
-      for (const deletePath of localPaths) {
-        await fs.rm(deletePath, { recursive: true, force: true });
-        await removeSidecarSubtitles(deletePath);
-        await pruneEmptyStagingParents(deletePath);
+      const downloadCopies = files.filter((file) => file.fromDownloads);
+      for (const { local } of downloadCopies) {
+        await fs.rm(local, { force: true });
+        await pruneEmptyStagingParents(local);
       }
       await downloadRepository.update(downloadId, { torrent: null });
       logger.info("TRANSFER", `Deleted local files and cleared torrent data: ${torrentName}`);

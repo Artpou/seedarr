@@ -39,16 +39,17 @@ export const downloadQueries = {
       queryKey: [...downloadQueries.key, id],
       queryFn: () => unwrap(api.downloads[":id"].$get({ param: { id } })),
     }),
-  playbackInfo: (id: string) =>
+  playbackInfo: (id: string, scope?: { season: number; episode: number }) =>
     queryOptions({
-      queryKey: [...downloadQueries.key, id, "playback-info"],
-      queryFn: () => unwrap(api.streaming[":id"].info.$get({ param: { id } })),
+      queryKey: [...downloadQueries.key, id, "playback-info", scope ?? null],
+      queryFn: () =>
+        unwrap(
+          api.streaming[":id"].info.$get({
+            param: { id },
+            query: scope ? { season: String(scope.season), episode: String(scope.episode) } : {},
+          }),
+        ),
       staleTime: ms("5m"),
-    }),
-  remoteFiles: (id: string) =>
-    queryOptions({
-      queryKey: [...downloadQueries.key, id, "remote-files"],
-      queryFn: () => unwrap(api.downloads[":id"]["remote-files"].$get({ param: { id } })),
     }),
   byMedia: (media: Media) =>
     queryOptions({

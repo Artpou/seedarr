@@ -1,14 +1,10 @@
-import { isSubtitleFile, parseSeasonEpisode } from "@seedarr/shared";
+import { isSubtitleFile, isVideoFile } from "@seedarr/shared";
 
-import { getDownloadFolderName, getDownloadsRoot, resolveWithinDownloads } from "@/shared/helpers/path.helper";
+import { getDownloadsRoot, listDownloadOwnedFilePaths, resolveDownloadRootDir } from "@/shared/helpers/path.helper";
 
 import type { Download } from "@/modules/download/download.schema";
-import {
-  listDownloadVideoSearchDirs,
-  type PlaybackEpisodeScope,
-  type ResolvedLocalVideo,
-  resolveDownloadLocalVideo,
-} from "@/modules/download/paths.helper";
+import { type PlaybackEpisodeScope, resolveDownloadLocalVideo } from "@/modules/download/paths.helper";
+import { commonDirectory, episodeOfFile, isSameEpisode, videosOf } from "@/modules/download/stored-files.helper";
 import fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -24,49 +20,6 @@ export function normalizeSubtitleRelativePath(rawFilePath: string): string {
     filePath = filePath.slice("downloads/".length);
   }
   return filePath;
-}
-
-/** Absolute candidate paths for a subtitle file (library dirs, then staging). */
-export async function resolveSubtitleFileCandidates(download: Download, rawFilePath: string): Promise<string[]> {
-  const filePath = normalizeSubtitleRelativePath(rawFilePath);
-  const candidates: string[] = [];
-  const searchDirs = await listDownloadVideoSearchDirs(download);
-  const folderName = getDownloadFolderName(download);
-
-  for (const root of searchDirs) {
-    candidates.push(path.join(root, filePath));
-    const base = path.basename(filePath);
-    if (base !== filePath) candidates.push(path.join(root, base));
-  }
-
-  candidates.push(resolveWithinDownloads(filePath));
-  if (folderName && !filePath.startsWith(`${folderName}/`) && filePath !== folderName) {
-    candidates.push(resolveWithinDownloads(folderName, filePath));
-  }
-
-  return [...new Set(candidates)];
-}
-
-function subtitleRelativePathMatchesEpisode(
-  relativePath: string,
-  video: ResolvedLocalVideo,
-  scope: { season: number; episode: number },
-): boolean {
-  const parsed = parseSeasonEpisode(relativePath);
-  if (parsed) {
-    return parsed.season === scope.season && parsed.episode === scope.episode;
-  }
-
-  const videoBase = path.basename(video.fileName, path.extname(video.fileName));
-  const subBase = path.basename(relativePath).replace(/\.(srt|vtt|ass|ssa)$/i, "");
-  if (subBase === videoBase || subBase.startsWith(`${videoBase}.`)) {
-    return true;
-  }
-
-  const downloadsRoot = getDownloadsRoot();
-  const videoDirRel = path.relative(downloadsRoot, path.dirname(video.filePath)).replace(/\\/g, "/");
-  const subDir = relativePath.includes("/") ? relativePath.slice(0, relativePath.lastIndexOf("/")) : "";
-  return subDir === videoDirRel;
 }
 
 function subtitleMatchesVideo(subtitleName: string, videoBase: string): boolean {
@@ -94,59 +47,66 @@ export async function removeSidecarSubtitles(videoPath: string): Promise<void> {
   await Promise.all((await listSidecarSubtitlePaths(videoPath)).map((filePath) => fs.rm(filePath, { force: true })));
 }
 
-/** List side-loaded subtitle files on disk (includes paths also present in torrent metadata). */
+type SubtitleEntry = { filePath: string; relativePath: string };
+
+/** Subtitles of a download: its own files, plus those sitting next to its videos. */
+async function listSubtitleEntries(download: Download): Promise<SubtitleEntry[]> {
+  const library = (download.libraryFiles ?? []).map((file) => file.path);
+  const owned = listDownloadOwnedFilePaths(download);
+  const libraryRoot = commonDirectory(videosOf(download.libraryFiles).map((file) => path.dirname(file.path)));
+  const groups = [
+    { files: library, root: libraryRoot },
+    { files: owned, root: owned.length > 0 ? resolveDownloadRootDir(download) : "" },
+  ];
+  const entries = new Map<string, SubtitleEntry>();
+
+  for (const { files, root } of groups) {
+    const candidates = files.filter(isSubtitleFile);
+    for (const video of files.filter((file) => isVideoFile(path.basename(file)))) {
+      const dir = path.dirname(video);
+      const names = await fs.readdir(dir).catch(() => []);
+      // Any subtitle is ours when the folder holds no other video.
+      const alone = dir !== getDownloadsRoot() && names.filter((name) => isVideoFile(name)).length === 1;
+      candidates.push(...(await listSidecarSubtitlePaths(video)));
+      if (alone) candidates.push(...names.filter(isSubtitleFile).map((name) => path.join(dir, name)));
+    }
+
+    for (const filePath of candidates) {
+      const relativePath = path.relative(root || path.dirname(filePath), filePath).replace(/\\/g, "/");
+      if (entries.has(relativePath)) continue;
+      if (await fs.stat(filePath).catch(() => null)) entries.set(relativePath, { filePath, relativePath });
+    }
+  }
+
+  return [...entries.values()];
+}
+
+/** Match a requested path (possibly prefixed by the torrent folder) to one of the download's subtitles. */
+export async function findSubtitleFile(download: Download, rawFilePath: string): Promise<string | null> {
+  const requested = normalizeSubtitleRelativePath(rawFilePath);
+  if (requested.split("/").includes("..") || path.isAbsolute(requested)) return null;
+
+  const entries = await listSubtitleEntries(download);
+  const [match] = entries
+    .filter((entry) => requested === entry.relativePath || requested.endsWith(`/${entry.relativePath}`))
+    .sort((a, b) => b.relativePath.length - a.relativePath.length);
+  return match?.filePath ?? null;
+}
+
+/** Relative subtitle paths, restricted to one episode when asked. */
 export async function listExternalSubtitlePaths(download: Download, scope?: PlaybackEpisodeScope): Promise<string[]> {
-  const searchDirs = await listDownloadVideoSearchDirs(download);
-  if (searchDirs.length === 0) return [];
+  const paths = (await listSubtitleEntries(download)).map((entry) => entry.relativePath);
+  const { season, episode } = scope ?? {};
+  if (season == null || episode == null) return paths;
 
-  const downloadsRoot = getDownloadsRoot();
-  const collected: string[] = [];
-  const seen = new Set<string>();
   const video = await resolveDownloadLocalVideo(download, scope);
-  const videoBase = video ? path.basename(video.fileName, path.extname(video.fileName)) : null;
+  if (!video) return [];
+  const videoBase = path.basename(video.fileName, path.extname(video.fileName));
 
-  const scan = async (dir: string, relPrefix: string, rootOnly: boolean): Promise<void> => {
-    let entries: import("node:fs").Dirent[];
-    try {
-      entries = await fs.readdir(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (!rootOnly) await scan(full, relPrefix ? `${relPrefix}/${entry.name}` : entry.name, false);
-        continue;
-      }
-      if (!isSubtitleFile(entry.name)) continue;
-      if (rootOnly && videoBase && !subtitleMatchesVideo(entry.name, videoBase)) continue;
-      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-      const normalized = rel.replace(/\\/g, "/");
-      if (seen.has(normalized)) continue;
-      seen.add(normalized);
-      collected.push(normalized);
-    }
-  };
-
-  for (const folderPath of searchDirs) {
-    let dir = folderPath;
-    try {
-      const stats = await fs.stat(folderPath);
-      if (stats.isFile()) dir = path.dirname(folderPath);
-    } catch {
-      continue;
-    }
-    const rootOnly = dir === downloadsRoot;
-    const relRoot = dir.startsWith(downloadsRoot) ? path.relative(downloadsRoot, dir).replace(/\\/g, "/") : "";
-    await scan(dir, relRoot, rootOnly);
-  }
-
-  if (scope?.season != null && scope.episode != null) {
-    const video = await resolveDownloadLocalVideo(download, scope);
-    if (!video) return [];
-    const episodeScope = { season: scope.season, episode: scope.episode };
-    return collected.filter((relativePath) => subtitleRelativePathMatchesEpisode(relativePath, video, episodeScope));
-  }
-
-  return collected;
+  return paths.filter((relativePath) => {
+    const parsed = episodeOfFile(relativePath);
+    return parsed
+      ? isSameEpisode(parsed, { season, episode })
+      : subtitleMatchesVideo(path.basename(relativePath), videoBase);
+  });
 }

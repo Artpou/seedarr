@@ -35,14 +35,10 @@ export async function autoDownloadSubtitle(downloadId: string): Promise<void> {
     const destDir = resolveWithinDownloads(resolveTorrentStorePath(download), path.dirname(video.path));
     const videoBase = path.basename(video.name, path.extname(video.name));
     const onDisk = await fs.readdir(destDir).catch(() => []);
-    const known = [...files.map((file) => file.path), ...onDisk];
-    if (
-      known.some(
-        (filePath) =>
-          isSubtitleInLanguage(filePath, language) &&
-          path.basename(filePath).toLowerCase().startsWith(videoBase.toLowerCase()),
-      )
-    ) {
+    // A movie torrent's subtitles are the movie's, whatever their name (`Subs/fre.srt`). The folder
+    // on disk may be shared with other downloads: there, the name has to match the video.
+    const sidecars = onDisk.filter((name) => name.toLowerCase().startsWith(videoBase.toLowerCase()));
+    if ([...files.map((file) => file.path), ...sidecars].some((filePath) => isSubtitleInLanguage(filePath, language))) {
       return;
     }
 

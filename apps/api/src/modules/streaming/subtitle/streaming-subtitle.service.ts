@@ -4,9 +4,9 @@ import { BadRequestError, NotFoundError } from "@/shared/errors/error";
 
 import type { Download } from "@/modules/download/download.schema";
 import {
+  findSubtitleFile,
   listExternalSubtitlePaths,
   normalizeSubtitleRelativePath,
-  resolveSubtitleFileCandidates,
 } from "@/modules/subtitle/subtitle-path.helper";
 import fs from "node:fs/promises";
 import * as nodePath from "node:path";
@@ -48,15 +48,7 @@ export class StreamingSubtitleService {
       throw new BadRequestError("Only .srt, .vtt, .ass and .ssa files are supported");
     }
 
-    const candidates = await resolveSubtitleFileCandidates(download, filePath);
-    let fullPath: string | null = null;
-    for (const candidate of candidates) {
-      try {
-        await fs.access(candidate);
-        fullPath = candidate;
-        break;
-      } catch {}
-    }
+    const fullPath = await findSubtitleFile(download, filePath);
     if (!fullPath) throw new NotFoundError("Subtitle file");
 
     const decoded = await this.decodeSubtitleFile(fullPath);

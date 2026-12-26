@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app } from "./app";
 import { ensureDbPragmas } from "./db/db";
+import { scheduleLibraryReconcile } from "./modules/download/local/local-library-hardlink";
 import { torrentClient } from "./modules/download/webtorrent/webtorrent-manager";
 import { restoreActiveTorrents, stopHealthCheck } from "./modules/download/webtorrent/webtorrent-sync";
 import { scheduleLetterboxdSync } from "./modules/media/letterboxd/letterboxd-cron";
@@ -95,6 +96,7 @@ const start = async () => {
   }
 
   scheduleLetterboxdSync();
+  scheduleLibraryReconcile();
 
   torrentClient
     .initialize()
@@ -123,8 +125,9 @@ const start = async () => {
   const { formatSyncRootsForLog, remoteStorageService } = await import(
     "./modules/storage-config/remote/remote-storage.service"
   );
-  const syncRoots = await remoteStorageService.getSyncRoots();
-  startupLogger({ startTime, port, downloadsPath, libraryPaths: formatSyncRootsForLog(syncRoots) });
+  const sources = await remoteStorageService.listSyncSources();
+  const libraryPaths = sources.map(formatSyncRootsForLog).filter(Boolean).join(" + ");
+  startupLogger({ startTime, port, downloadsPath, libraryPaths });
 };
 
 start().catch((err) => {

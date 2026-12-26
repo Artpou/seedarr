@@ -28,7 +28,7 @@ describe("visibleDownloadSql", () => {
         userId: user.id,
         mediaId: 980431,
         origin: "remote-sync",
-        remoteLocation: path.join(stagingRoot, "Avatar Aang The Last Airbender (2026)"),
+        libraryFiles: [{ path: path.join(stagingRoot, "Avatar Aang The Last Airbender (2026)", "movie.mkv"), size: 1 }],
         torrent: null,
         createdAt: new Date(),
       })
@@ -69,7 +69,7 @@ describe("visibleDownloadSql", () => {
         userId: user.id,
         mediaId: 1359,
         origin: "remote-sync",
-        remoteLocation: path.join(stagingRoot, "American Psycho (2000)"),
+        libraryFiles: [{ path: path.join(stagingRoot, "American Psycho (2000)", "movie.mkv"), size: 1 }],
         torrent: null,
         createdAt: new Date(),
       })
@@ -79,7 +79,26 @@ describe("visibleDownloadSql", () => {
     expect(visible).toHaveLength(1);
   });
 
-  it("hides legacy NAS-style remoteLocation when storage and hardlink are off", async () => {
+  it("hides server-only downloads when storage is off", async () => {
+    testDbRef.current
+      .insert(module)
+      .values({
+        id: "nas",
+        type: "ftp",
+        category: "storage",
+        enabled: false,
+        config: {
+          host: "nas",
+          port: 21,
+          secure: false,
+          moviePath: "movies",
+          tvPath: "tv",
+          autoTransfer: false,
+          deleteLocalAfterTransfer: false,
+        },
+        updatedAt: new Date(),
+      })
+      .run();
     testDbRef.current.insert(media).values({ id: 1, type: "movie", title: "Old", imdbId: "tt1" }).run();
     testDbRef.current
       .insert(download)
@@ -88,7 +107,8 @@ describe("visibleDownloadSql", () => {
         userId: user.id,
         mediaId: 1,
         origin: "remote-sync",
-        remoteLocation: "movies/Old Movie (2019)",
+        moduleStorageId: "nas",
+        remoteFiles: [{ path: "movies/Old Movie (2019)/old.mkv", size: 1 }],
         torrent: null,
         createdAt: new Date(),
       })
@@ -108,7 +128,7 @@ describe("visibleDownloadSql", () => {
         userId: user.id,
         mediaId: 42,
         origin: "remote-sync",
-        remoteLocation: path.join(stagingRoot, "Synced Movie (2024)"),
+        libraryFiles: [{ path: path.join(stagingRoot, "Synced Movie (2024)", "movie.mkv"), size: 1 }],
         torrent: null,
         createdAt: new Date(),
       })

@@ -7,7 +7,7 @@ import { resolveDownloadLocalVideo } from "@/modules/download/paths.helper";
 import { validatePendingRequestsForMedia } from "@/modules/request/request.helper";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
 import { autoDownloadSubtitle } from "@/modules/subtitle/subtitle-auto.helper";
-import { runLocalLibraryHardlink } from "./local/local-library-hardlink";
+import { copyToLibrary } from "./local/local-library-hardlink";
 import { markTransferStarting, runRemoteTransfer } from "./remote/remote-transfer.helper";
 
 /**
@@ -41,10 +41,8 @@ export async function handleDownloadComplete(
 
   await autoDownloadSubtitle(downloadId);
 
-  // Local library hardlink (env-only) — finish before auto-transfer so local files still exist for link/copy.
-  if (options.torrentName) {
-    await runLocalLibraryHardlink(downloadId, options.torrentName);
-  }
+  // Local library (env-only) — before auto-transfer, which may delete the downloads copy.
+  await copyToLibrary(downloadId);
 
   if (dl?.torrent?.skipAutoTransfer) {
     options.scheduleUnload(downloadId);

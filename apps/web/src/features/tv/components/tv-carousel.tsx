@@ -21,8 +21,8 @@ import { MediaButtonPlay } from "@/features/media/components/button/media-button
 import { MediaButtonTorrent } from "@/features/media/components/button/media-button-torrent";
 import { getBackdropUrl } from "@/features/media/helpers/media.helper";
 import { formatSeasonEpisode } from "@/features/tv/helpers/episode.helper";
+import { buildEpisodeDownloadMap } from "@/features/tv/helpers/episode-downloads.helper";
 import { tvQueries } from "@/features/tv/hooks/tv.queries";
-import { useEpisodeDownloadMap } from "@/features/tv/hooks/use-episode-download-map";
 
 interface TvCarouselProps {
   tv: TMDBTvDetails;
@@ -53,7 +53,7 @@ export function TvCarousel({ tv, media, downloads, className, activeSeason, acti
     () => activeSeason ?? validSeasons[0]?.season_number ?? 1,
   );
 
-  const episodeDownloadMap = useEpisodeDownloadMap(downloads);
+  const episodeDownloadMap = buildEpisodeDownloadMap(downloads);
 
   const { data: seasonDetails } = useQuery({
     ...tvQueries.season(tv.id, selectedSeason, locale),

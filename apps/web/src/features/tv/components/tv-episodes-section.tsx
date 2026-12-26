@@ -27,11 +27,11 @@ import { TvEpisodeDownloadControls } from "@/features/tv/components/tv-episode-d
 import { TvEpisodeDownloadPanel } from "@/features/tv/components/tv-episode-download-panel";
 import { formatSeasonEpisode } from "@/features/tv/helpers/episode.helper";
 import {
+  buildEpisodeDownloadMap,
   getEpisodesCoveredByDownload,
   isEpisodeWantedByDownload,
 } from "@/features/tv/helpers/episode-downloads.helper";
 import { tvQueries } from "@/features/tv/hooks/tv.queries";
-import { useEpisodeDownloadMap } from "@/features/tv/hooks/use-episode-download-map";
 import { tvEpisodeRowFocusKey } from "@/features/tv-mode/tv-focus-keys";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
@@ -77,7 +77,7 @@ export function TvEpisodesSection({ tv, media, downloads }: TvEpisodesSectionPro
     enabled: validSeasons.length > 0,
   });
 
-  const episodeDownloadMap = useEpisodeDownloadMap(downloads);
+  const episodeDownloadMap = buildEpisodeDownloadMap(downloads);
 
   const episodeNameByKey = useMemo(() => {
     const names = new Map<string, string>();

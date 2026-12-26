@@ -16,6 +16,7 @@ import { Card } from "@/shared/ui/card";
 import { Container } from "@/shared/ui/container";
 import { Label } from "@/shared/ui/label";
 
+import { getStoredFiles } from "@/features/downloads/helpers/downloads.helper";
 import { buildSubtitleTracks } from "@/features/downloads/helpers/subtitle-tracks.helper";
 import { resolveWatchProgressPosition } from "@/features/downloads/helpers/watch-progress-persist.helper";
 import { downloadQueries } from "@/features/downloads/hooks/download.queries";
@@ -52,7 +53,6 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
   const { data: download } = useSuspenseQuery(downloadQueries.details(id));
   // biome-ignore lint/style/noNonNullAssertion: mediaId is set for playable downloads
   const { data: media } = useSuspenseQuery(mediaQueries.details(download.mediaId!));
-  const { data: playbackInfo } = useSuspenseQuery(downloadQueries.playbackInfo(id));
   const { data: mediaDownloads = [] } = useQuery({
     ...downloadQueries.byMedia(media),
     enabled: media.type === "tv",
@@ -61,24 +61,20 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
     ...tvQueries.details(String(media.id), locale),
     enabled: media.type === "tv",
   });
-  const { data: remoteFiles = [] } = useQuery({
-    ...downloadQueries.remoteFiles(id),
-    enabled: media.type === "tv" && Boolean(download.remoteLocation),
-  });
-
   const inferredEpisode = useMemo(
-    () => (media.type === "tv" ? inferEpisodeFromDownload(download, remoteFiles) : null),
-    [download, media.type, remoteFiles],
+    () => (media.type === "tv" ? inferEpisodeFromDownload(download) : null),
+    [download, media.type],
   );
   const season = searchSeason ?? inferredEpisode?.season;
   const episode = searchEpisode ?? inferredEpisode?.episode;
 
-  const subtitleScope = useMemo(
+  const episodeScope = useMemo(
     () => (media.type === "tv" && season != null && episode != null ? { season, episode } : undefined),
     [media.type, season, episode],
   );
+  const { data: playbackInfo } = useSuspenseQuery(downloadQueries.playbackInfo(id, episodeScope));
 
-  const { data: externalSubtitles } = useSuspenseQuery(subtitleQueries.external(id, subtitleScope));
+  const { data: externalSubtitles } = useSuspenseQuery(subtitleQueries.external(id, episodeScope));
 
   const { data: seasonDetails } = useQuery({
     ...tvQueries.season(media.id, season ?? 0, locale),
@@ -133,13 +129,13 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
 
   const [subtitleDialogOpen, setSubtitleDialogOpen] = useState(false);
 
-  const sourceFingerprint = `${download.remoteLocation ?? "local"}:${download.torrent?.done ? "done" : "active"}`;
+  const sourceFingerprint = `${getStoredFiles(download)[0]?.path ?? "local"}:${download.torrent?.done ? "done" : "active"}`;
   const prevFingerprint = useRef(sourceFingerprint);
 
   useEffect(() => {
     if (prevFingerprint.current === sourceFingerprint) return;
     prevFingerprint.current = sourceFingerprint;
-    void queryClient.invalidateQueries({ queryKey: downloadQueries.playbackInfo(id).queryKey });
+    void queryClient.invalidateQueries({ queryKey: [...downloadQueries.key, id, "playback-info"] });
     errorToastedRef.current = false;
     hasInitialSeeked.current = false;
     // Recompute startat from media on next render for the new stream source.
@@ -148,9 +144,10 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
 
   // Same-origin relative URL (Vite proxies /streaming in dev) so cookies work with movi-player.
   const streamUrl = useMemo(() => {
-    if (playbackInfo.mode === "live") return `/streaming/${id}/live`;
-    return `/streaming/${id}/direct`;
-  }, [id, playbackInfo.mode]);
+    const query = episodeScope ? `?season=${episodeScope.season}&episode=${episodeScope.episode}` : "";
+    if (playbackInfo.mode === "live") return `/streaming/${id}/live${query}`;
+    return `/streaming/${id}/direct${query}`;
+  }, [id, playbackInfo.mode, episodeScope]);
 
   useEffect(() => {
     if (!download?.mediaId) return;
@@ -261,7 +258,7 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
         mediaType={media.type}
         season={season}
         episode={episode}
-        subtitleScope={subtitleScope}
+        subtitleScope={episodeScope}
       />
     ) : null;
 
@@ -296,14 +293,14 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
   );
 
   const subtitleTracks = useMemo(() => {
-    const tracks = buildSubtitleTracks(download, externalSubtitles?.paths ?? [], subtitleScope);
+    const tracks = buildSubtitleTracks(id, externalSubtitles?.paths ?? []);
     const preferred = initialSubtitlePrefsRef.current?.trackSrc;
     if (!preferred) return tracks;
     return tracks.map((track) => ({
       ...track,
       default: subtitleTrackSrcMatches(preferred, track.src),
     }));
-  }, [download, externalSubtitles?.paths, subtitleScope]);
+  }, [id, externalSubtitles?.paths]);
   const subtitleTracksKey = useMemo(() => subtitleTracks.map((track) => track.src).join("|"), [subtitleTracks]);
 
   const backTo = media.type === "tv" ? "/tv/$id" : "/movies/$id";

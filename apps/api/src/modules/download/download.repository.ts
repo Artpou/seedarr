@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { BadRequestError, NotFoundError } from "@/shared/errors/error";
 import { logger } from "@/shared/helpers/logger.helper";
@@ -115,26 +115,6 @@ export const downloadRepository = {
     });
   },
 
-  findByMediaIdAndRemoteLocations: async (mediaId: number, locations: string[]): Promise<Download | undefined> => {
-    if (locations.length === 0) return undefined;
-    return (
-      (await db.query.download.findFirst({
-        where: and(
-          eq(download.mediaId, mediaId),
-          or(...locations.map((location) => eq(download.remoteLocation, location))),
-        ),
-      })) ?? undefined
-    );
-  },
-
-  findRemoteOrphanIds: async (storageModuleId: string): Promise<string[]> => {
-    const rows = await db.query.download.findMany({
-      where: and(eq(download.moduleStorageId, storageModuleId), isNull(download.torrent)),
-      columns: { id: true },
-    });
-    return rows.map((row) => row.id);
-  },
-
   insert: async (values: typeof download.$inferInsert): Promise<Download> => {
     if (values.torrent != null) {
       const torrent = parseTorrentLiveData(values.torrent, "insert");
@@ -198,11 +178,14 @@ export const downloadRepository = {
     await db.delete(download).where(eq(download.id, id));
   },
 
+  /** Forget the server copies of a removed storage. Downloads that had nothing else are deleted. */
   deleteRemoteOrphans: async (storageModuleId: string): Promise<number> => {
-    const ids = await downloadRepository.findRemoteOrphanIds(storageModuleId);
-    if (ids.length === 0) return 0;
-    await db.delete(watchProgress).where(inArray(watchProgress.downloadId, ids));
-    await downloadRepository.deleteByIds(ids);
-    return ids.length;
+    const rows = await db.query.download.findMany({ where: eq(download.moduleStorageId, storageModuleId) });
+    const orphans = rows.filter((row) => !row.torrent && !row.libraryFiles?.length).map((row) => row.id);
+    await db.update(download).set({ remoteFiles: null }).where(eq(download.moduleStorageId, storageModuleId));
+    if (orphans.length === 0) return 0;
+    await db.delete(watchProgress).where(inArray(watchProgress.downloadId, orphans));
+    await downloadRepository.deleteByIds(orphans);
+    return orphans.length;
   },
 };

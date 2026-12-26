@@ -72,10 +72,10 @@ export function SubtitleSearchDialog({
   });
   const downloadSubtitle = useDownloadSubtitle();
 
-  const addedLanguages = useMemo(() => {
-    const torrentFileNames = download ? getTorrentFiles(download).map((file) => file.name) : [];
-    return collectAddedSubtitleLanguages(mediaTitle, externalSubtitles?.paths ?? [], torrentFileNames);
-  }, [download, externalSubtitles?.paths, mediaTitle]);
+  const addedLanguages = useMemo(
+    () => collectAddedSubtitleLanguages(externalSubtitles?.paths ?? []),
+    [externalSubtitles?.paths],
+  );
 
   /** The file being played: release names are matched against it, not against the media title. */
   const videoName = useMemo(() => {

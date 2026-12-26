@@ -12,7 +12,8 @@ function makeDownload(overrides: Partial<Download> = {}): Download {
     quality: null,
     language: null,
     createdAt: new Date("2024-01-01"),
-    remoteLocation: null,
+    libraryFiles: null,
+    remoteFiles: null,
     error: null,
     torrent: {
       infoHash: "abc",
@@ -124,26 +125,18 @@ describe("buildEpisodeDownloadMap", () => {
   });
 
   it("maps remote file paths when torrent data is missing", () => {
-    const map = buildEpisodeDownloadMap(
-      [
-        makeDownload({
-          id: "remote-show",
-          torrent: null,
-          remoteLocation: "Freebox/Series/Widow's Bay (2026)",
-        }),
-      ],
-      new Map([
-        [
-          "remote-show",
-          [
-            {
-              name: "Widows Bay S01E08 Your Baggage 1080p.mkv",
-              path: "Freebox/Series/Widow's Bay (2026)/Season 01/Widows Bay S01E08 Your Baggage 1080p.mkv",
-            },
-          ],
+    const map = buildEpisodeDownloadMap([
+      makeDownload({
+        id: "remote-show",
+        torrent: null,
+        remoteFiles: [
+          {
+            path: "Freebox/Series/Widow's Bay (2026)/Season 01/Widows Bay S01E08 Your Baggage 1080p.mkv",
+            size: 1,
+          },
         ],
-      ]),
-    );
+      }),
+    ]);
 
     expect(map.get("1-8")?.id).toBe("remote-show");
   });
