@@ -173,9 +173,7 @@ function ensurePlayerSeekFeedback(player: MoviPlayerHandle): void {
   if (!root || root.querySelector(`.${LAYER_CLASS}`)) return;
 
   const accent =
-    player.getAttribute("themecolor")?.trim() ||
-    getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() ||
-    "oklch(0.63 0.13 135)";
+    getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "oklch(0.63 0.13 135)";
 
   injectSeekFeedbackStyles(root, accent);
 

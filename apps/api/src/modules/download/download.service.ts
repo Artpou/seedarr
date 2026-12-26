@@ -1,5 +1,5 @@
 import type { DownloadTorrentInput, PaginationQuery } from "@seedarr/contracts";
-import { parseInfoHashFromMagnet } from "@seedarr/shared";
+import { isSubtitleFile, parseInfoHashFromMagnet, VIDEO_EXTENSIONS } from "@seedarr/shared";
 import type WebTorrent from "webtorrent";
 
 import { BadRequestError, ForbiddenError, NotFoundError } from "@/shared/errors/error";
@@ -7,12 +7,18 @@ import { signToken } from "@/shared/helpers/crypto.helper";
 import { logger } from "@/shared/helpers/logger.helper";
 import { listPage } from "@/shared/helpers/pagination.helper";
 import type { Paginate } from "@/shared/helpers/pagination.types";
-import { removeLocalLibraryPath, resolveTorrentStorePath } from "@/shared/helpers/path.helper";
+import {
+  listDownloadOwnedFilePaths,
+  ownedFileRelativePath,
+  removeLocalLibraryPath,
+  resolveLocalLibraryPath,
+  resolveTorrentStorePath,
+} from "@/shared/helpers/path.helper";
 import { IdentifiableService } from "@/shared/services/authenticated.service";
 
 import { ROLE_LEVELS } from "@/modules/auth/role.guard";
 import { downloadRepository } from "@/modules/download/download.repository";
-import type { Download, DownloadStats, TorrentLiveData, TvScope } from "@/modules/download/download.schema";
+import type { Download, DownloadStats, TvScope } from "@/modules/download/download.schema";
 import {
   applyTorrentFilePolicy,
   assertTvScopeForRequest,
@@ -25,13 +31,14 @@ import {
 } from "@/modules/download/local/local-file.helper";
 import {
   enrichDownloadWithFiles,
+  getMediaDownloadsFolder,
   getPlannedRemoteDownloadFields,
-  getTvDownloadsFolder,
 } from "@/modules/download/paths.helper";
 import { mediaRepository } from "@/modules/media/media.repository";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
 import { autoDownloadSubtitle } from "@/modules/subtitle/subtitle-auto.helper";
+import { removeSidecarSubtitles } from "@/modules/subtitle/subtitle-path.helper";
 import { resolveTorrentSource } from "@/modules/torrent/torrent-source.helper";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -50,18 +57,95 @@ import { setupTorrentHandlers } from "./webtorrent/webtorrent-sync";
 
 const DOWNLOAD_FILE_TOKEN_TTL_SECONDS = 60;
 
+function libraryJoin(location: string, name: string): string {
+  if (path.isAbsolute(location)) return path.join(location, name);
+  return `${location.replace(/\/+$/, "")}/${name}`;
+}
+
+function libraryParent(location: string): string {
+  if (path.isAbsolute(location)) return path.dirname(location);
+  const normalized = location.replace(/\/+$/, "");
+  const index = normalized.lastIndexOf("/");
+  return index === -1 ? "" : normalized.slice(0, index);
+}
+
+function locationsOverlap(left: string, right: string): boolean {
+  const a = left.replace(/\/+$/, "");
+  const b = right.replace(/\/+$/, "");
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+}
+
+async function removeLibraryPath(location: string): Promise<void> {
+  if (await removeLocalLibraryPath(location)) {
+    logger.info("DOWNLOAD", `Deleted local library path: ${location}`);
+    return;
+  }
+  await remoteStorageService.remove(location);
+  logger.info("DOWNLOAD", `Deleted remote file: ${location}`);
+}
+
+async function removeLibrarySidecars(videoLocation: string): Promise<void> {
+  const localVideo = resolveLocalLibraryPath(videoLocation);
+  if (localVideo) {
+    await removeSidecarSubtitles(localVideo);
+    return;
+  }
+
+  const parent = libraryParent(videoLocation);
+  const videoBase = path.basename(videoLocation, path.extname(videoLocation));
+  const files = await remoteStorageService.listFiles(parent).catch(() => []);
+  for (const file of files) {
+    if (!isSubtitleFile(file.name)) continue;
+    const subBase = file.name.replace(/\.(srt|vtt|ass|ssa)$/i, "");
+    if (subBase !== videoBase && !subBase.startsWith(`${videoBase}.`)) continue;
+    await remoteStorageService.remove(libraryJoin(parent, file.name)).catch(() => undefined);
+  }
+}
+
+async function removeDownloadLibraryFiles(item: Download): Promise<void> {
+  const location = item.remoteLocation;
+  if (!location) return;
+
+  const mediaRow = item.mediaId ? await mediaRepository.find(item.mediaId) : null;
+  if (mediaRow?.type !== "tv") {
+    await removeLibraryPath(location);
+    return;
+  }
+
+  if (VIDEO_EXTENSIONS.test(location)) {
+    await removeLibraryPath(location);
+    await removeLibrarySidecars(location);
+    return;
+  }
+
+  const ownedPaths = item.torrent?.files?.length ? listDownloadOwnedFilePaths(item) : [];
+  if (ownedPaths.length === 0) {
+    const siblings = item.mediaId ? await downloadRepository.findByMediaId(item.mediaId) : [];
+    const shared = siblings.some(
+      (other) => other.id !== item.id && other.remoteLocation && locationsOverlap(other.remoteLocation, location),
+    );
+    if (!shared) await removeLibraryPath(location);
+    return;
+  }
+
+  for (const ownedPath of ownedPaths) {
+    const relative = ownedFileRelativePath(item, ownedPath);
+    const fileLocation = libraryJoin(location, relative);
+    await removeLibraryPath(fileLocation).catch(() => undefined);
+    if (VIDEO_EXTENSIONS.test(relative)) await removeLibrarySidecars(fileLocation);
+  }
+
+  const localDir = resolveLocalLibraryPath(location);
+  if (localDir) {
+    const leftover = await fs.readdir(localDir).catch(() => ["keep"]);
+    if (leftover.length === 0) await fs.rmdir(localDir).catch(() => undefined);
+  }
+}
+
 /** Magnet URIs need longer — peers must be discovered before metadata arrives. */
 const METADATA_TIMEOUT_MAGNET_MS = 10_000;
 /** .torrent buffers already carry metadata; only wait for ready/error. */
 const METADATA_TIMEOUT_FILE_MS = 5_000;
-
-/**
- * Fetch subtitles right away so they are there while watching. Single-file torrents wait for completion:
- * their folder would collide with the file being written.
- */
-function startAutoSubtitle(downloadId: string, torrent: TorrentLiveData): void {
-  if (torrent.files.some((file) => file.path.includes("/"))) void autoDownloadSubtitle(downloadId);
-}
 
 export class DownloadService extends IdentifiableService<Download> {
   async getMany(args?: { ids?: string[] }): Promise<Download[]> {
@@ -210,7 +294,7 @@ export class DownloadService extends IdentifiableService<Download> {
         ? await downloadRepository.findByMediaIdAndInfoHash(newMedia.id, infoHashHint)
         : undefined;
 
-    let stagingFolder = getTvDownloadsFolder(newMedia, input.name);
+    const stagingFolder = getMediaDownloadsFolder(newMedia);
     let addPath = torrentClient.downloadPath;
     if (stagingFolder) {
       addPath = path.join(torrentClient.downloadPath, stagingFolder);
@@ -272,16 +356,13 @@ export class DownloadService extends IdentifiableService<Download> {
         });
 
         setupTorrentHandlers(torrent, existingDownload.id, { tvScope: effectiveScope });
-        startAutoSubtitle(existingDownload.id, liveData);
+        void autoDownloadSubtitle(existingDownload.id);
         logger.info("DOWNLOAD", `Reused download ${existingDownload.id} for ${torrent.infoHash}`);
 
         const updated = await downloadRepository.find(existingDownload.id);
         if (!updated) throw new NotFoundError("Download");
         return updated;
       }
-
-      const refinedFolder = getTvDownloadsFolder(newMedia, torrent.name);
-      if (refinedFolder) stagingFolder = refinedFolder;
 
       const liveData = extractTorrentLiveData(torrent, { tvScope: effectiveScope });
       if (stagingFolder) liveData.name = stagingFolder;
@@ -298,7 +379,7 @@ export class DownloadService extends IdentifiableService<Download> {
       });
 
       setupTorrentHandlers(torrent, newDownload.id, { tvScope: effectiveScope });
-      startAutoSubtitle(newDownload.id, liveData);
+      void autoDownloadSubtitle(newDownload.id);
 
       logger.info("DOWNLOAD", `Started in background: ${input.name || torrent.infoHash}`);
 
@@ -432,18 +513,10 @@ export class DownloadService extends IdentifiableService<Download> {
 
     if (scope === "all" || scope === "torrent") destroyLocalTorrentFiles(id, item);
 
-    if (scope === "all" || scope === "remote") {
-      if (item.remoteLocation && !options?.unlink) {
-        const removedLocal = await removeLocalLibraryPath(item.remoteLocation).catch(() => false);
-        if (removedLocal) {
-          logger.info("DOWNLOAD", `Deleted local library path: ${item.remoteLocation}`);
-        } else {
-          remoteStorageService
-            .remove(item.remoteLocation)
-            .then(() => logger.info("DOWNLOAD", `Deleted remote file: ${item.remoteLocation}`))
-            .catch((err) => logger.warn("DOWNLOAD", `Failed to delete remote file: ${err}`));
-        }
-      }
+    if ((scope === "all" || scope === "remote") && item.remoteLocation && !options?.unlink) {
+      await removeDownloadLibraryFiles(item).catch((err) =>
+        logger.warn("DOWNLOAD", `Failed to delete library files: ${err}`),
+      );
     }
 
     const otherSideExists = scope === "torrent" ? item.remoteLocation : scope === "remote" ? item.torrent : false;

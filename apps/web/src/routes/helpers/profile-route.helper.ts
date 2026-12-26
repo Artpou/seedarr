@@ -42,7 +42,7 @@ const OWN_PROFILE_SUFFIXES = [
   "/",
 
   "/top-rated",
-  "/likes",
+  "/reviewed",
   "/watch-list",
   "/history",
 ] as const;

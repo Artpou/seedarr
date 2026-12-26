@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { Movie, TV } from "@seedarr/sdk";
 
+import { Flag } from "@/shared/components/flag";
 import { Label } from "@/shared/ui/label";
 
 interface MediaDetailsProps {
@@ -16,21 +17,27 @@ const formatCurrency = (amount?: number) => {
   }).format(amount);
 };
 
+function OriginalTitle({ title, lang }: { title?: string; lang?: string }) {
+  if (!title) return null;
+  return (
+    <div className="space-y-1">
+      <Label variant="secondary">
+        <Trans>Original title</Trans>
+      </Label>
+      <dd className="flex items-center gap-2 font-semibold">
+        {lang && <Flag lang={lang} className="shrink-0" />}
+        {title}
+      </dd>
+    </div>
+  );
+}
+
 export function MediaDetails({ data }: MediaDetailsProps) {
   if ("movie" in data) {
     const { movie } = data;
-    const hasAnyDetails =
-      movie.status ||
-      (movie.budget && movie.budget > 0) ||
-      (movie.revenue && movie.revenue > 0) ||
-      (movie.production_companies && movie.production_companies.length > 0);
-
-    if (!hasAnyDetails) {
-      return null;
-    }
-
     return (
       <dl className="text-foreground space-y-4">
+        <OriginalTitle title={movie.original_title} lang={movie.original_language} />
         {!!movie.status && (
           <div className="space-y-1">
             <Label variant="secondary">
@@ -60,18 +67,9 @@ export function MediaDetails({ data }: MediaDetailsProps) {
   }
 
   const { tv } = data;
-  const hasAnyDetails =
-    tv.status ||
-    (tv.networks && tv.networks.length > 0) ||
-    (tv.created_by && tv.created_by.length > 0) ||
-    (tv.production_companies && tv.production_companies.length > 0);
-
-  if (!hasAnyDetails) {
-    return null;
-  }
-
   return (
     <dl className="space-y-4">
+      <OriginalTitle title={tv.original_name} lang={tv.original_language} />
       {!!tv.status && (
         <div>
           <dt className="text-sm text-muted-foreground font-medium mb-1">

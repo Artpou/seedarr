@@ -72,6 +72,14 @@ export function tvMediaMoreFocusKey(mediaType: "movie" | "tv", mediaId: number |
   return `MORE-${mediaType}-${mediaId}`;
 }
 
+export function tvMediaGenreFocusKey(
+  mediaType: "movie" | "tv",
+  mediaId: number | string,
+  genreId: number | string,
+): string {
+  return `GENRE-${mediaType}-${mediaId}-${genreId}`;
+}
+
 export function tvMediaResetProgressFocusKey(mediaType: "movie" | "tv", mediaId: number | string): string {
   return `RESET-PROGRESS-${mediaType}-${mediaId}`;
 }

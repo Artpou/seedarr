@@ -12,5 +12,5 @@ export const Route = createFileRoute("/_app/user/$id/history")({
 function UserHistoryRoute() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
-  return <UserListView userId={id} section={PROFILE_SECTIONS.recentlyReviewed} search={search} />;
+  return <UserListView userId={id} section={PROFILE_SECTIONS.history} search={search} />;
 }

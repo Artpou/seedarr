@@ -6,7 +6,11 @@ import {
   VIDEO_EXTENSIONS,
 } from "@seedarr/shared";
 
-import { getDownloadFolderName, resolveDownloadStagingPath } from "@/shared/helpers/path.helper";
+import {
+  getDownloadFolderName,
+  listDownloadOwnedFilePaths,
+  resolveDownloadStagingPath,
+} from "@/shared/helpers/path.helper";
 import { findAllVideosInDirectory, findLargestVideoInDirectory } from "@/shared/helpers/video-file.helper";
 
 import type { Download } from "@/modules/download/download.schema";
@@ -22,10 +26,9 @@ import { isFsNotFoundError } from "@/modules/streaming/streaming.helper";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-/** Same layout as sync / hardlink / remote transfer (`Title (year)` for TV — no season subfolder). */
+/** Same layout as sync / hardlink / remote transfer (`Title (year)` — no season subfolder). */
 export function getOrganizedMediaRelativePath(
   media: { type: "movie" | "tv"; title: string; release_date: string | null },
-  _torrentLabel: string,
   basePath: string,
 ): string {
   return buildOrganizedRemotePath({
@@ -37,17 +40,14 @@ export function getOrganizedMediaRelativePath(
   });
 }
 
-/** Relative path under DOWNLOADS_PATH for a TV download (`Show (year)`), or null for movies. */
-export function getTvDownloadsFolder(
-  media: { type: string; title: string; release_date: string | null },
-  _torrentLabel: string,
-): string | null {
-  if (media.type !== "tv") return null;
-  return getOrganizedMediaRelativePath(
-    { type: "tv", title: media.title, release_date: media.release_date },
-    _torrentLabel,
-    "",
-  );
+/** Relative path under DOWNLOADS_PATH: `Title (year)` for movies and TV. */
+export function getMediaDownloadsFolder(media: {
+  type: string;
+  title: string;
+  release_date: string | null;
+}): string | null {
+  if (media.type !== "movie" && media.type !== "tv") return null;
+  return getOrganizedMediaRelativePath({ type: media.type, title: media.title, release_date: media.release_date }, "");
 }
 
 /** Target remote folder for a download (set at start when remote storage is enabled). */
@@ -68,7 +68,7 @@ export async function getPlannedRemoteDownloadFields(
   }
 
   const basePath = mediaRow.type === "tv" ? paths.tvPath : paths.moviePath;
-  const remotePath = getOrganizedMediaRelativePath(mediaRow, torrentLabel, basePath);
+  const remotePath = getOrganizedMediaRelativePath(mediaRow, basePath);
   return { remoteLocation: remotePath, moduleStorageId: storageModuleId };
 }
 
@@ -99,7 +99,7 @@ export async function listDownloadVideoSearchDirs(download: Download): Promise<s
   if (mediaId) {
     const mediaRow = await mediaRepository.find(mediaId);
     if (mediaRow && (mediaRow.type === "movie" || mediaRow.type === "tv")) {
-      const primaryTarget = getHardlinkTargetDir(mediaRow, folderName);
+      const primaryTarget = getHardlinkTargetDir(mediaRow);
       if (primaryTarget) dirs.push(primaryTarget);
 
       for (const base of listLibraryBaseCandidates(mediaRow.type)) {
@@ -140,19 +140,81 @@ async function resolveVideoAtPath(fullPath: string): Promise<ResolvedLocalVideo 
   }
 }
 
+async function listVideosAtPath(fullPath: string): Promise<ResolvedLocalVideo[]> {
+  try {
+    const stats = await fs.stat(fullPath);
+    if (stats.isFile()) {
+      const fileName = path.basename(fullPath);
+      if (!VIDEO_EXTENSIONS.test(fileName) || stats.size <= 0) return [];
+      return [{ filePath: fullPath, fileName, size: stats.size }];
+    }
+    return findAllVideosInDirectory(fullPath);
+  } catch (error) {
+    if (isFsNotFoundError(error)) return [];
+    throw error;
+  }
+}
+
+function torrentVideoFiles(download: Download, scope?: PlaybackEpisodeScope): { name: string; path: string }[] {
+  const files = (download.torrent?.files ?? []).filter((file) => VIDEO_EXTENSIONS.test(file.name));
+  const episodeScope =
+    scope?.season != null && scope.episode != null
+      ? { season: scope.season, episode: scope.episode }
+      : download.torrent?.tvScope?.wanted?.length === 1
+        ? download.torrent.tvScope.wanted[0]
+        : null;
+  const wanted = download.torrent?.tvScope?.wanted ?? [];
+
+  return files.filter((file) => {
+    const parsed = parseSeasonEpisode(file.name) ?? parseSeasonEpisode(file.path);
+    if (episodeScope) {
+      return parsed?.season === episodeScope.season && parsed?.episode === episodeScope.episode;
+    }
+    if (wanted.length > 1) {
+      return wanted.some((episode) => parsed?.season === episode.season && parsed?.episode === episode.episode);
+    }
+    return true;
+  });
+}
+
+async function resolveOwnedTorrentVideo(
+  download: Download,
+  searchDirs: string[],
+  scope?: PlaybackEpisodeScope,
+): Promise<ResolvedLocalVideo | null> {
+  const wantedFiles = torrentVideoFiles(download, scope);
+  if (wantedFiles.length === 0) return null;
+
+  const wantedNames = new Set(wantedFiles.map((file) => path.basename(file.name)));
+  const found: ResolvedLocalVideo[] = [];
+
+  for (const ownedPath of listDownloadOwnedFilePaths(download)) {
+    const resolved = await resolveVideoAtPath(ownedPath);
+    if (resolved && wantedNames.has(resolved.fileName)) found.push(resolved);
+  }
+
+  for (const dir of searchDirs) {
+    for (const video of await listVideosAtPath(dir)) {
+      if (wantedNames.has(video.fileName)) found.push(video);
+    }
+  }
+
+  return pickLargestBySize(found, (video) => video.size) ?? null;
+}
+
 /** Resolve largest local video: HARDLINK typed path → HARDLINK root → DOWNLOADS staging. */
 export async function resolveDownloadLocalVideo(
   download: Download,
   scope?: PlaybackEpisodeScope,
 ): Promise<ResolvedLocalVideo | null> {
   const searchDirs = await listDownloadVideoSearchDirs(download);
+  const owned = await resolveOwnedTorrentVideo(download, searchDirs, scope);
+  if (owned) return owned;
 
   if (scope?.season != null && scope.episode != null) {
     const episodeScope = { season: scope.season, episode: scope.episode };
     for (const dir of searchDirs) {
-      const matches = (await findAllVideosInDirectory(dir)).filter((video) =>
-        videoMatchesEpisodeScope(video, episodeScope),
-      );
+      const matches = (await listVideosAtPath(dir)).filter((video) => videoMatchesEpisodeScope(video, episodeScope));
       const picked = pickLargestBySize(matches, (video) => video.size);
       if (picked) return picked;
     }

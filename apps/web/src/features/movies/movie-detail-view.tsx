@@ -39,7 +39,7 @@ export function MovieDetailView({ movieId, urlTab }: MovieDetailViewProps) {
   }, [media, mediaDownloads]);
 
   const torrentDownloads = useMemo(() => mediaDownloads.filter((d) => d.torrent), [mediaDownloads]);
-  const remoteDownloads = useMemo(() => mediaDownloads.filter((d) => d.remoteLocation), [mediaDownloads]);
+  const remoteDownloads = useMemo(() => mediaDownloads.filter((d) => d.remoteLocation && !d.torrent), [mediaDownloads]);
   const hasActiveDownload = torrentDownloads.some((d) => d.torrent && !d.torrent.done);
 
   const tab = useMemo((): MediaDetailTab => {

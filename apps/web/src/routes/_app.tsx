@@ -72,7 +72,7 @@ interface MobileNavItem {
 const MOBILE_NAV_STATIC = APP_NAV_ITEMS.map((item) => ({
   title: item.title,
   url: item.url,
-  icon: item.mobileIcon ?? item.icon,
+  icon: item.icon,
 }));
 
 function AuthenticatedLayout() {

@@ -6,7 +6,7 @@ import {
   collectDownloadDeletePaths,
   getDownloadFolderName,
   getDownloadsRoot,
-  requireDownloadFolderName,
+  ownedFileRelativePath,
   resolveDownloadStagingPath,
   resolveLocalLibraryPath,
   resolveTorrentStorePath,
@@ -62,10 +62,16 @@ describe("path helper", () => {
     expect(getDownloadFolderName({})).toBeUndefined();
   });
 
-  it("requireDownloadFolderName rejects empty names", () => {
-    expect(() => requireDownloadFolderName({ torrent: null })).toThrow(/no folder name/);
-    expect(() => requireDownloadFolderName({ torrent: { name: "   " } })).toThrow(/no folder name/);
-    expect(requireDownloadFolderName({ torrent: { name: "Movie.2024" } })).toBe("Movie.2024");
+  it("resolveTorrentStorePath keeps ./downloads at the downloads root", () => {
+    process.env.DOWNLOADS_PATH = path.resolve("./downloads");
+    expect(resolveTorrentStorePath({ torrent: { name: "Movie.mkv", path: "./downloads", files: [] } })).toBe(
+      path.resolve("./downloads"),
+    );
+
+    process.env.DOWNLOADS_PATH = "/tmp/seedarr-downloads";
+    expect(resolveTorrentStorePath({ torrent: { name: "Movie.mkv", path: "./downloads", files: [] } })).toBe(
+      "/tmp/seedarr-downloads",
+    );
   });
 
   it("resolveTorrentStorePath uses persisted torrent.path for TV show folder", () => {
@@ -94,7 +100,7 @@ describe("path helper", () => {
     ).toBe(path.join(showDir, pack));
   });
 
-  it("collectDownloadDeletePaths includes pack folder and show staging root", () => {
+  it("collectDownloadDeletePaths keeps TV episode files inside the show folder", () => {
     process.env.DOWNLOADS_PATH = "/downloads";
     const showDir = path.join("/downloads", "Breaking Bad (2008)");
     const pack = "Breaking.Bad.S01";
@@ -105,8 +111,63 @@ describe("path helper", () => {
         files: [{ path: `${pack}/S01E01.mkv` }],
       },
     });
-    expect(paths).toContain(path.join(showDir, pack));
-    expect(paths).toContain(showDir);
+    expect(paths).toEqual([path.join(showDir, pack, "S01E01.mkv")]);
+    expect(paths).not.toContain(showDir);
+  });
+
+  it("ownedFileRelativePath keeps pack subfolders", () => {
+    process.env.DOWNLOADS_PATH = "/downloads";
+    const showDir = path.join("/downloads", "Breaking Bad (2008)");
+    const pack = "Breaking.Bad.S01";
+    const download = {
+      torrent: {
+        name: "Breaking Bad (2008)",
+        path: showDir,
+        files: [{ path: `${pack}/Season 1/Subs/English.srt` }],
+      },
+    };
+    expect(ownedFileRelativePath(download, path.join(showDir, pack, "Season 1/Subs/English.srt"))).toBe(
+      "Season 1/Subs/English.srt",
+    );
+  });
+
+  it("resolveDownloadStagingPath resolves ./downloads against the downloads root", () => {
+    process.env.DOWNLOADS_PATH = path.resolve("./downloads");
+    expect(
+      resolveDownloadStagingPath({
+        torrent: {
+          name: "Movie",
+          path: "./downloads",
+          files: [{ path: "Movie/Movie.mkv" }],
+        },
+      }),
+    ).toBe(path.join(path.resolve("./downloads"), "Movie"));
+  });
+
+  it("resolveDownloadStagingPath resolves a movie stored in Title (year)", () => {
+    process.env.DOWNLOADS_PATH = "/downloads";
+    expect(
+      resolveDownloadStagingPath({
+        torrent: {
+          name: "Dune (2021)",
+          path: "/downloads/Dune (2021)",
+          files: [{ path: "Dune.mkv" }],
+        },
+      }),
+    ).toBe(path.join("/downloads", "Dune (2021)"));
+  });
+
+  it("resolveDownloadStagingPath resolves an unwrapped single-file movie", () => {
+    process.env.DOWNLOADS_PATH = "/downloads";
+    expect(
+      resolveDownloadStagingPath({
+        torrent: {
+          name: "Movie.mkv",
+          path: "/downloads",
+          files: [{ path: "Movie.mkv" }],
+        },
+      }),
+    ).toBe(path.join("/downloads", "Movie.mkv"));
   });
 
   it("resolveDownloadStagingPath resolves flat movie folder", () => {

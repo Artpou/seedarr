@@ -43,6 +43,38 @@ describe("StreamingSubtitleService", () => {
     expect(result.paths).toEqual(["Movie/Movie.en.srt"]);
   });
 
+  it("lists sidecar subtitles next to a movie in Title (year)", async () => {
+    const folder = path.join(tmpRoot, "Dune (2021)");
+    await fs.mkdir(folder);
+    await fs.writeFile(path.join(folder, "Dune.mkv"), "video");
+    await fs.writeFile(path.join(folder, "Dune.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nHi\n");
+
+    const result = await service.listExternalSubtitles({
+      id: "dl-1",
+      userId: "user-1",
+      torrent: {
+        name: "Dune (2021)",
+        path: folder,
+        files: [{ name: "Dune.mkv", path: "Dune.mkv", length: 1 }],
+      },
+      createdAt: new Date(),
+    } as Download);
+
+    expect(result.paths).toEqual(["Dune (2021)/Dune.en.srt"]);
+  });
+
+  it("lists only matching sidecar subtitles for a single file at the downloads root", async () => {
+    await fs.writeFile(path.join(tmpRoot, "Movie.mkv"), "video");
+    await fs.writeFile(path.join(tmpRoot, "Movie.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nHi\n");
+    await fs.writeFile(path.join(tmpRoot, "Other.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nNo\n");
+
+    const result = await service.listExternalSubtitles(
+      download("Movie.mkv", [{ name: "Movie.mkv", path: "Movie.mkv", length: 1 }]),
+    );
+
+    expect(result.paths).toEqual(["Movie.en.srt"]);
+  });
+
   it("returns empty paths when download has no folder name", async () => {
     const result = await service.listExternalSubtitles({
       id: "dl-1",

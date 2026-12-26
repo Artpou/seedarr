@@ -7,7 +7,7 @@ import type { Media } from "@seedarr/sdk";
 import { cn } from "@/lib/utils";
 
 import { MediaReview } from "@/features/media/components/media-review";
-import { ImdbLogo, TmdbLogo } from "@/features/media/components/rating/rating-source-logo";
+import { ImdbLogo, LetterboxdLogo, TmdbLogo } from "@/features/media/components/rating/rating-source-logo";
 
 interface MediaRatingProps {
   /** Display value already on the target scale (e.g. 8.1 for /10, 4.0 for /5). */
@@ -110,7 +110,7 @@ export function MediaRatingImdb({ rating, imdbId, className }: MediaRatingImdbPr
 export function MediaLinkLetterboxd({ tmdbId }: { tmdbId: number | string }) {
   return (
     <a href={`https://letterboxd.com/tmdb/${tmdbId}`} target="_blank" rel="noopener noreferrer" className="group">
-      <img src="/profile/letterboxd.png" alt="Letterboxd" className="size-7 shrink-0 rounded-full" />
+      <LetterboxdLogo />
     </a>
   );
 }

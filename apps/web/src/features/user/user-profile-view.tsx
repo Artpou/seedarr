@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { Media } from "@seedarr/sdk";
 import { useInfiniteQuery, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 
 import { BadgeRole } from "@/shared/components/badge/badge-role";
@@ -47,9 +48,9 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
   const recentlyReviewed = useSectionMedia(PROFILE_SECTIONS.recentlyReviewed, id, q);
   const topRated = useSectionMedia(PROFILE_SECTIONS.topRated, id, q);
   const watchList = useSectionMedia(PROFILE_SECTIONS.watchList, id, q);
-  const likes = useSectionMedia(PROFILE_SECTIONS.likes, id, q);
+  const history = useSectionMedia(PROFILE_SECTIONS.history, id, q);
 
-  const sections = [recentlyReviewed, topRated, watchList, likes];
+  const sections = [recentlyReviewed, topRated, watchList, history];
   const isEmpty = sections.every((section) => !section.isPending && section.items.length === 0);
   const displayName = profileUser.pseudo || profileUser.username;
 
@@ -99,9 +100,9 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
           [PROFILE_SECTIONS.recentlyReviewed, recentlyReviewed],
           [PROFILE_SECTIONS.topRated, topRated],
           [PROFILE_SECTIONS.watchList, watchList],
-          [PROFILE_SECTIONS.likes, likes],
+          [PROFILE_SECTIONS.history, history],
         ] as const
-      ).map(([section, { items }]) => (
+      ).map(([section, { items }]: readonly [ProfileSection, { items: Media[] }]) => (
         <MediaCarousel
           key={section.id}
           title={<SectionTitle section={section} />}
@@ -109,6 +110,7 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
           data={items}
           seeMoreTo={`/user/${id}/${section.id}`}
           showType
+          renderCaption={section.showRatedAt ? (media) => <RatedAt media={media} /> : undefined}
         />
       ))}
 
@@ -118,6 +120,17 @@ export function UserProfileView({ userId: id, search }: UserProfileViewProps) {
         </p>
       )}
     </Container>
+  );
+}
+
+function RatedAt({ media }: { media: Media }) {
+  const { i18n } = useLingui();
+  if (!media.userReviewAt) return null;
+
+  return (
+    <p className="mt-1.5 text-center text-xs text-muted-foreground">
+      {new Date(media.userReviewAt).toLocaleDateString(i18n.locale, { dateStyle: "medium" })}
+    </p>
   );
 }
 

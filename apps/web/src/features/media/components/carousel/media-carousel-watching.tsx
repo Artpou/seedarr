@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
-import { DownloadIcon } from "@phosphor-icons/react";
+import { BooksIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 
 import { useAuth } from "@/features/auth/auth-store";
@@ -34,8 +34,8 @@ export function MediaCarouselWatching({
       medias={sortedItems}
       seeMoreTo="/downloads"
       tvBarUpFocusKey={tvBarUpFocusKey ?? tvNavPrimaryFocusKey(type)}
-      titleIcon={DownloadIcon}
-      title={<Trans>Downloaded</Trans>}
+      titleIcon={BooksIcon}
+      title={<Trans>In library</Trans>}
       onTvItemFocused={onTvItemFocused}
       tvSelectedMedia={tvSelectedMedia}
     />

@@ -1,7 +1,7 @@
 import { isSubtitleInLanguage, isVideoFile, pickLargestBySize, subtitleMatchScore } from "@seedarr/shared";
 
 import { logger } from "@/shared/helpers/logger.helper";
-import { getDownloadsRoot, resolveWithinDownloads } from "@/shared/helpers/path.helper";
+import { resolveTorrentStorePath, resolveWithinDownloads } from "@/shared/helpers/path.helper";
 
 import { downloadRepository } from "@/modules/download/download.repository";
 import { mediaRepository } from "@/modules/media/media.repository";
@@ -32,11 +32,19 @@ export async function autoDownloadSubtitle(downloadId: string): Promise<void> {
     );
     if (!video) return;
 
-    const storeRoot = download.torrent.path || getDownloadsRoot();
-    const destDir = resolveWithinDownloads(storeRoot, path.dirname(video.path));
+    const destDir = resolveWithinDownloads(resolveTorrentStorePath(download), path.dirname(video.path));
+    const videoBase = path.basename(video.name, path.extname(video.name));
     const onDisk = await fs.readdir(destDir).catch(() => []);
     const known = [...files.map((file) => file.path), ...onDisk];
-    if (known.some((filePath) => isSubtitleInLanguage(filePath, language))) return;
+    if (
+      known.some(
+        (filePath) =>
+          isSubtitleInLanguage(filePath, language) &&
+          path.basename(filePath).toLowerCase().startsWith(videoBase.toLowerCase()),
+      )
+    ) {
+      return;
+    }
 
     const { subtitles } = await searchSubdl({ tmdb_id: String(media.id), languages: language, type: "movie" });
     const [best] = (subtitles ?? [])

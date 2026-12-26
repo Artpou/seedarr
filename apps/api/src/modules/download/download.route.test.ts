@@ -217,7 +217,7 @@ describe("Download Routes", () => {
         await downloadRoutes.request("/", json("POST", startDownloadPayload("magnet:?xt=urn:btih:new", "New Movie"))),
       );
       expect(body).toMatchObject({
-        torrent: { name: "FakeTorrent" },
+        torrent: { name: "New Movie" },
         userId: fakeUser.id,
         mediaId: testMedia.id,
       });

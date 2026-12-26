@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Download } from "@/modules/download/download.schema";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getTvDownloadsFolder, listDownloadVideoSearchDirs, resolveDownloadLocalVideo } from "./paths.helper";
+import { getMediaDownloadsFolder, listDownloadVideoSearchDirs, resolveDownloadLocalVideo } from "./paths.helper";
 
 const { mediaRepository } = await import("@/modules/media/media.repository");
 
@@ -56,20 +56,95 @@ describe("download-local-video-path.helper", () => {
     const dirs = await listDownloadVideoSearchDirs(download);
     expect(dirs[0]).toBe(libDir);
   });
+
+  it("finds a wrapped single-file video from the persisted folder path", async () => {
+    const folder = path.join(process.env.DOWNLOADS_PATH ?? "", "Movie");
+    await fs.mkdir(folder, { recursive: true });
+    const videoPath = path.join(folder, "Movie.mkv");
+    await fs.writeFile(videoPath, "video");
+
+    const download = {
+      id: "d2",
+      torrent: {
+        done: true,
+        name: "Movie",
+        path: process.env.DOWNLOADS_PATH,
+        files: [{ path: "Movie/Movie.mkv", name: "Movie.mkv", length: 5 }],
+      },
+    } as unknown as Download;
+
+    const resolved = await resolveDownloadLocalVideo(download);
+    expect(resolved?.filePath).toBe(videoPath);
+  });
+
+  it("finds the requested TV episode inside Show (year)", async () => {
+    const folder = path.join(process.env.DOWNLOADS_PATH ?? "", "Show (2020)");
+    await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(path.join(folder, "Show.S01E01.mkv"), "episode-one-longer");
+    const episodeTwo = path.join(folder, "Show.S01E02.mkv");
+    await fs.writeFile(episodeTwo, "ep2");
+
+    const download = {
+      id: "d-tv",
+      torrent: {
+        done: true,
+        name: "Show (2020)",
+        path: folder,
+        files: [{ path: "Show.S01E02.mkv", name: "Show.S01E02.mkv", length: 3 }],
+        tvScope: { available: [{ season: 1, episode: 2 }], wanted: [{ season: 1, episode: 2 }] },
+      },
+    } as unknown as Download;
+
+    const resolved = await resolveDownloadLocalVideo(download);
+    expect(resolved?.filePath).toBe(episodeTwo);
+  });
+
+  it("finds a movie stored in Title (year)", async () => {
+    const folder = path.join(process.env.DOWNLOADS_PATH ?? "", "Dune (2021)");
+    await fs.mkdir(folder, { recursive: true });
+    const videoPath = path.join(folder, "Dune.mkv");
+    await fs.writeFile(videoPath, "video");
+
+    const download = {
+      id: "d4",
+      torrent: {
+        done: true,
+        name: "Dune (2021)",
+        path: folder,
+        files: [{ path: "Dune.mkv", name: "Dune.mkv", length: 5 }],
+      },
+    } as unknown as Download;
+
+    const resolved = await resolveDownloadLocalVideo(download);
+    expect(resolved?.filePath).toBe(videoPath);
+  });
+
+  it("finds an unwrapped single-file video at the downloads root", async () => {
+    const videoPath = path.join(process.env.DOWNLOADS_PATH ?? "", "Movie.mkv");
+    await fs.writeFile(videoPath, "video");
+
+    const download = {
+      id: "d3",
+      torrent: {
+        done: true,
+        name: "Movie.mkv",
+        path: process.env.DOWNLOADS_PATH,
+        files: [{ path: "Movie.mkv", name: "Movie.mkv", length: 5 }],
+      },
+    } as unknown as Download;
+
+    const resolved = await resolveDownloadLocalVideo(download);
+    expect(resolved?.filePath).toBe(videoPath);
+  });
 });
 
 describe("download-staging-path.helper", () => {
   it("builds Show (year) without season folder", () => {
-    const folder = getTvDownloadsFolder(
-      { type: "tv", title: "The Simpsons", release_date: "1989-12-17" },
-      "Simpsons.S01E03.1989.1080p-Dual-Lat",
-    );
+    const folder = getMediaDownloadsFolder({ type: "tv", title: "The Simpsons", release_date: "1989-12-17" });
     expect(folder).toBe("The Simpsons (1989)");
   });
 
-  it("returns null for movies", () => {
-    expect(
-      getTvDownloadsFolder({ type: "movie", title: "Dune", release_date: "2021-01-01" }, "Dune.2021.1080p"),
-    ).toBeNull();
+  it("builds Title (year) for movies", () => {
+    expect(getMediaDownloadsFolder({ type: "movie", title: "Dune", release_date: "2021-01-01" })).toBe("Dune (2021)");
   });
 });

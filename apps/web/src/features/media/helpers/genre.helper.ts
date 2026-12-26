@@ -52,6 +52,18 @@ export function genresForScope(
   return mergeGenresByName(movieGenres, tvGenres);
 }
 
+/** Discover route filtered to one TMDB genre. */
+export function genreDiscoverLink(
+  mediaType: "movie" | "tv",
+  genreId: number,
+  tvMode = false,
+): { to: "/movies" | "/tv"; search: { genre: string; mode?: "tv" } } {
+  return {
+    to: mediaType === "movie" ? "/movies" : "/tv",
+    search: tvMode ? { genre: String(genreId), mode: "tv" } : { genre: String(genreId) },
+  };
+}
+
 export function categoryImagePath(genre: MergedGenre, scope: Media["type"] | "both"): string {
   if (scope === "tv" || (scope === "both" && genre.tvId && !genre.movieId)) {
     return `/tv/category/${genre.tvId ?? genre.id}.jpg`;

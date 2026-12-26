@@ -120,6 +120,191 @@ describe("remote-transfer.helper", () => {
     expect(isTransferInProgress("dl-1")).toBe(false);
   });
 
+  it("runRemoteTransfer uploads a movie with its sidecar subtitle", async () => {
+    const folder = path.join(tmpRoot, "Movie (2020)");
+    await fs.mkdir(folder);
+    await fs.writeFile(path.join(folder, "Movie.mkv"), Buffer.alloc(100));
+    await fs.writeFile(path.join(folder, "Movie.EN.srt"), "sub");
+    testDbRef.current
+      .insert(media)
+      .values({ id: 1, type: "movie", title: "Movie", imdbId: "tt1", release_date: "2020-01-01" })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-sub",
+        userId: user.id,
+        mediaId: 1,
+        torrent: sampleTorrent({
+          name: "Movie (2020)",
+          path: folder,
+          done: true,
+          length: 100,
+          files: [{ name: "Movie.mkv", path: "Movie.mkv", length: 100, downloaded: 100, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await runRemoteTransfer("dl-sub");
+
+    expect(transferDirectory).toHaveBeenCalledWith(
+      path.join(folder, "Movie.mkv"),
+      "movies/Movie (2020)/Movie.mkv",
+      expect.any(Function),
+    );
+    expect(transferDirectory).toHaveBeenCalledWith(
+      path.join(folder, "Movie.EN.srt"),
+      "movies/Movie (2020)/Movie.EN.srt",
+      expect.any(Function),
+    );
+  });
+
+  it("runRemoteTransfer uploads only the TV episode files inside Show (year)", async () => {
+    const showDir = path.join(tmpRoot, "Show (2020)");
+    await fs.mkdir(showDir);
+    await fs.writeFile(path.join(showDir, "Show.S01E01.mkv"), Buffer.alloc(50));
+    await fs.writeFile(path.join(showDir, "Show.S01E02.mkv"), Buffer.alloc(80));
+    testDbRef.current
+      .insert(media)
+      .values({ id: 7, type: "tv", title: "Show", imdbId: "tt7", release_date: "2020-01-01" })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-tv",
+        userId: user.id,
+        mediaId: 7,
+        torrent: sampleTorrent({
+          name: "Show (2020)",
+          path: showDir,
+          done: true,
+          length: 80,
+          files: [{ name: "Show.S01E02.mkv", path: "Show.S01E02.mkv", length: 80, downloaded: 80, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await runRemoteTransfer("dl-tv");
+
+    expect(transferDirectory).toHaveBeenCalledTimes(1);
+    expect(transferDirectory).toHaveBeenCalledWith(
+      path.join(showDir, "Show.S01E02.mkv"),
+      "tv/Show (2020)/Show.S01E02.mkv",
+      expect.any(Function),
+    );
+  });
+
+  it("runRemoteTransfer of episode 2 does not remove the show folder", async () => {
+    const showDir = path.join(tmpRoot, "Show (2020)");
+    await fs.mkdir(showDir);
+    await fs.writeFile(path.join(showDir, "Show.S01E02.mkv"), Buffer.alloc(80));
+    testDbRef.current
+      .insert(media)
+      .values({ id: 7, type: "tv", title: "Show", imdbId: "tt7", release_date: "2020-01-01" })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-tv-2",
+        userId: user.id,
+        mediaId: 7,
+        remoteLocation: "tv/Show (2020)",
+        torrent: sampleTorrent({
+          name: "Show (2020)",
+          path: showDir,
+          done: true,
+          length: 80,
+          files: [{ name: "Show.S01E02.mkv", path: "Show.S01E02.mkv", length: 80, downloaded: 80, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await runRemoteTransfer("dl-tv-2");
+
+    expect(remove).not.toHaveBeenCalledWith("tv/Show (2020)");
+    expect(remove).toHaveBeenCalledWith("tv/Show (2020)/Show.S01E02.mkv");
+    expect(transferDirectory).toHaveBeenCalledWith(
+      path.join(showDir, "Show.S01E02.mkv"),
+      "tv/Show (2020)/Show.S01E02.mkv",
+      expect.any(Function),
+    );
+  });
+
+  it("runRemoteTransfer keeps nested pack paths", async () => {
+    const showDir = path.join(tmpRoot, "Show (2020)");
+    const packDir = path.join(showDir, "Show.S01");
+    await fs.mkdir(path.join(packDir, "Season 1", "Subs"), { recursive: true });
+    await fs.mkdir(path.join(packDir, "Season 2", "Subs"), { recursive: true });
+    await fs.writeFile(path.join(packDir, "Season 1", "S01E01.mkv"), Buffer.alloc(40));
+    await fs.writeFile(path.join(packDir, "Season 1", "Subs", "English.srt"), "s1");
+    await fs.writeFile(path.join(packDir, "Season 2", "S02E01.mkv"), Buffer.alloc(40));
+    await fs.writeFile(path.join(packDir, "Season 2", "Subs", "English.srt"), "s2");
+    testDbRef.current
+      .insert(media)
+      .values({ id: 7, type: "tv", title: "Show", imdbId: "tt7", release_date: "2020-01-01" })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-pack",
+        userId: user.id,
+        mediaId: 7,
+        torrent: sampleTorrent({
+          name: "Show (2020)",
+          path: showDir,
+          done: true,
+          length: 80,
+          files: [
+            { name: "S01E01.mkv", path: "Show.S01/Season 1/S01E01.mkv", length: 40, downloaded: 40, progress: 1 },
+            { name: "English.srt", path: "Show.S01/Season 1/Subs/English.srt", length: 2, downloaded: 2, progress: 1 },
+            { name: "S02E01.mkv", path: "Show.S01/Season 2/S02E01.mkv", length: 40, downloaded: 40, progress: 1 },
+            { name: "English.srt", path: "Show.S01/Season 2/Subs/English.srt", length: 2, downloaded: 2, progress: 1 },
+          ],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await runRemoteTransfer("dl-pack");
+
+    const remoteTargets = transferDirectory.mock.calls.map((call) => call[1]);
+    expect(remoteTargets).toContain("tv/Show (2020)/Season 1/S01E01.mkv");
+    expect(remoteTargets).toContain("tv/Show (2020)/Season 2/S02E01.mkv");
+    expect(remoteTargets).toContain("tv/Show (2020)/Season 1/Subs/English.srt");
+    expect(remoteTargets).toContain("tv/Show (2020)/Season 2/Subs/English.srt");
+  });
+
+  it("runRemoteTransfer uploads an unwrapped single file into the organized folder", async () => {
+    await fs.writeFile(path.join(tmpRoot, "Movie.mkv"), Buffer.alloc(100));
+    testDbRef.current.insert(media).values({ id: 1, type: "movie", title: "Movie", imdbId: "tt1" }).run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-file",
+        userId: user.id,
+        mediaId: 1,
+        torrent: sampleTorrent({
+          name: "Movie.mkv",
+          done: true,
+          length: 100,
+          files: [{ name: "Movie.mkv", path: "Movie.mkv", length: 100, downloaded: 100, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await runRemoteTransfer("dl-file");
+
+    expect(transferDirectory).toHaveBeenCalledWith(
+      path.join(tmpRoot, "Movie.mkv"),
+      "movies/Movie/Movie.mkv",
+      expect.any(Function),
+    );
+  });
+
   it("rejects concurrent transfers", async () => {
     await seedDoneDownload();
     transferDirectory.mockImplementation(async () => {

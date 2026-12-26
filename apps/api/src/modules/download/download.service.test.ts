@@ -230,6 +230,63 @@ describe("DownloadService", () => {
 
     if (previousDownloadsPath === undefined) delete process.env.DOWNLOADS_PATH;
     else process.env.DOWNLOADS_PATH = previousDownloadsPath;
+    await fs.rm(downloadsRoot, { recursive: true, force: true });
+  });
+
+  it("delete remote scope keeps the other TV episode in Show (year)", async () => {
+    const downloadsRoot = await fs.mkdtemp(path.join(os.tmpdir(), "seedarr-tv-del-"));
+    const previousDownloadsPath = process.env.DOWNLOADS_PATH;
+    process.env.DOWNLOADS_PATH = downloadsRoot;
+
+    const folder = path.join(downloadsRoot, "Show (2020)");
+    await fs.mkdir(folder);
+    await fs.writeFile(path.join(folder, "Show.S01E01.mkv"), "ep1");
+    await fs.writeFile(path.join(folder, "Show.S01E02.mkv"), "ep2");
+
+    testDbRef.current
+      .insert(media)
+      .values({ id: 1396, type: "tv", title: "Show", imdbId: "tt1396", release_date: "2020-01-01" })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-e1",
+        userId: user.id,
+        mediaId: 1396,
+        remoteLocation: folder,
+        torrent: sampleTorrent({
+          name: "Show (2020)",
+          path: folder,
+          files: [{ name: "Show.S01E01.mkv", path: "Show.S01E01.mkv", length: 3, downloaded: 3, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-e2",
+        userId: user.id,
+        mediaId: 1396,
+        remoteLocation: folder,
+        torrent: sampleTorrent({
+          name: "Show (2020)",
+          path: folder,
+          files: [{ name: "Show.S01E02.mkv", path: "Show.S01E02.mkv", length: 3, downloaded: 3, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await expect(service.delete("dl-e1", { scope: "remote" })).resolves.toEqual({ success: true });
+
+    await expect(fs.access(path.join(folder, "Show.S01E01.mkv"))).rejects.toThrow();
+    await expect(fs.readFile(path.join(folder, "Show.S01E02.mkv"), "utf8")).resolves.toBe("ep2");
+    expect(remove).not.toHaveBeenCalled();
+
+    if (previousDownloadsPath === undefined) delete process.env.DOWNLOADS_PATH;
+    else process.env.DOWNLOADS_PATH = previousDownloadsPath;
+    await fs.rm(downloadsRoot, { recursive: true, force: true });
   });
 
   it("batchDelete skips foreign downloads for members", async () => {

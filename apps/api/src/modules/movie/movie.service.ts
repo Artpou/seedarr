@@ -17,10 +17,20 @@ export class MovieService extends TMDBService {
       appendToResponse: "watch/providers,videos,credits,recommendations,external_ids,release_dates,alternative_titles",
     });
 
-    movieData.title =
-      movieData.alternative_titles?.titles?.find((t) => t.iso_3166_1 === "US" && t.type === "")?.title ||
-      movieData.alternative_titles?.titles?.find((t) => t.iso_3166_1 === "US")?.title ||
-      movieData.alternative_titles?.titles?.find((t) => t.type === "(English)")?.title;
+    // TMDB already localizes `title`. Alternative titles include old working titles,
+    // so they only replace a title TMDB could not translate.
+    const originalLanguage = movieData.original_language;
+    const untranslated =
+      movieData.title === movieData.original_title &&
+      originalLanguage !== "en" &&
+      !this.locale.startsWith(`${originalLanguage}-`);
+    if (untranslated) {
+      const alternatives = movieData.alternative_titles?.titles ?? [];
+      movieData.title =
+        alternatives.find((t) => t.iso_3166_1 === "US" && t.type === "")?.title ??
+        alternatives.find((t) => t.iso_3166_1 === "US")?.title ??
+        movieData.title;
+    }
 
     let collection: (Record<string, unknown> & { parts?: TMDBItem[] }) | null = null;
     if (movieData.belongs_to_collection?.id) {

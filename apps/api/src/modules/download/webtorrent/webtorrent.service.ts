@@ -6,7 +6,7 @@ import { BadRequestError } from "@/shared/errors/error";
 import { logger } from "@/shared/helpers/logger.helper";
 import {
   collectDownloadDeletePaths,
-  getDownloadsRoot,
+  pruneEmptyStagingParents,
   resolveDownloadStagingPath,
   resolveTorrentStorePath,
 } from "@/shared/helpers/path.helper";
@@ -14,8 +14,8 @@ import { pickLargestVideoFromEntries } from "@/shared/helpers/video-file.helper"
 
 import { downloadRepository } from "@/modules/download/download.repository";
 import type { Download, TorrentLiveData, TvScope } from "@/modules/download/download.schema";
+import { removeSidecarSubtitles } from "@/modules/subtitle/subtitle-path.helper";
 import fs from "node:fs/promises";
-import path from "node:path";
 import { aggregateTorrentLiveDataForTvScope, applyTorrentFilePolicy } from "../download-tv-scope.helper";
 import { torrentClient, UNMARK_DESTROYING_DELAY_MS } from "./webtorrent-manager";
 import { clearHandlersForDownload, setupTorrentHandlers } from "./webtorrent-sync";
@@ -213,21 +213,28 @@ export function destroyLocalTorrentFiles(id: string, item: Download): void {
     torrentClient.getActiveTorrent(id) ??
     (item.torrent?.infoHash ? torrentClient.findByInfoHash(item.torrent.infoHash) : undefined);
 
+  const staging = resolveDownloadStagingPath(item);
+
   if (torrent) {
     torrentClient.markDestroying(id);
     torrentClient.deleteActiveTorrent(id);
     clearHandlersForDownload(id);
 
     destroyTorrent(torrent, { destroyStore: true })
-      .then(() => logger.info("DOWNLOAD", `Destroyed files for: ${torrentName}`))
+      .then(async () => {
+        logger.info("DOWNLOAD", `Destroyed files for: ${torrentName}`);
+        for (const filePath of collectDownloadDeletePaths(item)) {
+          await removeSidecarSubtitles(filePath);
+          await pruneEmptyStagingParents(filePath);
+        }
+      })
       .catch((err) => logger.error("DOWNLOAD", `Error destroying files`, err));
 
     setTimeout(() => torrentClient.unmarkDestroying(id), UNMARK_DESTROYING_DELAY_MS);
   } else {
     const targets = collectDownloadDeletePaths(item);
     if (targets.length === 0) {
-      const fallback = resolveDownloadStagingPath(item);
-      if (fallback) targets.push(fallback);
+      if (staging) targets.push(staging);
     }
     if (targets.length === 0) {
       if (torrentName) {
@@ -243,25 +250,10 @@ export function destroyLocalTorrentFiles(id: string, item: Download): void {
       fs.rm(targetPath, { recursive: true, force: true })
         .then(async () => {
           logger.info("DOWNLOAD", `FS deleted: ${targetPath}`);
+          await removeSidecarSubtitles(targetPath);
           await pruneEmptyStagingParents(targetPath);
         })
         .catch((err) => logger.error("DOWNLOAD", `FS delete failed for ${targetPath}`, err));
-    }
-  }
-}
-
-async function pruneEmptyStagingParents(deletedPath: string): Promise<void> {
-  const root = getDownloadsRoot();
-  let dir = path.dirname(deletedPath);
-  while (dir !== root && dir.startsWith(`${root}${path.sep}`)) {
-    try {
-      const entries = await fs.readdir(dir);
-      if (entries.length > 0) break;
-      await fs.rmdir(dir);
-      logger.info("DOWNLOAD", `Removed empty staging folder: ${dir}`);
-      dir = path.dirname(dir);
-    } catch {
-      break;
     }
   }
 }

@@ -105,8 +105,8 @@ export function MediaCardHorizontal({
                 {media.title}
               </h3>
               <div className="flex items-center gap-2">
-                <MediaBadgeDate date={media.release_date} yearOnly />
                 <MediaBadgeRating media={media} onlyOne />
+                <MediaBadgeDate date={media.release_date} yearOnly />
               </div>
               {withOverview && (
                 <p className="md:max-w-[70%] text-sm text-muted-foreground line-clamp-3 leading-snug">

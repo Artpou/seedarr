@@ -135,6 +135,90 @@ describe("local-library-hardlink", () => {
     expect(files.some((f) => f.endsWith("Dune.mp4"))).toBe(true);
   });
 
+  it("hardlinks only the TV episode files inside Show (year)", async () => {
+    const lib = path.join(tmpRoot, "library");
+    process.env.HARDLINK_PATH = lib;
+    process.env.HARDLINK_TV_PATH = "tv";
+    const showDir = path.join(tmpRoot, "Show (2020)");
+    await fs.mkdir(showDir, { recursive: true });
+    await fs.writeFile(path.join(showDir, "Show.S01E01.mkv"), "ep1");
+    await fs.writeFile(path.join(showDir, "Show.S01E02.mkv"), "ep2");
+    findDownload.mockResolvedValue({
+      mediaId: 7,
+      torrent: {
+        name: "Show (2020)",
+        path: showDir,
+        files: [{ path: "Show.S01E02.mkv", name: "Show.S01E02.mkv" }],
+      },
+    });
+    findMedia.mockResolvedValue({
+      id: 7,
+      type: "tv",
+      title: "Show",
+      release_date: "2020-01-01",
+    });
+
+    await tryLocalLibraryHardlink("dl-1", "Show (2020)");
+
+    expect(await fs.readFile(path.join(lib, "tv", "Show (2020)", "Show.S01E02.mkv"), "utf8")).toBe("ep2");
+    await expect(fs.stat(path.join(lib, "tv", "Show (2020)", "Show.S01E01.mkv"))).rejects.toThrow();
+  });
+
+  it("keeps the file when library destination is the source path", async () => {
+    process.env.HARDLINK_PATH = tmpRoot;
+    const folder = path.join(tmpRoot, "Dune (2021)");
+    await fs.mkdir(folder, { recursive: true });
+    const src = path.join(folder, "Movie.mkv");
+    await fs.writeFile(src, "hello");
+    findDownload.mockResolvedValue({
+      mediaId: 42,
+      torrent: { name: "Dune (2021)", path: folder, files: [{ path: "Movie.mkv", name: "Movie.mkv" }] },
+    });
+
+    await tryLocalLibraryHardlink("dl-1", "Dune (2021)");
+
+    expect(await fs.readFile(src, "utf8")).toBe("hello");
+  });
+
+  it("does not delete the only copy when library is downloads and REMOVE_SOURCE is on", async () => {
+    process.env.HARDLINK_PATH = tmpRoot;
+    process.env.HARDLINK_REMOVE_SOURCE = "1";
+    const folder = path.join(tmpRoot, "Dune (2021)");
+    await fs.mkdir(folder, { recursive: true });
+    const src = path.join(folder, "Movie.mkv");
+    await fs.writeFile(src, "hello");
+    findDownload.mockResolvedValue({
+      mediaId: 42,
+      torrent: { name: "Dune (2021)", path: folder, files: [{ path: "Movie.mkv", name: "Movie.mkv" }] },
+    });
+
+    await runLocalLibraryHardlink("dl-1", "Dune (2021)");
+    expect(hasHardlinkSuccess("dl-1")).toBe(false);
+
+    await handleTorrentUnloaded("dl-1", "Dune (2021)");
+    expect(await fs.readFile(src, "utf8")).toBe("hello");
+  });
+
+  it("hardlinks an unwrapped single-file movie", async () => {
+    const lib = path.join(tmpRoot, "library");
+    process.env.HARDLINK_PATH = lib;
+    await fs.writeFile(path.join(tmpRoot, "Movie.mkv"), "hello");
+    findDownload.mockResolvedValue({
+      mediaId: 42,
+      torrent: { name: "Movie.mkv", path: tmpRoot, files: [{ path: "Movie.mkv" }] },
+    });
+    findMedia.mockResolvedValue({
+      id: 42,
+      type: "movie",
+      title: "Dune",
+      release_date: "2021-01-01",
+    });
+
+    await tryLocalLibraryHardlink("dl-1", "Movie.mkv");
+
+    expect(await fs.readFile(path.join(lib, "Dune (2021)", "Movie.mkv"), "utf8")).toBe("hello");
+  });
+
   it("prefers DB folder name over stale .mkv hint after wrap", async () => {
     const lib = path.join(tmpRoot, "library");
     process.env.HARDLINK_PATH = lib;

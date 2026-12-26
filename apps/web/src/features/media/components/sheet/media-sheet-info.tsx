@@ -4,10 +4,10 @@ import { Trans } from "@lingui/react/macro";
 import { InfoIcon } from "@phosphor-icons/react";
 import type { Movie, TV } from "@seedarr/sdk";
 
-import { Flag } from "@/shared/components/flag";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { TvRouterLink } from "@/shared/ui/tv/tv-router-link";
 
 import { MediaBadgeDate } from "@/features/media/components/badge/media-badge-date";
 import { MediaBadgeGenre } from "@/features/media/components/badge/media-badge-genre";
@@ -21,6 +21,8 @@ import {
   MediaRatingTmdb,
   MediaRatingUser,
 } from "@/features/media/components/rating/media-rating";
+import { genreDiscoverLink } from "@/features/media/helpers/genre.helper";
+import { tvMediaGenreFocusKey } from "@/features/tv-mode/tv-focus-keys";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
 interface MediaSheetInfoProps {
@@ -42,8 +44,6 @@ export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps)
   const tv = !isMovie(data) ? data.tv : null;
 
   const title = movie?.title || movie?.original_title || tv?.name || tv?.original_name || "";
-  const originalTitle = movie?.original_title || tv?.original_name || "";
-  const originalLanguage = movie?.original_language || tv?.original_language || "";
   const overview = movie?.overview || tv?.overview;
   const tagline = movie?.tagline || tv?.tagline;
   const genres = movie?.genres || tv?.genres || [];
@@ -82,10 +82,6 @@ export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps)
           )}
           {actions && <div className="ml-auto shrink-0 self-center xl:hidden">{actions}</div>}
         </div>
-        <div className="flex items-center gap-2">
-          <Flag lang={originalLanguage} />
-          <p className="text-sm font-semibold text-muted-foreground">{originalTitle}</p>
-        </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <MediaBadgeDate date={releaseDate} size="lg" variant="glass" />
           <MediaBadgeRuntime minutes={runtime} size="lg" variant="glass" />
@@ -103,14 +99,37 @@ export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps)
         </div>
         {genres.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            {genres.slice(0, 4).map((genre) => (
-              <MediaBadgeGenre
-                key={typeof genre === "string" ? genre : genre.id}
-                genre={genre}
-                size="lg"
-                variant="secondary"
-              />
-            ))}
+            {genres.slice(0, 4).map((genre) => {
+              const genreId = typeof genre === "string" ? undefined : genre.id;
+              if (genreId == null) {
+                return (
+                  <MediaBadgeGenre
+                    key={typeof genre === "string" ? genre : genre.name}
+                    genre={genre}
+                    size="lg"
+                    variant="secondary"
+                  />
+                );
+              }
+
+              const link = genreDiscoverLink(type, genreId, tvMode);
+              return (
+                <TvRouterLink
+                  key={genreId}
+                  tvFocusKey={tvMediaGenreFocusKey(type, tmdbId, genreId)}
+                  to={link.to}
+                  search={link.search}
+                  accessibilityLabel={typeof genre === "string" ? genre : (genre.name ?? undefined)}
+                >
+                  <MediaBadgeGenre
+                    genre={genre}
+                    size="lg"
+                    variant="secondary"
+                    className="cursor-pointer hover:bg-secondary/80"
+                  />
+                </TvRouterLink>
+              );
+            })}
           </div>
         )}
       </div>
