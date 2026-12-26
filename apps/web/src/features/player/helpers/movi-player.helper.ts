@@ -10,10 +10,17 @@ export interface MoviPlayerHandle extends HTMLElement {
   subtitleDelay: number;
   /** External VTT/SRT tracks registered via `source({ subtitles })`. `null` turns them off. */
   selectSubtitleLang?: (lang: string | null) => Promise<boolean> | boolean;
-  source?: (value: {
+  source: (value: {
     video: { src: string };
     subtitles?: Array<{ src: string; lang: string; label: string; format?: string }>;
   }) => void;
+}
+
+/** Seedarr lime for movi-player chrome. 0.4 uses the 2nd themecolor as the center-play accent. */
+export function applySeedarrMoviTheme(player: MoviPlayerHandle): string {
+  const primary = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+  if (primary) player.setAttribute("themecolor", `${primary} ${primary}`);
+  return primary;
 }
 
 type CcExtrasOpts = {
@@ -80,31 +87,6 @@ const DEFAULT_CC_LABELS = {
 
 let moviPlayerImport: Promise<void> | null = null;
 
-/**
- * movi-player 0.3.x calls `this.setAttribute("tabindex", "0")` from createControls()
- * inside the custom element constructor. The HTML spec forbids gaining attributes during
- * construction, so `document.createElement("movi-player")` throws NotSupportedError.
- * Defer tabindex writes until after construction completes.
- */
-function patchMoviPlayerTabIndex(): void {
-  const Ctor = customElements.get("movi-player") as
-    | (CustomElementConstructor & { __seedarrTabIndexPatched?: boolean })
-    | undefined;
-  if (!Ctor || Ctor.__seedarrTabIndexPatched) return;
-
-  const original = Ctor.prototype.setAttribute;
-  Ctor.prototype.setAttribute = function (this: HTMLElement, name: string, value: string) {
-    if (name === "tabindex") {
-      queueMicrotask(() => {
-        original.call(this, name, value);
-      });
-      return;
-    }
-    return original.call(this, name, value);
-  };
-  Ctor.__seedarrTabIndexPatched = true;
-}
-
 /** Warm the ~10 MB movi-player chunk in the background (hover / route preload). */
 export function preloadMoviPlayer(): void {
   void ensureMoviPlayerRegistered().catch(() => {
@@ -115,14 +97,11 @@ export function preloadMoviPlayer(): void {
 /** Load + register `<movi-player>` once; shared by preload and Player mount. */
 export function ensureMoviPlayerRegistered(): Promise<void> {
   if (customElements.get("movi-player")) {
-    patchMoviPlayerTabIndex();
     return Promise.resolve();
   }
   if (!moviPlayerImport) {
     moviPlayerImport = import("movi-player")
-      .then(() => {
-        patchMoviPlayerTabIndex();
-      })
+      .then(() => undefined)
       .catch((err) => {
         moviPlayerImport = null;
         throw err;

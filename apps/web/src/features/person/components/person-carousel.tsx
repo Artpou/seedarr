@@ -29,7 +29,7 @@ export function PersonCarousel({ people, title }: PersonCarouselProps) {
       {people.map((person) => (
         <CarouselItem
           key={`${person.id}-${person.role}`}
-          className="basis-1/3 sm:basis-1/4 md:basis-1/5 lg:basis-1/7 xl:basis-1/8"
+          className="basis-1/3 sm:basis-1/4 md:basis-1/5 lg:basis-1/6 xl:basis-1/7"
         >
           <PersonCard {...person} />
         </CarouselItem>

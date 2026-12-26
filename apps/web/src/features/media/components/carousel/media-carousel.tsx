@@ -23,6 +23,8 @@ interface MediaCarouselProps {
   seeMoreTo?: string;
   seeMoreSearch?: Record<string, unknown>;
   showType?: boolean;
+  /** Line shown under each card. */
+  renderCaption?: (media: Media) => ReactNode;
   tvBarUpFocusKey?: string;
   onTvItemFocused?: (media: Media) => void;
   tvSelectedMedia?: Media | null;
@@ -35,6 +37,7 @@ export function MediaCarousel({
   seeMoreTo,
   seeMoreSearch,
   showType,
+  renderCaption,
   tvBarUpFocusKey,
   onTvItemFocused,
   tvSelectedMedia,
@@ -74,6 +77,7 @@ export function MediaCarousel({
             }
             tvBarUpFocusKey={tvBarUpFocusKey}
           />
+          {renderCaption?.(item)}
         </CarouselItem>
       ))}
       {seeMoreTo && (

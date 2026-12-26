@@ -18,7 +18,7 @@ describe("getTopbarMode", () => {
   it("matches own profile only", () => {
     expect(getTopbarMode("/user/u1", "u1")).toBe("profile");
     expect(getTopbarMode("/user/u2", "u1")).toBe("default");
-    expect(getTopbarMode("/user/u1/likes", "u1")).toBe("profile");
+    expect(getTopbarMode("/user/u1/reviewed", "u1")).toBe("profile");
     expect(getTopbarMode("/user/u1/watch-list", "u1")).toBe("profile");
     expect(getTopbarMode("/user/u1/history", "u1")).toBe("profile");
     expect(getTopbarMode("/user/u1/requests", "u1")).toBe("default");

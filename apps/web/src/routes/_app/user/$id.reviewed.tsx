@@ -4,13 +4,13 @@ import { UserListView } from "@/features/user/components/user-list-view";
 import { PROFILE_SECTIONS } from "@/features/user/profile-sections";
 import { validateProfileSearch } from "@/routes/helpers/profile-route.helper";
 
-export const Route = createFileRoute("/_app/user/$id/likes")({
+export const Route = createFileRoute("/_app/user/$id/reviewed")({
   validateSearch: validateProfileSearch,
-  component: UserLikesRoute,
+  component: UserReviewedRoute,
 });
 
-function UserLikesRoute() {
+function UserReviewedRoute() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
-  return <UserListView userId={id} section={PROFILE_SECTIONS.likes} search={search} />;
+  return <UserListView userId={id} section={PROFILE_SECTIONS.recentlyReviewed} search={search} />;
 }

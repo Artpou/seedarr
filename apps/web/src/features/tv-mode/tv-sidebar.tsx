@@ -162,7 +162,7 @@ export function TvSidebar() {
               key={item.url}
               to={item.url}
               focusKey={focusKey}
-              icon={item.mobileIcon ?? item.icon}
+              icon={item.icon}
               label={t(item.title)}
               isActive={isActive}
               expanded={expanded}

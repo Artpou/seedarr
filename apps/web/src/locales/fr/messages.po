@@ -69,7 +69,7 @@ msgstr ""
 
 #. placeholder {0}: tv.number_of_seasons
 #. placeholder {1}: tv.number_of_episodes
-#: src/features/media/components/sheet/media-sheet-info.tsx:61
+#: src/features/media/components/sheet/media-sheet-info.tsx:58
 msgid "{0} seasons · {1} episodes"
 msgstr "{0} saisons · {1} épisodes"
 
@@ -306,7 +306,7 @@ msgstr ""
 msgid "Browse titles below"
 msgstr ""
 
-#: src/features/media/components/media-details.tsx:45
+#: src/features/media/components/media-details.tsx:52
 msgid "Budget"
 msgstr "Budget"
 
@@ -610,7 +610,7 @@ msgstr "Créer un utilisateur"
 msgid "Created At"
 msgstr "Créé le"
 
-#: src/features/media/components/media-details.tsx:94
+#: src/features/media/components/media-details.tsx:92
 msgid "Created by"
 msgstr "Créé par"
 
@@ -777,8 +777,8 @@ msgid "Download subtitles"
 msgstr "Télécharger les sous-titres"
 
 #: src/features/media/components/carousel/media-carousel-watching.tsx:38
-msgid "Downloaded"
-msgstr "Téléchargé"
+#~ msgid "Downloaded"
+#~ msgstr "Téléchargé"
 
 #: src/features/media/media-detail-view.tsx:81
 msgid "Downloads"
@@ -1004,6 +1004,10 @@ msgstr "Masquer l'indexeur"
 msgid "Hide torrents larger than this size. Leave empty for no limit."
 msgstr "Masquer les torrents plus volumineux que cette taille. Laissez vide pour aucune limite."
 
+#: src/features/user/profile-sections.ts:43
+msgid "History"
+msgstr "Historique"
+
 #: src/shared/components/topbar/topbar-default.tsx:11
 #~ msgid "Home"
 #~ msgstr "Accueil"
@@ -1025,8 +1029,8 @@ msgid "Image too large. Maximum size is 2MB"
 msgstr "Image trop volumineuse. Taille maximale : 2 Mo"
 
 #: src/features/person/components/person-info.tsx:95
-msgid "IMDb"
-msgstr "IMDb"
+#~ msgid "IMDb"
+#~ msgstr "IMDb"
 
 #: src/features/media/components/rating/media-rating.tsx:106
 #~ msgid "IMDb score"
@@ -1054,9 +1058,10 @@ msgstr ""
 msgid "in library"
 msgstr ""
 
+#: src/features/media/components/carousel/media-carousel-watching.tsx:38
 #: src/features/torrent/hooks/use-torrent-columns.tsx:94
 msgid "In library"
-msgstr ""
+msgstr "Dans la bibliothèque"
 
 #: src/features/onboarding/onboarding-indexers-view.tsx:108
 msgid "Indexer manager for *arr apps"
@@ -1183,7 +1188,7 @@ msgid "Letterboxd synchronized"
 msgstr "Letterboxd synchronisé"
 
 #. js-lingui-explicit-id
-#: src/shared/config/nav.ts:16
+#: src/shared/config/nav.ts:14
 msgid "nav.library"
 msgstr "Bibliothèque"
 
@@ -1203,8 +1208,8 @@ msgid "Like"
 msgstr "J'aime"
 
 #: src/features/user/profile-sections.ts:36
-msgid "Liked"
-msgstr "Aimés"
+#~ msgid "Liked"
+#~ msgstr "Aimés"
 
 #: src/features/torrent/components/torrent-indexers-table.tsx:35
 #: src/shared/ui/spinner.tsx:8
@@ -1346,7 +1351,7 @@ msgid "Movie path"
 msgstr "Chemin des films"
 
 #. js-lingui-explicit-id
-#: src/shared/config/nav.ts:13
+#: src/shared/config/nav.ts:12
 msgid "nav.movies"
 msgstr "Films"
 
@@ -1390,7 +1395,7 @@ msgstr "Configuration requise"
 msgid "Needed for many NAS devices. Disable to enforce certificate verification."
 msgstr ""
 
-#: src/features/media/components/media-details.tsx:86
+#: src/features/media/components/media-details.tsx:84
 msgid "Networks"
 msgstr "Chaînes"
 
@@ -1411,7 +1416,7 @@ msgstr "Nouveau mot de passe"
 #. placeholder {0}: nextEpisode.season_number
 #. placeholder {1}: nextEpisode.episode_number
 #. placeholder {2}: new Date(nextEpisode.air_date).toLocaleDateString()
-#: src/features/media/components/sheet/media-sheet-info.tsx:97
+#: src/features/media/components/sheet/media-sheet-info.tsx:90
 msgid "Next episode: S{0}E{1} - {2}"
 msgstr "Prochain épisode : S{0}E{1} - {2}"
 
@@ -1548,7 +1553,7 @@ msgid "None"
 msgstr ""
 
 #: src/features/media/components/media-table.tsx:55
-#: src/features/user/user-profile-view.tsx:117
+#: src/features/user/user-profile-view.tsx:119
 msgid "Nothing here yet"
 msgstr "Rien ici pour l'instant"
 
@@ -1576,6 +1581,10 @@ msgstr "Ouvrir le profil"
 #: src/features/onboarding/components/onboarding-storage.tsx:64
 #~ msgid "Optionally connect FTP or WebDAV to move completed downloads to a NAS or cloud folder."
 #~ msgstr "Connectez optionnellement un FTP ou WebDAV pour déplacer les téléchargements terminés vers un NAS ou un dossier cloud."
+
+#: src/features/media/components/media-details.tsx:25
+msgid "Original title"
+msgstr "Titre original"
 
 #: src/features/settings/settings-activity-view.tsx:43
 msgid "Others"
@@ -1778,7 +1787,7 @@ msgstr ""
 msgid "module.catalog.telegram.description"
 msgstr ""
 
-#: src/features/user/profile-sections.ts:18
+#: src/features/user/profile-sections.ts:20
 msgid "Recently reviewed"
 msgstr "Notés récemment"
 
@@ -1943,7 +1952,7 @@ msgstr "Reprendre"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: src/features/media/components/media-details.tsx:53
+#: src/features/media/components/media-details.tsx:60
 msgid "Revenue"
 msgstr "Revenus"
 
@@ -2231,8 +2240,8 @@ msgstr ""
 msgid "Starting download…"
 msgstr "Démarrage du téléchargement…"
 
-#: src/features/media/components/media-details.tsx:37
-#: src/features/media/components/media-details.tsx:78
+#: src/features/media/components/media-details.tsx:44
+#: src/features/media/components/media-details.tsx:76
 #: src/features/settings/hooks/use-activity-columns.tsx:122
 #: src/features/settings/settings-modules-view.tsx:147
 #: src/features/torrent/components/torrent-indexers-table.tsx:95
@@ -2371,8 +2380,8 @@ msgid "this year"
 msgstr "cette année"
 
 #: src/features/person/components/person-info.tsx:107
-msgid "TMDB"
-msgstr "TMDB"
+#~ msgid "TMDB"
+#~ msgstr "TMDB"
 
 #: src/features/onboarding/components/onboarding-integrations.tsx:63
 #: src/features/onboarding/components/onboarding-integrations.tsx:73
@@ -2395,7 +2404,7 @@ msgstr "À"
 msgid "Toggle details"
 msgstr "Afficher/masquer les détails"
 
-#: src/features/user/profile-sections.ts:25
+#: src/features/user/profile-sections.ts:28
 msgid "Top rated"
 msgstr "Les mieux notés"
 
@@ -2498,7 +2507,7 @@ msgid "TV path"
 msgstr "Chemin séries"
 
 #. js-lingui-explicit-id
-#: src/shared/config/nav.ts:14
+#: src/shared/config/nav.ts:13
 msgid "nav.tv-shows"
 msgstr "Séries"
 
@@ -2666,7 +2675,7 @@ msgstr "Vu le"
 
 #: src/features/media/components/media-social-actions.tsx:83
 #: src/features/media/components/media-social-actions.tsx:89
-#: src/features/user/profile-sections.ts:32
+#: src/features/user/profile-sections.ts:36
 msgid "Watchlist"
 msgstr "Watchlist"
 

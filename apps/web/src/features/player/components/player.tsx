@@ -7,6 +7,7 @@ import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 
 import { resolveSubtitleTracksToBlobs, type SubtitleTrack } from "@/features/downloads/helpers/subtitle-tracks.helper";
 import {
+  applySeedarrMoviTheme,
   cancelScheduledPreferredSubtitleApply,
   ensureCcMenuAvailable,
   ensureMoviPlayerRegistered,
@@ -181,8 +182,7 @@ export function Player({
         // and overwrites a later currentTime resume seek.
         if (resumeAt > 0) player.setAttribute("startat", String(resumeAt));
 
-        const primary = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
-        if (primary) player.setAttribute("themecolor", primary);
+        const primary = applySeedarrMoviTheme(player);
 
         player.style.width = "100%";
         if (tvImmersive) {
@@ -210,21 +210,7 @@ export function Player({
           format: "vtt" as const,
         }));
 
-        if (typeof player.source === "function") {
-          player.source({ video: { src }, subtitles });
-        } else {
-          for (const track of resolved.tracks) {
-            const el = document.createElement("track");
-            el.kind = "subtitles";
-            el.label = track.label;
-            el.srclang = track.srclang;
-            el.src = track.src;
-            el.default = track.default;
-            el.dataset.format = "vtt";
-            player.appendChild(el);
-          }
-          player.src = src;
-        }
+        player.source({ video: { src }, subtitles });
 
         const loopBtn = player.shadowRoot?.querySelector<HTMLElement>(".movi-loop-btn");
         if (loopBtn) loopBtn.style.display = "none";

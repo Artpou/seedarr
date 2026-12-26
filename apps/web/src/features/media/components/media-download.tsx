@@ -183,7 +183,7 @@ function DownloadEntry({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="space-y-3">
             <DownloadNetworkChart download={download} />
-            <div className="grid sm:grid-cols-2 gap-2">
+            <div className="flex w-full flex-col gap-2">
               <DownloadNetworkCard type="download" value={downloadSpeed} />
               <DownloadNetworkCard type="upload" value={uploadSpeed} />
               <DownloadNetworkCard type="peers" value={numPeers} />

@@ -1,16 +1,24 @@
-import { formatError } from "@seedarr/shared";
+import { formatError, VIDEO_EXTENSIONS } from "@seedarr/shared";
 
 import { logger } from "@/shared/helpers/logger.helper";
-import { resolveWithinDownloads } from "@/shared/helpers/path.helper";
+import {
+  listDownloadOwnedFilePaths,
+  ownedFileRelativePath,
+  pruneEmptyStagingParents,
+  resolveDownloadStagingPath,
+  resolveWithinDownloads,
+} from "@/shared/helpers/path.helper";
 
 import { activityFor } from "@/modules/activity/activity.service";
 import { downloadRepository } from "@/modules/download/download.repository";
+import type { Download } from "@/modules/download/download.schema";
 import { getOrganizedMediaRelativePath } from "@/modules/download/paths.helper";
 import { mediaRepository } from "@/modules/media/media.repository";
 import { moduleRepository } from "@/modules/module/module.repository";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
 import { waitUntilNoStreams } from "@/modules/streaming/lease/streaming-lease";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
+import { listSidecarSubtitlePaths, removeSidecarSubtitles } from "@/modules/subtitle/subtitle-path.helper";
 import fs from "node:fs/promises";
 import { torrentClient, UNMARK_DESTROYING_DELAY_MS } from "../webtorrent/webtorrent-manager";
 
@@ -39,7 +47,23 @@ async function resolveOrganizedTransferPath(dl: {
   }
 
   const basePath = mediaRow.type === "tv" ? paths.tvPath : paths.moviePath;
-  return getOrganizedMediaRelativePath(mediaRow, torrentName, basePath);
+  return getOrganizedMediaRelativePath(mediaRow, basePath);
+}
+
+async function listTransferLocalPaths(dl: Download): Promise<string[]> {
+  const paths = new Set<string>();
+  for (const ownedPath of listDownloadOwnedFilePaths(dl)) {
+    const stats = await fs.stat(ownedPath).catch(() => null);
+    if (!stats) continue;
+    paths.add(ownedPath);
+    if (stats.isFile() && VIDEO_EXTENSIONS.test(ownedPath)) {
+      for (const subtitlePath of await listSidecarSubtitlePaths(ownedPath)) paths.add(subtitlePath);
+    }
+  }
+  if (paths.size > 0) return [...paths];
+
+  const staging = resolveDownloadStagingPath(dl) ?? (dl.torrent?.name ? resolveWithinDownloads(dl.torrent.name) : null);
+  return staging ? [staging] : [];
 }
 
 /** Tear down any in-memory WebTorrent session for this download (files may already be gone). */
@@ -81,18 +105,25 @@ export async function runRemoteTransfer(
     if (!dl.torrent.done) throw new Error("Download is not complete");
 
     const torrentName = dl.torrent.name;
-    const localPath = resolveWithinDownloads(torrentName);
+    const localPaths = await listTransferLocalPaths(dl);
+    if (localPaths.length === 0) throw new Error("Download has no local files");
     const userId = dl.userId;
     const remotePath = await resolveOrganizedTransferPath(dl);
+    const mediaRow = await resolveMediaRow(dl.mediaId);
+    const videoFiles = localPaths.filter((filePath) => VIDEO_EXTENSIONS.test(filePath));
+    const storedRemoteLocation =
+      mediaRow?.type === "tv" && videoFiles.length === 1
+        ? `${remotePath.replace(/\/+$/, "")}/${ownedFileRelativePath(dl, videoFiles[0] ?? "")}`
+        : remotePath;
     const storageModuleId = await moduleRepository.getEnabledStorageModuleId();
 
     if (!dl.torrent.transferring) {
       await markTransferStarting(downloadId);
     }
 
-    if (options?.replace || dl.remoteLocation) {
-      logger.info("TRANSFER", `Replacing existing remote path: ${remotePath}`);
-      await remoteStorageService.remove(remotePath);
+    const shouldReplace = Boolean(options?.replace || dl.remoteLocation);
+    if (shouldReplace) {
+      logger.info("TRANSFER", `Replacing existing remote files under: ${remotePath}`);
     }
 
     logger.info("TRANSFER", `Transferring to remote: ${remotePath}`);
@@ -101,7 +132,7 @@ export async function runRemoteTransfer(
     let lastProgressAt = Date.now();
     let lastProgressBytes = 0;
 
-    await remoteStorageService.transferDirectory(localPath, remotePath, async (progress) => {
+    const reportProgress = async (progress: number) => {
       const now = Date.now();
       const elapsed = (now - lastProgressAt) / 1000;
       const currentBytes = progress * totalSize;
@@ -114,12 +145,27 @@ export async function runRemoteTransfer(
         transferProgress: progress,
         transferSpeed: Math.max(0, Math.round(speed)),
       });
-    });
+    };
+
+    for (const [index, localPath] of localPaths.entries()) {
+      const localStat = await fs.stat(localPath);
+      const remoteTarget = localStat.isFile()
+        ? `${remotePath.replace(/\/+$/, "")}/${ownedFileRelativePath(dl, localPath)}`
+        : remotePath;
+      if (shouldReplace && localStat.isFile()) {
+        await remoteStorageService.remove(remoteTarget);
+      } else if (shouldReplace && mediaRow?.type !== "tv") {
+        await remoteStorageService.remove(remotePath);
+      }
+      await remoteStorageService.transferDirectory(localPath, remoteTarget, async (progress) => {
+        await reportProgress((index + progress) / localPaths.length);
+      });
+    }
 
     await downloadRepository.updateTorrent(
       downloadId,
       { transferring: false, transferProgress: 1 },
-      { remoteLocation: remotePath, moduleStorageId: storageModuleId, error: null },
+      { remoteLocation: storedRemoteLocation, moduleStorageId: storageModuleId, error: null },
     );
 
     invalidateStreamSource(downloadId);
@@ -130,7 +176,11 @@ export async function runRemoteTransfer(
     if (shouldDeleteLocal) {
       await waitUntilNoStreams(downloadId);
       unloadTorrentSession(downloadId);
-      await fs.rm(localPath, { recursive: true, force: true });
+      for (const deletePath of localPaths) {
+        await fs.rm(deletePath, { recursive: true, force: true });
+        await removeSidecarSubtitles(deletePath);
+        await pruneEmptyStagingParents(deletePath);
+      }
       await downloadRepository.update(downloadId, { torrent: null });
       logger.info("TRANSFER", `Deleted local files and cleared torrent data: ${torrentName}`);
     } else {

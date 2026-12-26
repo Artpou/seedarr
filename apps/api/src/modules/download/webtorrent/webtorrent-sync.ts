@@ -2,13 +2,11 @@ import { formatError } from "@seedarr/shared";
 import type WebTorrent from "webtorrent";
 
 import { logger } from "@/shared/helpers/logger.helper";
-import { getDownloadFolderName, resolveTorrentStorePath, resolveWithinDownloads } from "@/shared/helpers/path.helper";
+import { getDownloadFolderName, resolveTorrentStorePath } from "@/shared/helpers/path.helper";
 
 import { downloadRepository } from "@/modules/download/download.repository";
 import type { TorrentLiveData, TvScope } from "@/modules/download/download.schema";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { handleDownloadComplete } from "../download-complete.helper";
 import { applyTorrentFilePolicy } from "../download-tv-scope.helper";
 import { handleTorrentUnloaded } from "../local/local-library-hardlink";
@@ -96,6 +94,8 @@ export function setupTorrentHandlers(
         liveData.downloadSpeed = 0;
         liveData.uploadSpeed = 0;
       }
+      if (current?.torrent?.path) liveData.path = current.torrent.path;
+      if (current?.torrent?.name) liveData.name = current.torrent.name;
       return { ...liveData, ...extraFields };
     });
   };
@@ -119,14 +119,7 @@ export function setupTorrentHandlers(
       invalidateStreamSource(downloadId);
       await syncDb(true, { done: true });
 
-      let dl = await downloadRepository.find(downloadId);
-
-      // Wrap single-file torrents into a folder so the layout is consistent.
-      if (torrent.files.length === 1 && torrent.name) {
-        const wrapped = await wrapSingleFileInFolder(downloadId, torrent.name, dl?.torrent ?? undefined);
-        if (wrapped) dl = await downloadRepository.find(downloadId);
-      }
-
+      const dl = await downloadRepository.find(downloadId);
       const torrentFolderName = (dl ? getDownloadFolderName(dl) : undefined) ?? torrent.name;
       if (!torrentFolderName) {
         logger.warn("WEBTORRENT", `Completed download ${downloadId} has no folder name; skipping post-complete hooks`);
@@ -160,52 +153,6 @@ export function setupTorrentHandlers(
     reapplyFilePolicyFromDb(torrent, downloadId);
     syncDb(true);
   }
-}
-
-/**
- * For single-file torrents, move `downloads/file.mkv` → `downloads/file/file.mkv`
- * so the on-disk layout is always a folder, consistent with multi-file torrents.
- * Updates `torrent.name` and `torrent.files[].path` in DB.
- */
-async function wrapSingleFileInFolder(
-  downloadId: string,
-  torrentName: string,
-  torrentData: TorrentLiveData | undefined,
-): Promise<boolean> {
-  const filePath = resolveWithinDownloads(torrentName);
-  try {
-    const stat = await fs.stat(filePath);
-    if (!stat.isFile()) return false;
-  } catch {
-    return false;
-  }
-
-  const ext = path.extname(torrentName);
-  const folderName = ext ? torrentName.slice(0, -ext.length) : torrentName;
-  const folderPath = resolveWithinDownloads(folderName);
-
-  try {
-    await fs.mkdir(folderPath, { recursive: true });
-    await fs.rename(filePath, path.join(folderPath, torrentName));
-  } catch (err) {
-    logger.error("WEBTORRENT", `Failed to wrap single file in folder: ${err}`);
-    return false;
-  }
-
-  if (torrentData) {
-    const updatedFiles = torrentData.files.map((f) => ({
-      ...f,
-      path: path.join(folderName, f.name),
-    }));
-    await downloadRepository.updateTorrent(downloadId, {
-      name: folderName,
-      path: resolveWithinDownloads(),
-      files: updatedFiles,
-    });
-  }
-
-  logger.info("WEBTORRENT", `Wrapped single file into folder: ${torrentName} → ${folderName}/`);
-  return true;
 }
 
 /**

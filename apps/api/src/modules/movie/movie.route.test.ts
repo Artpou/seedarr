@@ -120,6 +120,24 @@ describe("Movie Routes", () => {
     expect(body[0].title).toBe("Trending 1");
   });
 
+  const getTitle = async (id: number, details: Record<string, unknown>) => {
+    mockFetch.mockImplementation(async (input: string | URL | Request) =>
+      input.toString().includes(`/movie/${id}`)
+        ? mockResponse({ ...MOVIE_DETAILS, ...details, id })
+        : mockResponse({ description: [] }),
+    );
+    return (await bodyOf(await movieRoutes.request(`/${id}?locale=en-US`))).movie.title;
+  };
+  const alternative_titles = { titles: [{ iso_3166_1: "US", type: "", title: "Alternative" }] };
+
+  it("GET /:id - keeps the TMDB title over alternative titles", async () => {
+    expect(await getTitle(101, { original_language: "en", alternative_titles })).toBe("Detail Movie");
+  });
+
+  it("GET /:id - uses the US alternative title when TMDB has no translation", async () => {
+    expect(await getTitle(102, { original_language: "ja", alternative_titles })).toBe("Alternative");
+  });
+
   it("GET /discover - returns paginated results", async () => {
     mockFetch.mockImplementation(async (input: string | URL | Request) => {
       const url = input.toString();

@@ -20,8 +20,8 @@ export function PersonCard({ id, name, profile_path, role, type }: PersonCardPro
   const [imgError, setImgError] = useState(false);
 
   return (
-    <Link to="/person/$id" params={{ id: id.toString() }} className="block">
-      <Card className="group overflow-hidden gap-0 py-0 border-2 border-transparent transition-colors hover:border-primary">
+    <Link to="/person/$id" params={{ id: id.toString() }} className="block h-full">
+      <Card className="group h-full overflow-hidden gap-0 py-0 border-2 border-transparent transition-colors hover:border-primary">
         <div className="relative aspect-3/4 overflow-hidden bg-muted">
           {!imgError && !!profile_path ? (
             <img

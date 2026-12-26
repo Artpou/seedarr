@@ -1,10 +1,12 @@
 import { VIDEO_EXTENSIONS } from "@seedarr/shared";
 
+import { ownedFileRelativePath, resolveTorrentStorePath } from "@/shared/helpers/path.helper";
 import { pickLargestVideoFromEntries } from "@/shared/helpers/video-file.helper";
 
 import type { Download } from "@/modules/download/download.schema";
 import type { RemoteFileEntry } from "@/modules/storage-config/adapters/storage.adapter";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
+import path from "node:path";
 
 export interface ByteRange {
   start: number;
@@ -73,12 +75,12 @@ function pickLargestVideoFromRemoteFiles(files: RemoteFileEntry[]): RemoteFileEn
   return pickLargestVideoFromEntries(files) ?? null;
 }
 
-function relativeToTorrentRoot(download: Download, videoPath: string, fallbackName: string): string {
-  const torrentName = download.torrent?.name ?? "";
-  const rel = videoPath.replace(/\\/g, "/");
-  if (!torrentName) return rel || fallbackName;
-  if (rel === torrentName) return fallbackName;
-  return rel.startsWith(`${torrentName}/`) ? rel.slice(torrentName.length + 1) : rel || fallbackName;
+function remoteRelativeVideoPath(download: Download, videoPath: string, fallbackName: string): string {
+  try {
+    return ownedFileRelativePath(download, path.join(resolveTorrentStorePath(download), videoPath));
+  } catch {
+    return fallbackName;
+  }
 }
 
 /** Sync path using torrent.files metadata (may be null after local delete). */
@@ -93,7 +95,7 @@ function buildRemoteVideoInfo(download: Download, torrentRemotePath: string): Re
 
   if (!video) return null;
 
-  const relative = relativeToTorrentRoot(download, video.path, video.name);
+  const relative = remoteRelativeVideoPath(download, video.path, video.name);
   return {
     remotePath: `${torrentRemotePath}/${relative}`.replace(/\/+/g, "/"),
     size: video.length,

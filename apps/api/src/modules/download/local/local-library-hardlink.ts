@@ -1,12 +1,18 @@
 import { formatError } from "@seedarr/shared";
 
 import { logger } from "@/shared/helpers/logger.helper";
-import { getDownloadFolderName, resolveDownloadStagingPath } from "@/shared/helpers/path.helper";
+import {
+  getDownloadFolderName,
+  listDownloadOwnedFilePaths,
+  pruneEmptyStagingParents,
+  resolveDownloadStagingPath,
+} from "@/shared/helpers/path.helper";
 
 import { downloadRepository } from "@/modules/download/download.repository";
 import { getOrganizedMediaRelativePath } from "@/modules/download/paths.helper";
 import { mediaRepository } from "@/modules/media/media.repository";
 import { invalidateStreamSource } from "@/modules/streaming/streaming-cache.helper";
+import { listSidecarSubtitlePaths, removeSidecarSubtitles } from "@/modules/subtitle/subtitle-path.helper";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -108,14 +114,15 @@ export function listLibraryBaseCandidates(mediaType: "movie" | "tv"): string[] {
 }
 
 /** Target directory where completed downloads are hardlinked (same layout as transfer). */
-export function getHardlinkTargetDir(
-  media: { type: "movie" | "tv"; title: string; release_date: string | null },
-  torrentFolderName: string,
-): string | null {
+export function getHardlinkTargetDir(media: {
+  type: "movie" | "tv";
+  title: string;
+  release_date: string | null;
+}): string | null {
   const basePath = resolveLibraryBase(media.type);
   if (!basePath) return null;
 
-  const organized = getOrganizedMediaRelativePath(media, torrentFolderName, basePath);
+  const organized = getOrganizedMediaRelativePath(media, basePath);
   const targetDir = absoluteOrganizedPath(basePath, organized);
   assertSafePath(targetDir, "hardlink target");
 
@@ -127,6 +134,7 @@ export function getHardlinkTargetDir(
 }
 
 async function hardlinkOrCopyOnExdev(src: string, dest: string): Promise<{ exdev: boolean }> {
+  if (path.resolve(src) === path.resolve(dest)) return { exdev: false };
   await fs.mkdir(path.dirname(dest), { recursive: true });
   try {
     await fs.unlink(dest);
@@ -147,12 +155,48 @@ async function hardlinkOrCopyOnExdev(src: string, dest: string): Promise<{ exdev
   }
 }
 
+async function hardlinkOwnedFiles(
+  ownedPaths: string[],
+  stagingPath: string | null,
+  targetDir: string,
+): Promise<{ count: number; hasExdev: boolean }> {
+  const files: { src: string; dest: string }[] = [];
+  const stagingIsDir = stagingPath ? (await fs.stat(stagingPath).catch(() => null))?.isDirectory() === true : false;
+
+  for (const src of ownedPaths) {
+    const stats = await fs.stat(src).catch(() => null);
+    if (!stats?.isFile()) continue;
+    const relative =
+      stagingIsDir && stagingPath && src.startsWith(`${stagingPath}${path.sep}`)
+        ? path.relative(stagingPath, src)
+        : path.basename(src);
+    if (isUnsafeRelativePath(relative)) {
+      throw new Error(`Unsafe relative path under download: ${relative}`);
+    }
+    const dest = path.join(targetDir, relative);
+    if (path.resolve(src) !== path.resolve(dest)) files.push({ src, dest });
+
+    for (const subSrc of await listSidecarSubtitlePaths(src)) {
+      const subDest = path.join(targetDir, path.dirname(relative), path.basename(subSrc));
+      if (path.resolve(subSrc) !== path.resolve(subDest)) files.push({ src: subSrc, dest: subDest });
+    }
+  }
+
+  let hasExdev = false;
+  for (const file of files) {
+    const res = await hardlinkOrCopyOnExdev(file.src, file.dest);
+    if (res.exdev) hasExdev = true;
+  }
+  return { count: files.length, hasExdev };
+}
+
 async function hardlinkTree(localPath: string, targetDir: string): Promise<{ count: number; hasExdev: boolean }> {
   const stats = await fs.stat(localPath);
   const files: { src: string; dest: string }[] = [];
 
   if (stats.isFile()) {
-    files.push({ src: localPath, dest: path.join(targetDir, path.basename(localPath)) });
+    const dest = path.join(targetDir, path.basename(localPath));
+    if (path.resolve(localPath) !== path.resolve(dest)) files.push({ src: localPath, dest });
   } else {
     const entries = await fs.readdir(localPath, { withFileTypes: true, recursive: true });
     for (const entry of entries) {
@@ -162,7 +206,8 @@ async function hardlinkTree(localPath: string, targetDir: string): Promise<{ cou
       if (isUnsafeRelativePath(relative)) {
         throw new Error(`Unsafe relative path under download: ${relative}`);
       }
-      files.push({ src, dest: path.join(targetDir, relative) });
+      const dest = path.join(targetDir, relative);
+      if (path.resolve(src) !== path.resolve(dest)) files.push({ src, dest });
     }
   }
 
@@ -212,15 +257,18 @@ export async function tryLocalLibraryHardlink(downloadId: string, torrentNameHin
   const mediaRow = await mediaRepository.find(mediaId);
   if (!mediaRow || (mediaRow.type !== "movie" && mediaRow.type !== "tv")) return false;
 
-  const resolvedTarget = getHardlinkTargetDir(mediaRow, torrentFolderName);
+  const resolvedTarget = getHardlinkTargetDir(mediaRow);
   if (!resolvedTarget) return false;
 
+  const ownedPaths = dl ? listDownloadOwnedFilePaths(dl) : [];
   const localPath =
     (dl ? resolveDownloadStagingPath(dl) : null) ??
     resolveDownloadStagingPath({ torrent: { name: torrentFolderName } });
-  if (!localPath) return false;
+  if (ownedPaths.length === 0 && !localPath) return false;
 
-  const { count, hasExdev } = await hardlinkTree(localPath, resolvedTarget);
+  const { count, hasExdev } = dl?.torrent?.files?.length
+    ? await hardlinkOwnedFiles(ownedPaths, localPath, resolvedTarget)
+    : await hardlinkTree(localPath as string, resolvedTarget);
   logger.info(
     "HARDLINK",
     `Linked ${count} file(s) for "${torrentFolderName}" -> ${resolvedTarget}${hasExdev ? " (fallback to copy on EXDEV)" : ""}`,
@@ -252,16 +300,18 @@ export async function removeHardlinkStaging(downloadId: string, torrentNameHint?
   }
 
   try {
-    const localPath =
-      resolveDownloadStagingPath(dl ?? { torrent: null, remoteLocation: null }) ??
-      (torrentNameHint ? resolveDownloadStagingPath({ torrent: { name: torrentNameHint } }) : null);
-    if (!localPath) {
+    const ownedPaths = dl ? listDownloadOwnedFilePaths(dl) : [];
+    if (ownedPaths.length === 0) {
       logger.warn("HARDLINK", `Cannot remove staging for download ${downloadId}: path not found`);
       return;
     }
-    await fs.rm(localPath, { recursive: true, force: true });
+    for (const localPath of ownedPaths) {
+      await fs.rm(localPath, { recursive: true, force: true });
+      await removeSidecarSubtitles(localPath);
+      await pruneEmptyStagingParents(localPath);
+    }
     invalidateStreamSource(downloadId);
-    logger.info("HARDLINK", `Removed staging files after unload for "${torrentFolderName}" (${localPath})`);
+    logger.info("HARDLINK", `Removed staging files after unload for "${torrentFolderName}"`);
   } catch (err: unknown) {
     logger.warn("HARDLINK", `Failed to remove staging files for "${torrentFolderName}": ${formatError(err)}`);
   }

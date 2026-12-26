@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
-import { ArrowSquareOutIcon, MapPinIcon } from "@phosphor-icons/react";
+import { MapPinIcon } from "@phosphor-icons/react";
 import type { TMDBPersonDetails } from "@seedarr/sdk";
 
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
 import { MediaBadgeLabel } from "@/features/media/components/badge/media-badge-label";
+import { ImdbLogo, LetterboxdLogo, TmdbLogo } from "@/features/media/components/rating/rating-source-logo";
 
 interface PersonInfoProps {
   person: TMDBPersonDetails;
@@ -37,6 +37,19 @@ function formatBirthday(birthday: string | null, deathday: string | null): strin
 
   const age = Math.floor((Date.now() - birth.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
   return `${birthLabel} (${age})`;
+}
+
+/** Letterboxd has no lookup by TMDB id for people: its pages are named after the person. */
+function getLetterboxdPersonUrl(person: TMDBPersonDetails): string {
+  const slug = person.name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/['’.]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const role = person.known_for_department === "Directing" ? "director" : "actor";
+  return `https://letterboxd.com/${role}/${slug}/`;
 }
 
 export function PersonInfo({ person }: PersonInfoProps) {
@@ -78,36 +91,23 @@ export function PersonInfo({ person }: PersonInfoProps) {
       {biography && (
         <div className="space-y-2">
           <p className="text-sm font-medium leading-relaxed whitespace-pre-line">{displayedBio}</p>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-4">
             {isLongBio && (
               <Button variant="secondary" onClick={() => setExpanded((v) => !v)}>
                 {expanded ? <Trans>Show less</Trans> : <Trans>Read more</Trans>}
               </Button>
             )}
             {person.imdb_id && (
-              <Badge variant="secondary" className="text-md px-2 py-1">
-                <a
-                  href={`https://www.imdb.com/name/${person.imdb_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2"
-                >
-                  <Trans>IMDb</Trans>
-                  <ArrowSquareOutIcon className="size-4" />
-                </a>
-              </Badge>
-            )}
-            <Badge variant="secondary" className="text-md px-2 py-1">
-              <a
-                href={`https://www.themoviedb.org/person/${person.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2"
-              >
-                <Trans>TMDB</Trans>
-                <ArrowSquareOutIcon className="size-4" />
+              <a href={`https://www.imdb.com/name/${person.imdb_id}`} target="_blank" rel="noopener noreferrer">
+                <ImdbLogo className="h-7" />
               </a>
-            </Badge>
+            )}
+            <a href={`https://www.themoviedb.org/person/${person.id}`} target="_blank" rel="noopener noreferrer">
+              <TmdbLogo className="h-7" />
+            </a>
+            <a href={getLetterboxdPersonUrl(person)} target="_blank" rel="noopener noreferrer">
+              <LetterboxdLogo />
+            </a>
           </div>
         </div>
       )}

@@ -34,9 +34,8 @@ export function injectTvMoviControlFocusStyle(player: MoviPlayerHandle, ringColo
   const root = player.shadowRoot;
   if (!root || root.getElementById("seedarr-tv-movi-focus-style")) return;
 
-  const fromTheme = player.getAttribute("themecolor")?.trim();
   const fromDoc = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
-  const ring = ringColor || fromTheme || fromDoc || "#4ade80";
+  const ring = ringColor || fromDoc || "#4ade80";
 
   const style = document.createElement("style");
   style.id = "seedarr-tv-movi-focus-style";

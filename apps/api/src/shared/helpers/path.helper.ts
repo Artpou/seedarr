@@ -38,52 +38,61 @@ export function getDownloadFolderName(download: DownloadPathSource): string | un
   return remote.split("/").pop()?.trim() || undefined;
 }
 
-/**
- * Absolute on-disk folder for a download under DOWNLOADS_PATH (WebTorrent store root).
- * Uses torrent.path + first file segment when TV staging nests under a show folder.
- */
-/** Paths to remove on disk when deleting a local torrent (most specific first). */
-export function collectDownloadDeletePaths(download: DownloadPathSource): string[] {
-  const paths = new Set<string>();
-  const primary = resolveDownloadStagingPath(download);
-  if (primary) paths.add(primary);
-
+/** Absolute paths of files that belong to this download (torrent files, else staging). */
+export function listDownloadOwnedFilePaths(download: DownloadPathSource): string[] {
   const torrent = download.torrent;
-  if (!torrent) return [...paths];
-
-  const downloadsRoot = getDownloadsRoot();
-  const storeBase = torrent.path ? path.resolve(torrent.path) : downloadsRoot;
-  const withinDownloads = storeBase === downloadsRoot || storeBase.startsWith(`${downloadsRoot}${path.sep}`);
-  if (!withinDownloads) return [...paths];
-
-  if (storeBase !== downloadsRoot) {
-    paths.add(storeBase);
-  }
-
-  for (const file of torrent.files ?? []) {
-    const normalized = file.path.replace(/\\/g, "/");
-    if (!normalized.includes("/")) continue;
-    const top = normalized.split("/")[0];
-    if (top) {
+  if (torrent?.files?.length) {
+    let storeBase: string;
+    try {
+      storeBase = resolveTorrentStorePath(download);
+    } catch {
+      return [];
+    }
+    const paths: string[] = [];
+    for (const file of torrent.files) {
+      const relative = file.path.replace(/\\/g, "/");
+      if (!relative || relative.split("/").includes("..")) continue;
       try {
-        paths.add(assertWithinDownloadsPath(path.join(storeBase, top)));
+        paths.push(assertWithinDownloadsPath(path.join(storeBase, relative)));
       } catch {
         // skip invalid
       }
     }
+    return paths;
   }
 
-  const torrentName = torrent.name?.trim();
-  if (torrentName) {
+  const staging = resolveDownloadStagingPath(download);
+  return staging ? [staging] : [];
+}
+
+/** Paths to remove on disk when deleting a local torrent (most specific first). */
+export function collectDownloadDeletePaths(download: DownloadPathSource): string[] {
+  return [...new Set(listDownloadOwnedFilePaths(download))].sort((a, b) => b.length - a.length);
+}
+
+/** Path of an owned file relative to the download staging folder (keeps pack subfolders). */
+export function ownedFileRelativePath(download: DownloadPathSource, absolutePath: string): string {
+  const staging = resolveDownloadStagingPath(download);
+  if (staging) {
+    const relative = path.relative(path.resolve(staging), path.resolve(absolutePath)).replace(/\\/g, "/");
+    if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) return relative;
+  }
+  return path.basename(absolutePath);
+}
+
+export async function pruneEmptyStagingParents(deletedPath: string): Promise<void> {
+  const root = getDownloadsRoot();
+  let dir = path.dirname(deletedPath);
+  while (dir !== root && dir.startsWith(`${root}${path.sep}`)) {
     try {
-      const byName = path.basename(storeBase) === torrentName ? storeBase : path.join(storeBase, torrentName);
-      paths.add(assertWithinDownloadsPath(byName));
+      const entries = await fs.readdir(dir);
+      if (entries.length > 0) break;
+      await fs.rmdir(dir);
+      dir = path.dirname(dir);
     } catch {
-      // skip
+      break;
     }
   }
-
-  return [...paths].sort((a, b) => b.length - a.length);
 }
 
 function assertWithinDownloadsPath(resolvedPath: string): string {
@@ -91,13 +100,25 @@ function assertWithinDownloadsPath(resolvedPath: string): string {
   return resolvedPath;
 }
 
-/** WebTorrent `client.add` path (TV: `downloads/Show (year)`; movies: downloads root). */
+/** `./downloads` is the downloads root, even when DOWNLOADS_PATH points elsewhere. */
+function resolveRelativeTorrentStorePath(fromTorrentPath: string): string {
+  const root = getDownloadsRoot();
+  const fromCwd = path.resolve(fromTorrentPath);
+  if (fromCwd === root || fromCwd.startsWith(`${root}${path.sep}`)) return fromCwd;
+
+  const normalized = fromTorrentPath.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+  if (normalized === "downloads") return root;
+
+  return path.resolve(root, fromTorrentPath);
+}
+
+/** WebTorrent `client.add` path (`downloads/Title (year)`). */
 export function resolveTorrentStorePath(download: DownloadPathSource): string {
   const fromTorrentPath = download.torrent?.path?.trim();
   if (fromTorrentPath) {
     const resolved = path.isAbsolute(fromTorrentPath)
       ? path.resolve(fromTorrentPath)
-      : path.resolve(getDownloadsRoot(), fromTorrentPath);
+      : resolveRelativeTorrentStorePath(fromTorrentPath);
     return assertWithinDownloadsPath(resolved);
   }
   return getDownloadsRoot();
@@ -107,7 +128,12 @@ export function resolveDownloadStagingPath(download: DownloadPathSource): string
   const torrent = download.torrent;
   if (torrent) {
     const downloadsRoot = getDownloadsRoot();
-    const storeBase = torrent.path ? path.resolve(torrent.path) : downloadsRoot;
+    let storeBase: string;
+    try {
+      storeBase = resolveTorrentStorePath(download);
+    } catch {
+      storeBase = "";
+    }
     const withinDownloads = storeBase === downloadsRoot || storeBase.startsWith(`${downloadsRoot}${path.sep}`);
     if (withinDownloads) {
       const firstFilePath = torrent.files?.[0]?.path?.replace(/\\/g, "/");
@@ -148,15 +174,6 @@ export function resolveDownloadStagingPath(download: DownloadPathSource): string
   } catch {
     return null;
   }
-}
-
-export function requireDownloadFolderName(download: {
-  torrent?: { name?: string | null } | null;
-  remoteLocation?: string | null;
-}): string {
-  const name = getDownloadFolderName(download);
-  if (!name) throw new BadRequestError("Download has no folder name");
-  return name;
 }
 
 export function resolveWithinDownloads(...segments: string[]): string {

@@ -269,6 +269,185 @@ describe("remote-sync.service", () => {
     expect(moveFile).toHaveBeenCalled();
   });
 
+  it("runManualSync links an existing torrent instead of creating a second row", async () => {
+    fetchTmdbById.mockResolvedValue({ id: 10378, title: "Big Buck Bunny", release_date: "2008-05-20" });
+    testDbRef.current
+      .insert(media)
+      .values({ id: 10378, type: "movie", title: "Big Buck Bunny", imdbId: "tt1254207" })
+      .run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-torrent",
+        userId: user.id,
+        mediaId: 10378,
+        remoteLocation: null,
+        torrent: sampleTorrent({ name: "bbb_sunflower_1080p_30fps_normal", done: true }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    await runManualSync(user.id, {
+      mediaId: 10378,
+      type: "movie",
+      remotePath: "/downloads/bbb_sunflower_1080p_30fps_normal",
+    });
+
+    const rows = await testDbRef.current.query.download.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe("dl-torrent");
+    expect(rows[0]?.remoteLocation).toBe("/downloads/bbb_sunflower_1080p_30fps_normal");
+  });
+
+  it("runRemoteSync does not attach a Show (year) folder to episode downloads", async () => {
+    getSyncRoots.mockResolvedValue({
+      moviePath: "/library/Movies",
+      tvPath: "/library/Series",
+      storageModuleId: null,
+      local: true,
+    });
+    testDbRef.current.insert(media).values({ id: 1396, type: "tv", title: "Show", imdbId: "tt1396" }).run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-e1",
+        userId: user.id,
+        mediaId: 1396,
+        remoteLocation: null,
+        torrent: sampleTorrent({
+          name: "Show (2020)",
+          done: true,
+          files: [{ name: "Show.S01E01.mkv", path: "Show.S01E01.mkv", length: 3, downloaded: 3, progress: 1 }],
+        }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    listDirectories.mockImplementation(async (base: string) => {
+      if (base === "/library/Series") {
+        return [{ name: "Show (2020)", path: "/library/Series/Show (2020)", type: "directory" }];
+      }
+      return [];
+    });
+    searchTmdbByTitle.mockResolvedValue({ id: 1396, name: "Show", first_air_date: "2020-01-01" });
+    fetchTmdbById.mockResolvedValue({ id: 1396, name: "Show", first_air_date: "2020-01-01" });
+
+    await runRemoteSync(user.id);
+
+    const episodeOne = await testDbRef.current.query.download.findFirst({ where: eq(download.id, "dl-e1") });
+    expect(episodeOne?.remoteLocation).toBeNull();
+    expect(await testDbRef.current.query.download.findMany()).toHaveLength(1);
+  });
+
+  it("runRemoteSync does not insert a second movie row when the film is already linked", async () => {
+    getSyncRoots.mockResolvedValue({
+      moviePath: "/library/Movies",
+      tvPath: "/library/Series",
+      storageModuleId: null,
+      local: true,
+    });
+    testDbRef.current.insert(media).values({ id: 123, type: "movie", title: "Dune", imdbId: "tt1160419" }).run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-dune",
+        userId: user.id,
+        mediaId: 123,
+        remoteLocation: "/library/Movies/Dune.2021.1080p",
+        torrent: sampleTorrent({ name: "Dune.2021.1080p", done: true }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    listDirectories.mockImplementation(async (base: string) => {
+      if (base === "/library/Movies") {
+        return [{ name: "Dune (2021)", path: "/library/Movies/Dune (2021)", type: "directory" }];
+      }
+      return [];
+    });
+    searchTmdbByTitle.mockResolvedValue({ id: 123, title: "Dune", release_date: "2021-01-01" });
+
+    const result = await runRemoteSync(user.id);
+    expect(result.skipped).toBe(1);
+
+    const rows = await testDbRef.current.query.download.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe("dl-dune");
+  });
+
+  it("runRemoteSync does not attach a TV episode path to another episode download", async () => {
+    getSyncRoots.mockResolvedValue({
+      moviePath: "/library/Movies",
+      tvPath: "/library/Series",
+      storageModuleId: null,
+      local: true,
+    });
+    testDbRef.current.insert(media).values({ id: 1396, type: "tv", title: "Show", imdbId: "tt1396" }).run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-e1",
+        userId: user.id,
+        mediaId: 1396,
+        remoteLocation: null,
+        torrent: sampleTorrent({ name: "Show.S01E01.mkv", done: true }),
+        createdAt: new Date(),
+      })
+      .run();
+
+    listDirectories.mockImplementation(async (base: string) => {
+      if (base === "/library/Series") {
+        return [{ name: "Show.S01E02.mkv", path: "/library/Series/Show.S01E02.mkv", type: "file" }];
+      }
+      return [];
+    });
+    searchTmdbByTitle.mockResolvedValue({ id: 1396, name: "Show", first_air_date: "2008-01-20" });
+    fetchTmdbById.mockResolvedValue({ id: 1396, name: "Show", first_air_date: "2008-01-20" });
+
+    await runRemoteSync(user.id);
+
+    const episodeOne = await testDbRef.current.query.download.findFirst({ where: eq(download.id, "dl-e1") });
+    expect(episodeOne?.remoteLocation).toBeNull();
+    const rows = await testDbRef.current.query.download.findMany();
+    expect(rows).toHaveLength(2);
+  });
+
+  it("runRemoteSync imports a remake even when the same title is already in the library", async () => {
+    getSyncRoots.mockResolvedValue({
+      moviePath: "/library/Movies",
+      tvPath: "/library/Series",
+      storageModuleId: null,
+      local: true,
+    });
+    testDbRef.current.insert(media).values({ id: 1, type: "movie", title: "Dune", imdbId: "tt1" }).run();
+    testDbRef.current
+      .insert(download)
+      .values({
+        id: "dl-old",
+        userId: user.id,
+        mediaId: 1,
+        remoteLocation: "/library/Movies/Dune (1984)",
+        torrent: null,
+        createdAt: new Date(),
+      })
+      .run();
+
+    listDirectories.mockImplementation(async (base: string) => {
+      if (base === "/library/Movies") {
+        return [{ name: "Dune (2021)", path: "/library/Movies/Dune (2021)", type: "directory" }];
+      }
+      return [];
+    });
+    searchTmdbByTitle.mockResolvedValue({ id: 438631, title: "Dune", release_date: "2021-01-01" });
+
+    const result = await runRemoteSync(user.id);
+    expect(result.synced).toBe(1);
+
+    const rows = await testDbRef.current.query.download.findMany();
+    expect(rows).toHaveLength(2);
+    expect(rows.some((row) => row.mediaId === 438631)).toBe(true);
+  });
+
   it("runManualSync is idempotent for same remote path", async () => {
     fetchTmdbById.mockResolvedValue({ id: 55, title: "Manual Film", release_date: "2020-01-01" });
     await runManualSync(user.id, { mediaId: 55, type: "movie", remotePath: "movies/Manual.mkv" });
