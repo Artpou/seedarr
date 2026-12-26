@@ -9,13 +9,15 @@ import { AuthenticatedService } from "@/shared/services/authenticated.service";
 import { downloadRepository } from "@/modules/download/download.repository";
 import type { Download } from "@/modules/download/download.schema";
 import { resolveDownloadLocalVideo } from "@/modules/download/paths.helper";
+import { largestVideo } from "@/modules/download/stored-files.helper";
 import { findLargestVideoFile } from "@/modules/download/webtorrent/webtorrent.service";
 import { torrentClient } from "@/modules/download/webtorrent/webtorrent-manager";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { acquireStreamLease } from "./lease/streaming-lease";
-import { type ByteRange, buildStreamHeaders, parseRangeHeader, resolveRemoteVideoInfo } from "./streaming.helper";
+import { type ByteRange, buildStreamHeaders, parseRangeHeader } from "./streaming.helper";
 import {
   getCachedStreamSource,
   invalidateStreamSource,
@@ -120,36 +122,20 @@ export class StreamingService extends AuthenticatedService {
   // --- Private: source resolution ---
 
   private async computeSourceInfo(download: Download): Promise<StreamSourceInfo | undefined> {
-    if (download.remoteLocation && download.moduleStorageId) {
-      const remote = await this.tryRemoteSource(download);
-      if (remote) return remote;
-    }
-
-    if (download.torrent?.done) {
-      const fromDisk = await this.resolveFromDisk(download);
-      if (fromDisk) return fromDisk;
-    }
-
-    const activeTorrent = torrentClient.getActiveTorrent(download.id);
+    const activeTorrent = download.torrent?.done ? undefined : torrentClient.getActiveTorrent(download.id);
     if (activeTorrent) {
       const videoFile = findLargestVideoFile(activeTorrent);
       if (!videoFile) return undefined;
       return { size: videoFile.length, fileName: videoFile.name, hasTorrentFile: true };
     }
 
-    return this.resolveFromDisk(download);
+    return (await this.resolveFromDisk(download)) ?? this.resolveFromRemote(download);
   }
 
-  private async tryRemoteSource(item: Download): Promise<StreamSourceInfo | undefined> {
-    if (!item.remoteLocation) return undefined;
-    try {
-      const info = await resolveRemoteVideoInfo(item, item.remoteLocation);
-      if (!info) return undefined;
-      return { size: info.size, fileName: info.fileName, remotePath: info.remotePath, isRemote: true };
-    } catch (error) {
-      logger.warn("STREAM", `Remote source resolve failed: ${error}`);
-      return undefined;
-    }
+  private resolveFromRemote(download: Download): StreamSourceInfo | undefined {
+    const video = largestVideo(download.remoteFiles);
+    if (!video) return undefined;
+    return { size: video.size, fileName: path.posix.basename(video.path), remotePath: video.path, isRemote: true };
   }
 
   private async resolveFromDisk(download: Download): Promise<StreamSourceInfo | undefined> {
@@ -158,7 +144,7 @@ export class StreamingService extends AuthenticatedService {
     return { size: local.size, fileName: local.fileName, filePath: local.filePath };
   }
 
-  /** Staging may be removed after hardlink (HARDLINK_REMOVE_SOURCE); torrent session may be unloaded. */
+  /** The downloads copy is released once the library has it; torrent session may be unloaded. */
   private async isSourceStillValid(download: Download, source: StreamSourceInfo): Promise<boolean> {
     if (source.isRemote || source.remotePath) return true;
 

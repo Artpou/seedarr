@@ -22,7 +22,9 @@ describe("StreamingSubtitleService", () => {
     await fs.rm(tmpRoot, { recursive: true, force: true });
   });
 
-  const download = (name: string, files: { name: string; path: string; length: number }[] = []): Download =>
+  const file = (relative: string) => [{ name: path.basename(relative), path: relative, length: 1 }];
+
+  const download = (name: string, files = file(`${name}/${name}.mkv`)): Download =>
     ({
       id: "dl-1",
       userId: "user-1",
@@ -36,11 +38,9 @@ describe("StreamingSubtitleService", () => {
     await fs.writeFile(path.join(folder, "Movie.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nHi\n");
     await fs.writeFile(path.join(folder, "Movie.mkv"), "video");
 
-    const result = await service.listExternalSubtitles(
-      download("Movie", [{ name: "Movie.mkv", path: "Movie.mkv", length: 1 }]),
-    );
+    const result = await service.listExternalSubtitles(download("Movie"));
 
-    expect(result.paths).toEqual(["Movie/Movie.en.srt"]);
+    expect(result.paths).toEqual(["Movie.en.srt"]);
   });
 
   it("lists sidecar subtitles next to a movie in Title (year)", async () => {
@@ -60,7 +60,7 @@ describe("StreamingSubtitleService", () => {
       createdAt: new Date(),
     } as Download);
 
-    expect(result.paths).toEqual(["Dune (2021)/Dune.en.srt"]);
+    expect(result.paths).toEqual(["Dune.en.srt"]);
   });
 
   it("lists only matching sidecar subtitles for a single file at the downloads root", async () => {
@@ -68,19 +68,16 @@ describe("StreamingSubtitleService", () => {
     await fs.writeFile(path.join(tmpRoot, "Movie.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nHi\n");
     await fs.writeFile(path.join(tmpRoot, "Other.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nNo\n");
 
-    const result = await service.listExternalSubtitles(
-      download("Movie.mkv", [{ name: "Movie.mkv", path: "Movie.mkv", length: 1 }]),
-    );
+    const result = await service.listExternalSubtitles(download("Movie.mkv", file("Movie.mkv")));
 
     expect(result.paths).toEqual(["Movie.en.srt"]);
   });
 
-  it("returns empty paths when download has no folder name", async () => {
+  it("returns empty paths when the download has no files", async () => {
     const result = await service.listExternalSubtitles({
       id: "dl-1",
       userId: "u",
       torrent: null,
-      remoteLocation: null,
       createdAt: new Date(),
     } as Download);
     expect(result.paths).toEqual([]);

@@ -1,4 +1,4 @@
-import { formatError, VIDEO_EXTENSIONS } from "@seedarr/shared";
+import { formatError } from "@seedarr/shared";
 
 import { NotFoundError, UnauthorizedError } from "@/shared/errors/error";
 import { verifyToken } from "@/shared/helpers/crypto.helper";
@@ -7,8 +7,8 @@ import { logger } from "@/shared/helpers/logger.helper";
 import { downloadRepository } from "@/modules/download/download.repository";
 import type { Download } from "@/modules/download/download.schema";
 import { resolveDownloadLocalVideo } from "@/modules/download/paths.helper";
+import { largestVideo } from "@/modules/download/stored-files.helper";
 import { remoteStorageService } from "@/modules/storage-config/remote/remote-storage.service";
-import { resolveRemoteVideoInfo } from "@/modules/streaming/streaming.helper";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -28,48 +28,30 @@ export function assertDownloadFileToken(token: string, downloadId: string): { us
   return { userId: payload.userId };
 }
 
-/** Verify a remote video actually exists and is readable (list + size > 0). */
+/** Verify the server copy is still there and readable. */
 async function resolveReadableRemoteFile(item: Download): Promise<DownloadableFile | null> {
-  if (!item.remoteLocation) return null;
+  const video = largestVideo(item.remoteFiles);
+  if (!video) return null;
 
   try {
-    const info = await resolveRemoteVideoInfo(item, item.remoteLocation);
-    if (!info) return null;
-
-    const files = await remoteStorageService.listFiles(item.remoteLocation);
-    const videos = files
-      .filter((f) => VIDEO_EXTENSIONS.test(f.name) && f.length > 0)
-      .sort((a, b) => b.length - a.length);
-    const matched =
-      videos.find(
-        (f) => f.name === info.fileName || info.remotePath.endsWith(`/${f.path}`) || info.remotePath.endsWith(f.name),
-      ) ?? videos[0];
-
-    if (!matched) return null;
-
-    const remotePath = VIDEO_EXTENSIONS.test(item.remoteLocation.split("/").pop() ?? "")
-      ? item.remoteLocation
-      : `${item.remoteLocation.replace(/\/+$/, "")}/${matched.path}`.replace(/\/+/g, "/");
-
-    return { fileName: matched.name, size: matched.length, remotePath };
+    const [found] = await remoteStorageService.listFiles(video.path);
+    if (!found?.length) return null;
+    return { fileName: path.posix.basename(video.path), size: found.length, remotePath: video.path };
   } catch (error) {
     logger.warn("DOWNLOAD", `Remote file verify failed for ${item.id}: ${formatError(error)}`);
     return null;
   }
 }
 
-/**
- * Resolve a downloadable attachment by id.
- * Prefers a verified remote file, otherwise a completed local torrent file.
- */
+/** Resolve a downloadable attachment by id: the local copy, else the server copy. */
 export async function getDownloadableFile(id: string): Promise<DownloadableFile> {
   const item = await downloadRepository.get(id);
 
-  const remote = await resolveReadableRemoteFile(item);
-  if (remote) return remote;
-
   const local = await resolveDownloadLocalVideo(item);
   if (local && local.size > 0) return { fileName: local.fileName, size: local.size, filePath: local.filePath };
+
+  const remote = await resolveReadableRemoteFile(item);
+  if (remote) return remote;
 
   throw new NotFoundError("Downloadable file");
 }

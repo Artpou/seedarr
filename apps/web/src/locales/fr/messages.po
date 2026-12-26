@@ -69,7 +69,7 @@ msgstr ""
 
 #. placeholder {0}: tv.number_of_seasons
 #. placeholder {1}: tv.number_of_episodes
-#: src/features/media/components/sheet/media-sheet-info.tsx:58
+#: src/features/media/components/sheet/media-sheet-info.tsx:61
 msgid "{0} seasons · {1} episodes"
 msgstr "{0} saisons · {1} épisodes"
 
@@ -112,7 +112,7 @@ msgstr "Interprétation ({0})"
 msgid "Action"
 msgstr "Action"
 
-#: src/features/media/components/media-server.tsx:77
+#: src/features/media/components/media-server.tsx:69
 msgid "Actions"
 msgstr "Actions"
 
@@ -146,7 +146,7 @@ msgstr ""
 msgid "Add subtitle {0}"
 msgstr ""
 
-#: src/features/player/components/player.tsx:273
+#: src/features/player/components/player.tsx:259
 msgid "Add subtitles"
 msgstr ""
 
@@ -289,7 +289,7 @@ msgstr "Sous-titres disponibles"
 msgid "Back"
 msgstr "Retour"
 
-#: src/features/downloads/download-play-view.tsx:345
+#: src/features/downloads/download-play-view.tsx:341
 msgid "Back to media"
 msgstr ""
 
@@ -335,13 +335,13 @@ msgstr "Annuler"
 msgid "Cancel request"
 msgstr "Annuler la demande"
 
+#: src/features/request/components/request-status-badge.tsx:27
+msgid "Cancelled"
+msgstr "Annulé"
+
 #. js-lingui-explicit-id
 #: src/features/request/components/request-tabs.tsx:29
 msgid "request-status.cancelled"
-msgstr "Annulé"
-
-#: src/features/request/components/request-status-badge.tsx:27
-msgid "Cancelled"
 msgstr "Annulé"
 
 #: src/features/settings/settings-general-view.tsx:196
@@ -366,7 +366,7 @@ msgstr ""
 #: src/features/media/components/button/media-button-more.tsx:106
 #: src/features/media/components/button/media-button-more.tsx:145
 #: src/features/media/components/card/media-card-menu.tsx:85
-#: src/features/media/components/media-server.tsx:86
+#: src/features/media/components/media-server.tsx:78
 #: src/features/media/components/modal/media-search-modal.tsx:72
 msgid "Change media"
 msgstr "Changer le média"
@@ -463,11 +463,11 @@ msgstr "Impossible d'ajouter le sous-titre"
 msgid "Could not cancel request"
 msgstr "Impossible d'annuler la demande"
 
-#: src/features/downloads/hooks/download.queries.ts:129
+#: src/features/downloads/hooks/download.queries.ts:124
 msgid "Could not delete download"
 msgstr "Impossible de supprimer le téléchargement"
 
-#: src/features/downloads/hooks/download.queries.ts:140
+#: src/features/downloads/hooks/download.queries.ts:135
 msgid "Could not delete downloads"
 msgstr "Impossible de supprimer les téléchargements"
 
@@ -475,7 +475,7 @@ msgstr "Impossible de supprimer les téléchargements"
 msgid "Could not delete request"
 msgstr "Impossible de supprimer la demande"
 
-#: src/features/downloads/hooks/download.queries.ts:196
+#: src/features/downloads/hooks/download.queries.ts:191
 msgid "Could not download file"
 msgstr "Impossible de télécharger le fichier"
 
@@ -495,7 +495,7 @@ msgstr ""
 msgid "Could not load module"
 msgstr ""
 
-#: src/features/downloads/download-play-view.tsx:292
+#: src/features/downloads/download-play-view.tsx:288
 msgid "Could not load the video stream. Check that the file is still available."
 msgstr "Impossible de charger le flux vidéo. Vérifiez que le fichier est toujours disponible."
 
@@ -503,7 +503,7 @@ msgstr "Impossible de charger le flux vidéo. Vérifiez que le fichier est toujo
 msgid "Could not load users"
 msgstr ""
 
-#: src/features/downloads/hooks/download.queries.ts:152
+#: src/features/downloads/hooks/download.queries.ts:147
 msgid "Could not pause download"
 msgstr "Impossible de mettre en pause le téléchargement"
 
@@ -512,15 +512,15 @@ msgstr "Impossible de mettre en pause le téléchargement"
 msgid "Could not reach the server. Try again in a moment."
 msgstr ""
 
-#: src/features/downloads/hooks/download.queries.ts:173
+#: src/features/downloads/hooks/download.queries.ts:168
 msgid "Could not reannounce"
 msgstr "Impossible de réannoncer"
 
-#: src/features/downloads/hooks/download.queries.ts:146
+#: src/features/downloads/hooks/download.queries.ts:141
 msgid "Could not reassign media"
 msgstr "Impossible de réassigner le média"
 
-#: src/features/downloads/hooks/download.queries.ts:166
+#: src/features/downloads/hooks/download.queries.ts:161
 msgid "Could not recheck download"
 msgstr "Impossible de revérifier le téléchargement"
 
@@ -536,7 +536,7 @@ msgstr "Impossible de rouvrir la demande"
 msgid "Could not reset progress"
 msgstr "Impossible de réinitialiser la progression"
 
-#: src/features/downloads/hooks/download.queries.ts:159
+#: src/features/downloads/hooks/download.queries.ts:154
 msgid "Could not resume download"
 msgstr "Impossible de reprendre le téléchargement"
 
@@ -548,7 +548,7 @@ msgstr "Impossible d’enregistrer"
 msgid "Could not save review"
 msgstr "Impossible d'enregistrer l'avis"
 
-#: src/features/downloads/hooks/download.queries.ts:179
+#: src/features/downloads/hooks/download.queries.ts:174
 msgid "Could not start transfer"
 msgstr "Impossible de démarrer le transfert"
 
@@ -648,7 +648,7 @@ msgstr "Qualité par défaut"
 msgid "Default username"
 msgstr "Nom d’utilisateur par défaut"
 
-#: src/features/player/components/player.tsx:271
+#: src/features/player/components/player.tsx:257
 msgid "Delay"
 msgstr ""
 
@@ -658,7 +658,7 @@ msgstr ""
 #: src/features/media/components/button/media-button-more.tsx:152
 #: src/features/media/components/card/media-card-menu.tsx:92
 #: src/features/media/components/media-review.tsx:118
-#: src/features/media/components/media-server.tsx:94
+#: src/features/media/components/media-server.tsx:86
 #: src/features/user/hooks/use-users-columns.tsx:91
 #: src/shared/components/dialog/dialog-delete.tsx:81
 #: src/shared/components/dialog/dialog-delete.tsx:94
@@ -687,7 +687,7 @@ msgstr "Supprimer en local après transfert"
 msgid "Delete multiple episodes"
 msgstr "Supprimer plusieurs épisodes"
 
-#: src/features/media/components/media-server.tsx:114
+#: src/features/media/components/media-server.tsx:102
 msgid "Delete Remote Files"
 msgstr "Supprimer les fichiers distants"
 
@@ -752,7 +752,7 @@ msgstr ""
 msgid "Download"
 msgstr "Télécharger"
 
-#: src/features/downloads/hooks/download.queries.ts:128
+#: src/features/downloads/hooks/download.queries.ts:123
 msgid "Download deleted"
 msgstr "Téléchargement supprimé"
 
@@ -760,11 +760,11 @@ msgstr "Téléchargement supprimé"
 msgid "Download failed"
 msgstr "Échec du téléchargement"
 
-#: src/features/downloads/hooks/download.queries.ts:151
+#: src/features/downloads/hooks/download.queries.ts:146
 msgid "Download paused"
 msgstr "Téléchargement en pause"
 
-#: src/features/downloads/hooks/download.queries.ts:158
+#: src/features/downloads/hooks/download.queries.ts:153
 msgid "Download resumed"
 msgstr "Téléchargement repris"
 
@@ -784,7 +784,7 @@ msgstr "Télécharger les sous-titres"
 msgid "Downloads"
 msgstr "Téléchargements"
 
-#: src/features/downloads/hooks/download.queries.ts:139
+#: src/features/downloads/hooks/download.queries.ts:134
 msgid "Downloads deleted"
 msgstr "Téléchargements supprimés"
 
@@ -1287,7 +1287,7 @@ msgstr "Max {preferenceMaxSize} Go"
 msgid "Max torrent size"
 msgstr "Taille max. du torrent"
 
-#: src/features/downloads/hooks/download.queries.ts:145
+#: src/features/downloads/hooks/download.queries.ts:140
 msgid "Media reassigned"
 msgstr "Média réassigné"
 
@@ -1416,7 +1416,7 @@ msgstr "Nouveau mot de passe"
 #. placeholder {0}: nextEpisode.season_number
 #. placeholder {1}: nextEpisode.episode_number
 #. placeholder {2}: new Date(nextEpisode.air_date).toLocaleDateString()
-#: src/features/media/components/sheet/media-sheet-info.tsx:90
+#: src/features/media/components/sheet/media-sheet-info.tsx:93
 msgid "Next episode: S{0}E{1} - {2}"
 msgstr "Prochain épisode : S{0}E{1} - {2}"
 
@@ -1478,7 +1478,7 @@ msgstr "Aucun film trouvé"
 msgid "No peers detected"
 msgstr "Aucun pair détecté"
 
-#: src/features/media/components/media-server.tsx:33
+#: src/features/media/components/media-server.tsx:32
 msgid "No remote files"
 msgstr "Aucun fichier distant"
 
@@ -1519,7 +1519,7 @@ msgstr "Aucune configuration requise. Parcourez les torrents des trackers public
 msgid "No streaming services found."
 msgstr "Aucun service de streaming trouvé."
 
-#: src/features/player/components/player.tsx:275
+#: src/features/player/components/player.tsx:261
 msgid "No subtitle tracks available"
 msgstr ""
 
@@ -1562,7 +1562,7 @@ msgid "Notifications"
 msgstr "Notifications"
 
 #: src/features/module/components/module-status-badge.tsx:47
-#: src/features/player/components/player.tsx:274
+#: src/features/player/components/player.tsx:260
 msgid "Off"
 msgstr "Désactivé"
 
@@ -1652,13 +1652,13 @@ msgstr "En pause"
 msgid "Peers"
 msgstr "Pairs"
 
+#: src/features/request/components/request-status-badge.tsx:15
+msgid "Pending"
+msgstr "En attente"
+
 #. js-lingui-explicit-id
 #: src/features/request/components/request-tabs.tsx:20
 msgid "request-status.pending"
-msgstr "En attente"
-
-#: src/features/request/components/request-status-badge.tsx:15
-msgid "Pending"
 msgstr "En attente"
 
 #: src/features/request/components/request-carousel.tsx:32
@@ -1673,14 +1673,14 @@ msgstr ""
 msgid "Pick your language and optionally import your Letterboxd watchlist. You can change this later."
 msgstr "Choisissez votre langue et importez éventuellement votre watchlist Letterboxd. Vous pourrez modifier cela plus tard."
 
-#: src/features/media/components/button/media-button-play.tsx:64
-#: src/features/media/components/button/media-button-play.tsx:78
-#: src/features/media/components/button/media-button-play.tsx:100
-#: src/features/media/components/button/media-button-play.tsx:162
+#: src/features/media/components/button/media-button-play.tsx:65
+#: src/features/media/components/button/media-button-play.tsx:79
+#: src/features/media/components/button/media-button-play.tsx:101
+#: src/features/media/components/button/media-button-play.tsx:163
 msgid "Play"
 msgstr "Lire"
 
-#: src/features/downloads/download-play-view.tsx:291
+#: src/features/downloads/download-play-view.tsx:287
 msgid "Playback failed"
 msgstr "Échec de la lecture"
 
@@ -1765,7 +1765,7 @@ msgstr "Note supprimée"
 msgid "Ratio"
 msgstr "Ratio"
 
-#: src/features/person/components/person-info.tsx:84
+#: src/features/person/components/person-info.tsx:97
 msgid "Read more"
 msgstr "Lire la suite"
 
@@ -1773,7 +1773,7 @@ msgstr "Lire la suite"
 #~ msgid "Reannounce"
 #~ msgstr "Réannoncer"
 
-#: src/features/downloads/hooks/download.queries.ts:172
+#: src/features/downloads/hooks/download.queries.ts:167
 msgid "Reannounce sent"
 msgstr "Réannonce envoyée"
 
@@ -1799,7 +1799,7 @@ msgstr "Notés récemment"
 #~ msgid "Recheck"
 #~ msgstr "Revérifier"
 
-#: src/features/downloads/hooks/download.queries.ts:165
+#: src/features/downloads/hooks/download.queries.ts:160
 msgid "Recheck started"
 msgstr "Revérification lancée"
 
@@ -1919,7 +1919,7 @@ msgstr "Demandes de {displayName}"
 #~ msgstr "Requis pour parcourir et chercher le catalogue s’il n’est pas défini dans l’environnement serveur."
 
 #: src/features/media/components/sheet/media-sheet-filter.tsx:234
-#: src/features/player/components/player.tsx:272
+#: src/features/player/components/player.tsx:258
 msgid "Reset"
 msgstr "Réinitialiser"
 
@@ -1935,8 +1935,8 @@ msgstr "Réinitialiser la progression"
 #: src/features/downloads/components/download-progress.tsx:224
 #: src/features/downloads/components/download-progress.tsx:260
 #: src/features/downloads/components/download-progress.tsx:262
-#: src/features/media/components/button/media-button-play.tsx:98
-#: src/features/media/components/button/media-button-play.tsx:160
+#: src/features/media/components/button/media-button-play.tsx:99
+#: src/features/media/components/button/media-button-play.tsx:161
 msgid "Resume"
 msgstr "Reprendre"
 
@@ -2191,7 +2191,7 @@ msgstr "Afficher"
 msgid "Show indexer"
 msgstr "Afficher l'indexeur"
 
-#: src/features/person/components/person-info.tsx:84
+#: src/features/person/components/person-info.tsx:97
 msgid "Show less"
 msgstr "Réduire"
 
@@ -2265,8 +2265,8 @@ msgstr ""
 msgid "Store locally"
 msgstr "Stocker en local"
 
-#: src/features/media/components/button/media-button-play.tsx:101
-#: src/features/media/components/button/media-button-play.tsx:164
+#: src/features/media/components/button/media-button-play.tsx:102
+#: src/features/media/components/button/media-button-play.tsx:165
 #: src/features/media/components/media-providers.tsx:49
 #: src/features/media/components/media-providers.tsx:70
 msgid "Streaming"
@@ -2366,7 +2366,7 @@ msgstr "Cela supprime la configuration du module. Cette action est irréversible
 msgid "This torrent looks reachable from Seedarr."
 msgstr "Ce torrent semble accessible depuis Seedarr."
 
-#: src/features/media/components/media-server.tsx:116
+#: src/features/media/components/media-server.tsx:104
 msgid "This will delete the remote files. Check the option below to only unlink them from Seedarr and keep the files on the server."
 msgstr "Cela va supprimer les fichiers distants. Cochez l’option ci-dessous pour seulement les détacher de Seedarr et les garder sur le serveur."
 
@@ -2460,7 +2460,7 @@ msgstr ""
 msgid "module.catalog.ftp.description"
 msgstr ""
 
-#: src/features/downloads/hooks/download.queries.ts:178
+#: src/features/downloads/hooks/download.queries.ts:173
 msgid "Transfer started"
 msgstr "Transfert démarré"
 
@@ -2633,13 +2633,13 @@ msgstr ""
 msgid "Validate request"
 msgstr ""
 
+#: src/features/request/components/request-status-badge.tsx:21
+msgid "Validated"
+msgstr "Validé"
+
 #. js-lingui-explicit-id
 #: src/features/request/components/request-tabs.tsx:24
 msgid "request-status.validated"
-msgstr "Validé"
-
-#: src/features/request/components/request-status-badge.tsx:21
-msgid "Validated"
 msgstr "Validé"
 
 #: src/shared/components/badge/badge-role.tsx:27

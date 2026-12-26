@@ -8,20 +8,16 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-const { transferDirectory, remove, resolveTransferPath, shouldDeleteLocalAfterTransfer, getActiveTorrent } = vi.hoisted(
-  () => ({
-    transferDirectory: vi.fn(),
-    remove: vi.fn(),
-    resolveTransferPath: vi.fn(),
-    shouldDeleteLocalAfterTransfer: vi.fn(),
-    getActiveTorrent: vi.fn(),
-  }),
-);
+const { transferDirectory, resolveTransferPath, shouldDeleteLocalAfterTransfer, getActiveTorrent } = vi.hoisted(() => ({
+  transferDirectory: vi.fn(),
+  resolveTransferPath: vi.fn(),
+  shouldDeleteLocalAfterTransfer: vi.fn(),
+  getActiveTorrent: vi.fn(),
+}));
 
 vi.mock("@/modules/storage-config/remote/remote-storage.service", () => ({
   remoteStorageService: {
     transferDirectory,
-    remove,
     getMediaPaths: vi.fn().mockResolvedValue({ moviePath: "movies", tvPath: "tv" }),
     shouldDeleteLocalAfterTransfer,
   },
@@ -70,7 +66,6 @@ describe("remote-transfer.helper", () => {
       await onProgress?.(0.5);
       await onProgress?.(1);
     });
-    remove.mockReset().mockResolvedValue(undefined);
     resolveTransferPath.mockReset().mockResolvedValue("movies/Movie");
     shouldDeleteLocalAfterTransfer.mockReset().mockResolvedValue(false);
     getActiveTorrent.mockReset().mockReturnValue(undefined);
@@ -94,7 +89,13 @@ describe("remote-transfer.helper", () => {
         id,
         userId: user.id,
         mediaId: 1,
-        torrent: sampleTorrent({ name: "Movie", done: true, length: 100, transferring: false }),
+        torrent: sampleTorrent({
+          name: "Movie",
+          done: true,
+          length: 100,
+          transferring: false,
+          files: [{ name: "Movie.mkv", path: "Movie/Movie.mkv", length: 100, downloaded: 100, progress: 1 }],
+        }),
         createdAt: new Date(),
       })
       .run();
@@ -108,16 +109,32 @@ describe("remote-transfer.helper", () => {
     expect(row?.torrent?.transferProgress).toBe(0);
   });
 
-  it("runRemoteTransfer uploads and stores remoteLocation", async () => {
+  it("runRemoteTransfer uploads and records the server files", async () => {
     await seedDoneDownload();
     await runRemoteTransfer("dl-1");
 
     const row = await testDbRef.current.query.download.findFirst({ where: eq(download.id, "dl-1") });
-    expect(row?.remoteLocation).toBe("movies/Movie");
+    expect(row?.remoteFiles).toEqual([{ path: "movies/Movie/Movie.mkv", size: 100 }]);
     expect(row?.torrent?.transferring).toBe(false);
     expect(row?.torrent?.transferProgress).toBe(1);
-    expect(transferDirectory).toHaveBeenCalled();
     expect(isTransferInProgress("dl-1")).toBe(false);
+  });
+
+  it("runRemoteTransfer uploads the library copy once the downloads one is gone", async () => {
+    const libraryFile = path.join(tmpRoot, "library", "Movie (2020)", "Movie.mkv");
+    await fs.mkdir(path.dirname(libraryFile), { recursive: true });
+    await fs.writeFile(libraryFile, Buffer.alloc(100));
+    await seedDoneDownload();
+    await fs.rm(path.join(tmpRoot, "Movie"), { recursive: true });
+    testDbRef.current
+      .update(download)
+      .set({ libraryFiles: [{ path: libraryFile, size: 100 }] })
+      .run();
+
+    await runRemoteTransfer("dl-1", { isAutoTransfer: true });
+
+    expect(transferDirectory).toHaveBeenCalledWith(libraryFile, "movies/Movie/Movie.mkv", expect.any(Function));
+    await expect(fs.access(libraryFile)).resolves.toBeUndefined();
   });
 
   it("runRemoteTransfer uploads a movie with its sidecar subtitle", async () => {
@@ -189,43 +206,6 @@ describe("remote-transfer.helper", () => {
     await runRemoteTransfer("dl-tv");
 
     expect(transferDirectory).toHaveBeenCalledTimes(1);
-    expect(transferDirectory).toHaveBeenCalledWith(
-      path.join(showDir, "Show.S01E02.mkv"),
-      "tv/Show (2020)/Show.S01E02.mkv",
-      expect.any(Function),
-    );
-  });
-
-  it("runRemoteTransfer of episode 2 does not remove the show folder", async () => {
-    const showDir = path.join(tmpRoot, "Show (2020)");
-    await fs.mkdir(showDir);
-    await fs.writeFile(path.join(showDir, "Show.S01E02.mkv"), Buffer.alloc(80));
-    testDbRef.current
-      .insert(media)
-      .values({ id: 7, type: "tv", title: "Show", imdbId: "tt7", release_date: "2020-01-01" })
-      .run();
-    testDbRef.current
-      .insert(download)
-      .values({
-        id: "dl-tv-2",
-        userId: user.id,
-        mediaId: 7,
-        remoteLocation: "tv/Show (2020)",
-        torrent: sampleTorrent({
-          name: "Show (2020)",
-          path: showDir,
-          done: true,
-          length: 80,
-          files: [{ name: "Show.S01E02.mkv", path: "Show.S01E02.mkv", length: 80, downloaded: 80, progress: 1 }],
-        }),
-        createdAt: new Date(),
-      })
-      .run();
-
-    await runRemoteTransfer("dl-tv-2");
-
-    expect(remove).not.toHaveBeenCalledWith("tv/Show (2020)");
-    expect(remove).toHaveBeenCalledWith("tv/Show (2020)/Show.S01E02.mkv");
     expect(transferDirectory).toHaveBeenCalledWith(
       path.join(showDir, "Show.S01E02.mkv"),
       "tv/Show (2020)/Show.S01E02.mkv",
@@ -348,7 +328,7 @@ describe("remote-transfer.helper", () => {
 
     const row = await testDbRef.current.query.download.findFirst({ where: eq(download.id, "dl-auto") });
     expect(row?.torrent).toBeNull();
-    expect(row?.remoteLocation).toBe("movies/Movie");
+    expect(row?.remoteFiles?.[0]?.path).toBe("movies/Movie/Movie.mkv");
     await expect(fs.stat(path.join(tmpRoot, "Movie"))).rejects.toThrow();
   });
 });

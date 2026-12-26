@@ -45,11 +45,6 @@ export const downloadQueries = {
       queryFn: () => unwrap(api.streaming[":id"].info.$get({ param: { id } })),
       staleTime: ms("5m"),
     }),
-  remoteFiles: (id: string) =>
-    queryOptions({
-      queryKey: [...downloadQueries.key, id, "remote-files"],
-      queryFn: () => unwrap(api.downloads[":id"]["remote-files"].$get({ param: { id } })),
-    }),
   byMedia: (media: Media) =>
     queryOptions({
       queryKey: [...downloadQueries.key, "by-media", media.id],

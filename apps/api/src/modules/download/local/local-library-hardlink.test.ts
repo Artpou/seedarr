@@ -4,65 +4,84 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-const { findMedia, findDownload } = vi.hoisted(() => ({
+const { findMedia, findDownload, updateDownload, listDownloads, getActiveTorrent } = vi.hoisted(() => ({
   findMedia: vi.fn(),
   findDownload: vi.fn(),
+  updateDownload: vi.fn(),
+  listDownloads: vi.fn(),
+  getActiveTorrent: vi.fn(),
 }));
 
 vi.mock("@/modules/download/download.repository", () => ({
-  downloadRepository: {
-    find: findDownload,
-  },
+  downloadRepository: { find: findDownload, update: updateDownload, listAll: listDownloads },
 }));
-
-vi.mock("@/modules/media/media.repository", () => ({
-  mediaRepository: {
-    find: findMedia,
-  },
-}));
-
+vi.mock("@/modules/media/media.repository", () => ({ mediaRepository: { find: findMedia } }));
+vi.mock("../webtorrent/webtorrent-manager", () => ({ torrentClient: { getActiveTorrent } }));
 vi.mock("@/shared/helpers/logger.helper", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 const {
-  tryLocalLibraryHardlink,
-  runLocalLibraryHardlink,
+  copyToLibrary,
+  releaseDownloadSource,
+  removeLibraryFiles,
+  reconcileLibrary,
   resolveLibraryBase,
-  isHardlinkRemoveSourceEnabled,
-  hasHardlinkSuccess,
-  clearHardlinkSuccess,
-  handleTorrentUnloaded,
-  removeHardlinkStaging,
   isUnsafeRelativePath,
 } = await import("./local-library-hardlink");
 
-describe("local-library-hardlink", () => {
+describe("local library", () => {
   let tmpRoot: string;
+  let downloads: string;
+  let library: string;
+  let row: Record<string, unknown>;
   let prev: Record<string, string | undefined>;
 
+  const exists = (file: string) =>
+    fs.stat(file).then(
+      () => true,
+      () => false,
+    );
+
+  async function download(files: string[], folder = "Dune (2021)"): Promise<string> {
+    const staging = path.join(downloads, folder);
+    await fs.mkdir(staging, { recursive: true });
+    for (const file of files) {
+      await fs.mkdir(path.dirname(path.join(staging, file)), { recursive: true });
+      await fs.writeFile(path.join(staging, file), file);
+    }
+    row.torrent = {
+      name: folder,
+      path: staging,
+      done: true,
+      files: files.map((file) => ({ name: path.basename(file), path: file })),
+    };
+    return staging;
+  }
+
   beforeEach(async () => {
-    tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "seedarr-hl-"));
+    tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "seedarr-lib-"));
+    downloads = path.join(tmpRoot, "downloads");
+    library = path.join(tmpRoot, "library");
+    await fs.mkdir(downloads);
+    await fs.mkdir(library);
     prev = {
       HARDLINK_PATH: process.env.HARDLINK_PATH,
       HARDLINK_MOVIE_PATH: process.env.HARDLINK_MOVIE_PATH,
       HARDLINK_TV_PATH: process.env.HARDLINK_TV_PATH,
-      HARDLINK_REMOVE_SOURCE: process.env.HARDLINK_REMOVE_SOURCE,
       DOWNLOADS_PATH: process.env.DOWNLOADS_PATH,
     };
     delete process.env.HARDLINK_MOVIE_PATH;
     delete process.env.HARDLINK_TV_PATH;
-    delete process.env.HARDLINK_PATH;
-    delete process.env.HARDLINK_REMOVE_SOURCE;
-    clearHardlinkSuccess("dl-1");
-    process.env.DOWNLOADS_PATH = tmpRoot;
-    findDownload.mockReset().mockResolvedValue({ mediaId: 42, torrent: { name: "Movie.2021.mkv" } });
-    findMedia.mockReset().mockResolvedValue({
-      id: 42,
-      type: "movie",
-      title: "Dune",
-      release_date: "2021-01-01",
-    });
+    process.env.HARDLINK_PATH = library;
+    process.env.DOWNLOADS_PATH = downloads;
+
+    row = { id: "dl-1", mediaId: 42, libraryFiles: null };
+    findDownload.mockReset().mockImplementation(async () => row);
+    listDownloads.mockReset().mockImplementation(async () => [row]);
+    updateDownload.mockReset().mockImplementation(async (_id: string, set: object) => Object.assign(row, set));
+    findMedia.mockReset().mockResolvedValue({ id: 42, type: "movie", title: "Dune", release_date: "2021-01-01" });
+    getActiveTorrent.mockReset();
   });
 
   afterEach(async () => {
@@ -87,21 +106,10 @@ describe("local-library-hardlink", () => {
   });
 
   it("resolveLibraryBase: absolute typed path without root", () => {
+    delete process.env.HARDLINK_PATH;
     process.env.HARDLINK_MOVIE_PATH = "/data/movies";
     expect(resolveLibraryBase("movie")).toBe(path.resolve("/data/movies"));
     expect(resolveLibraryBase("tv")).toBeNull();
-  });
-
-  it("skips when nothing configured", async () => {
-    await expect(tryLocalLibraryHardlink("dl-1", "Movie.2021.mkv")).resolves.toBe(false);
-  });
-
-  it("refuses paths containing ..", async () => {
-    process.env.HARDLINK_PATH = `${tmpRoot}/lib`;
-    process.env.HARDLINK_MOVIE_PATH = "../escape";
-    const src = path.join(tmpRoot, "Movie.2021.mkv");
-    await fs.writeFile(src, "x");
-    await expect(tryLocalLibraryHardlink("dl-1", "Movie.2021.mkv")).rejects.toThrow(/Unsafe|\.\./i);
   });
 
   it("isUnsafeRelativePath: allows names containing dots", () => {
@@ -116,266 +124,106 @@ describe("local-library-hardlink", () => {
     }
   });
 
-  it("hardlinks folder with YTS-style filenames containing ...", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    const folder = path.join(tmpRoot, "Dune Part Two (2024) [1080p] [WEBRip] [YTS.MX]");
-    await fs.mkdir(path.join(folder, "Subs"), { recursive: true });
-    await fs.writeFile(path.join(folder, "Dune.mp4"), "video");
-    await fs.writeFile(path.join(folder, "YTSYifyUP... (TOR).txt"), "txt");
-    await fs.writeFile(path.join(folder, "Subs", "en..srt"), "srt");
-    findDownload.mockResolvedValue({ mediaId: 42, torrent: { name: path.basename(folder) } });
-    findMedia.mockResolvedValue({ id: 42, type: "movie", title: "Dune: Part Two", release_date: "2024-03-01" });
+  it("places videos, subtitles and subfolders in the library", async () => {
+    await download(["Movie.mkv", "Subs/en..srt"]);
+    await fs.writeFile(path.join(downloads, "Dune (2021)", "Movie.fr.srt"), "sidecar");
 
-    await tryLocalLibraryHardlink("dl-1", path.basename(folder));
+    await copyToLibrary("dl-1");
 
-    const files = await fs.readdir(lib, { recursive: true });
-    expect(files.some((f) => f.endsWith("YTSYifyUP... (TOR).txt"))).toBe(true);
-    expect(files.some((f) => f.endsWith("en..srt"))).toBe(true);
-    expect(files.some((f) => f.endsWith("Dune.mp4"))).toBe(true);
+    const target = path.join(library, "Dune (2021)");
+    expect((row.libraryFiles as { path: string }[]).map((file) => file.path).sort()).toEqual(
+      ["Movie.fr.srt", "Movie.mkv", "Subs/en..srt"].map((f) => path.join(target, f)),
+    );
+    expect(await fs.readFile(path.join(target, "Movie.fr.srt"), "utf8")).toBe("sidecar");
   });
 
-  it("hardlinks only the TV episode files inside Show (year)", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    process.env.HARDLINK_TV_PATH = "tv";
-    const showDir = path.join(tmpRoot, "Show (2020)");
-    await fs.mkdir(showDir, { recursive: true });
-    await fs.writeFile(path.join(showDir, "Show.S01E01.mkv"), "ep1");
-    await fs.writeFile(path.join(showDir, "Show.S01E02.mkv"), "ep2");
-    findDownload.mockResolvedValue({
-      mediaId: 7,
-      torrent: {
-        name: "Show (2020)",
-        path: showDir,
-        files: [{ path: "Show.S01E02.mkv", name: "Show.S01E02.mkv" }],
-      },
-    });
-    findMedia.mockResolvedValue({
-      id: 7,
-      type: "tv",
-      title: "Show",
-      release_date: "2020-01-01",
-    });
+  it("places only the episode files of this download", async () => {
+    const staging = await download(["Show.S01E02.mkv"], "Show (2020)");
+    await fs.writeFile(path.join(staging, "Show.S01E01.mkv"), "ep1");
+    findMedia.mockResolvedValue({ id: 42, type: "tv", title: "Show", release_date: "2020-01-01" });
 
-    await tryLocalLibraryHardlink("dl-1", "Show (2020)");
+    await copyToLibrary("dl-1");
 
-    expect(await fs.readFile(path.join(lib, "tv", "Show (2020)", "Show.S01E02.mkv"), "utf8")).toBe("ep2");
-    await expect(fs.stat(path.join(lib, "tv", "Show (2020)", "Show.S01E01.mkv"))).rejects.toThrow();
+    expect(await fs.readdir(path.join(library, "Show (2020)"))).toEqual(["Show.S01E02.mkv"]);
   });
 
-  it("keeps the file when library destination is the source path", async () => {
-    process.env.HARDLINK_PATH = tmpRoot;
-    const folder = path.join(tmpRoot, "Dune (2021)");
-    await fs.mkdir(folder, { recursive: true });
-    const src = path.join(folder, "Movie.mkv");
-    await fs.writeFile(src, "hello");
-    findDownload.mockResolvedValue({
-      mediaId: 42,
-      torrent: { name: "Dune (2021)", path: folder, files: [{ path: "Movie.mkv", name: "Movie.mkv" }] },
-    });
+  it("copies when the disk refuses hardlinks, without leaving a partial file", async () => {
+    await download(["Movie.mkv"]);
+    const link = vi.spyOn(fs, "link").mockRejectedValueOnce(Object.assign(new Error("no link"), { code: "ENOTSUP" }));
 
-    await tryLocalLibraryHardlink("dl-1", "Dune (2021)");
+    await copyToLibrary("dl-1");
 
-    expect(await fs.readFile(src, "utf8")).toBe("hello");
+    expect(await fs.readdir(path.join(library, "Dune (2021)"))).toEqual(["Movie.mkv"]);
+    link.mockRestore();
   });
 
-  it("does not delete the only copy when library is downloads and REMOVE_SOURCE is on", async () => {
-    process.env.HARDLINK_PATH = tmpRoot;
-    process.env.HARDLINK_REMOVE_SOURCE = "1";
-    const folder = path.join(tmpRoot, "Dune (2021)");
-    await fs.mkdir(folder, { recursive: true });
-    const src = path.join(folder, "Movie.mkv");
-    await fs.writeFile(src, "hello");
-    findDownload.mockResolvedValue({
-      mediaId: 42,
-      torrent: { name: "Dune (2021)", path: folder, files: [{ path: "Movie.mkv", name: "Movie.mkv" }] },
-    });
+  it("releases the downloads copy only once seeding is over", async () => {
+    const staging = await download(["Movie.mkv"]);
+    await copyToLibrary("dl-1");
 
-    await runLocalLibraryHardlink("dl-1", "Dune (2021)");
-    expect(hasHardlinkSuccess("dl-1")).toBe(false);
+    getActiveTorrent.mockReturnValue({});
+    await releaseDownloadSource("dl-1");
+    expect(await exists(path.join(staging, "Movie.mkv"))).toBe(true);
 
-    await handleTorrentUnloaded("dl-1", "Dune (2021)");
-    expect(await fs.readFile(src, "utf8")).toBe("hello");
+    getActiveTorrent.mockReturnValue(undefined);
+    await releaseDownloadSource("dl-1");
+    expect(await exists(staging)).toBe(false);
+    expect(await exists(path.join(library, "Dune (2021)", "Movie.mkv"))).toBe(true);
   });
 
-  it("hardlinks an unwrapped single-file movie", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    await fs.writeFile(path.join(tmpRoot, "Movie.mkv"), "hello");
-    findDownload.mockResolvedValue({
-      mediaId: 42,
-      torrent: { name: "Movie.mkv", path: tmpRoot, files: [{ path: "Movie.mkv" }] },
-    });
-    findMedia.mockResolvedValue({
-      id: 42,
-      type: "movie",
-      title: "Dune",
-      release_date: "2021-01-01",
-    });
+  it("waits for an unplugged disk, then places and releases", async () => {
+    const staging = await download(["Movie.mkv"]);
+    await fs.rm(library, { recursive: true });
 
-    await tryLocalLibraryHardlink("dl-1", "Movie.mkv");
+    await reconcileLibrary();
+    expect(await exists(library)).toBe(false);
+    expect(await exists(path.join(staging, "Movie.mkv"))).toBe(true);
 
-    expect(await fs.readFile(path.join(lib, "Dune (2021)", "Movie.mkv"), "utf8")).toBe("hello");
+    row.libraryFiles = [];
+    await fs.mkdir(library);
+    await reconcileLibrary();
+    expect(await exists(path.join(library, "Dune (2021)", "Movie.mkv"))).toBe(true);
+    expect(await exists(staging)).toBe(false);
   });
 
-  it("prefers DB folder name over stale .mkv hint after wrap", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    const folder = path.join(tmpRoot, "Zootopie");
-    await fs.mkdir(folder, { recursive: true });
-    await fs.writeFile(path.join(folder, "Zootopie.mkv"), "hello");
-    findDownload.mockResolvedValue({ mediaId: 42, torrent: { name: "Zootopie" } });
-    findMedia.mockResolvedValue({
-      id: 42,
-      type: "movie",
-      title: "Zootopia",
-      release_date: "2016-01-01",
-    });
+  it("keeps the downloads copy when the library copy is incomplete", async () => {
+    const staging = await download(["Movie.mkv"]);
+    await copyToLibrary("dl-1");
+    const copy = path.join(library, "Dune (2021)", "Movie.mkv");
+    await fs.rm(copy);
+    await fs.writeFile(copy, "x");
 
-    await tryLocalLibraryHardlink("dl-1", "Zootopie.mkv");
+    await releaseDownloadSource("dl-1");
 
-    const dest = path.join(lib, "Zootopia (2016)", "Zootopie.mkv");
-    expect(await fs.readFile(dest, "utf8")).toBe("hello");
+    expect(await exists(path.join(staging, "Movie.mkv"))).toBe(true);
   });
 
-  it("hardlinks under root when no movie path", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    const src = path.join(tmpRoot, "Movie.2021.mkv");
-    await fs.writeFile(src, "hello");
+  it("never deletes the only copy when the library is the downloads folder", async () => {
+    process.env.HARDLINK_PATH = downloads;
+    const staging = await download(["Movie.mkv"]);
 
-    await tryLocalLibraryHardlink("dl-1", "Movie.2021.mkv");
+    await copyToLibrary("dl-1");
+    await releaseDownloadSource("dl-1");
 
-    const dest = path.join(lib, "Dune (2021)", "Movie.2021.mkv");
-    expect(await fs.readFile(dest, "utf8")).toBe("hello");
-    const [a, b] = await Promise.all([fs.stat(src), fs.stat(dest)]);
-    expect(a.ino).toBe(b.ino);
+    expect(await fs.readFile(path.join(staging, "Movie.mkv"), "utf8")).toBe("Movie.mkv");
   });
 
-  it("hardlinks under relative movie subdir", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    process.env.HARDLINK_MOVIE_PATH = "movies";
-    const src = path.join(tmpRoot, "Movie.2021.mkv");
-    await fs.writeFile(src, "hello");
+  it("leaves downloads from before this feature alone", async () => {
+    const staging = await download(["Movie.mkv"]);
 
-    await tryLocalLibraryHardlink("dl-1", "Movie.2021.mkv");
+    await reconcileLibrary();
 
-    const dest = path.join(lib, "movies", "Dune (2021)", "Movie.2021.mkv");
-    expect(await fs.readFile(dest, "utf8")).toBe("hello");
+    expect(await exists(path.join(staging, "Movie.mkv"))).toBe(true);
+    expect(await fs.readdir(library)).toEqual([]);
   });
 
-  it("falls back to copyFile only on EXDEV and returns false", async () => {
-    const lib = path.join(tmpRoot, "library");
-    process.env.HARDLINK_PATH = lib;
-    const src = path.join(tmpRoot, "Movie.2021.mkv");
-    await fs.writeFile(src, "copied");
+  it("removes the library files, their subtitles and empty folders", async () => {
+    await download(["Movie.mkv"]);
+    await copyToLibrary("dl-1");
+    await fs.writeFile(path.join(library, "Dune (2021)", "Movie.en.srt"), "added later");
 
-    const linkSpy = vi
-      .spyOn(fs, "link")
-      .mockRejectedValueOnce(Object.assign(new Error("cross-device"), { code: "EXDEV" }));
-    const copySpy = vi.spyOn(fs, "copyFile");
+    await removeLibraryFiles(row as never);
 
-    const result = await tryLocalLibraryHardlink("dl-1", "Movie.2021.mkv");
-    expect(result).toBe(false);
-
-    expect(linkSpy).toHaveBeenCalled();
-    expect(copySpy).toHaveBeenCalled();
-    linkSpy.mockRestore();
-    copySpy.mockRestore();
-  });
-
-  describe("HARDLINK_REMOVE_SOURCE", () => {
-    it("isHardlinkRemoveSourceEnabled: off by default", () => {
-      expect(isHardlinkRemoveSourceEnabled()).toBe(false);
-      process.env.HARDLINK_REMOVE_SOURCE = "false";
-      expect(isHardlinkRemoveSourceEnabled()).toBe(false);
-      process.env.HARDLINK_REMOVE_SOURCE = "0";
-      expect(isHardlinkRemoveSourceEnabled()).toBe(false);
-    });
-
-    it("isHardlinkRemoveSourceEnabled: recognizes true / 1", () => {
-      process.env.HARDLINK_REMOVE_SOURCE = "true";
-      expect(isHardlinkRemoveSourceEnabled()).toBe(true);
-      process.env.HARDLINK_REMOVE_SOURCE = " 1 ";
-      expect(isHardlinkRemoveSourceEnabled()).toBe(true);
-      process.env.HARDLINK_REMOVE_SOURCE = "TRUE";
-      expect(isHardlinkRemoveSourceEnabled()).toBe(true);
-    });
-
-    it("off by default: source is kept even after unload", async () => {
-      const lib = path.join(tmpRoot, "library");
-      process.env.HARDLINK_PATH = lib;
-      const src = path.join(tmpRoot, "Movie.2021.mkv");
-      await fs.writeFile(src, "content");
-
-      await runLocalLibraryHardlink("dl-1", "Movie.2021.mkv");
-      expect(hasHardlinkSuccess("dl-1")).toBe(true);
-
-      // Unload happens
-      await handleTorrentUnloaded("dl-1", "Movie.2021.mkv");
-
-      // Source still exists because HARDLINK_REMOVE_SOURCE is off
-      expect(await fs.readFile(src, "utf8")).toBe("content");
-    });
-
-    it("on + link OK: source kept before unload, deleted after unload", async () => {
-      process.env.HARDLINK_REMOVE_SOURCE = "1";
-      const lib = path.join(tmpRoot, "library");
-      process.env.HARDLINK_PATH = lib;
-      const src = path.join(tmpRoot, "Movie.2021.mkv");
-      await fs.writeFile(src, "content");
-
-      await runLocalLibraryHardlink("dl-1", "Movie.2021.mkv");
-      expect(hasHardlinkSuccess("dl-1")).toBe(true);
-
-      // Option is ON, but unload has NOT happened yet -> source still present
-      expect(await fs.readFile(src, "utf8")).toBe("content");
-
-      // Destination in library is present
-      const dest = path.join(lib, "Dune (2021)", "Movie.2021.mkv");
-      expect(await fs.readFile(dest, "utf8")).toBe("content");
-
-      // Unload triggered
-      await handleTorrentUnloaded("dl-1", "Movie.2021.mkv");
-
-      // Source is now removed
-      await expect(fs.stat(src)).rejects.toThrow(/ENOENT/);
-      // Library destination is still there
-      expect(await fs.readFile(dest, "utf8")).toBe("content");
-      // Flag cleared
-      expect(hasHardlinkSuccess("dl-1")).toBe(false);
-    });
-
-    it("on + EXDEV copy fallback: source is KEPT even after unload", async () => {
-      process.env.HARDLINK_REMOVE_SOURCE = "true";
-      const lib = path.join(tmpRoot, "library");
-      process.env.HARDLINK_PATH = lib;
-      const src = path.join(tmpRoot, "Movie.2021.mkv");
-      await fs.writeFile(src, "copied-content");
-
-      const linkSpy = vi
-        .spyOn(fs, "link")
-        .mockRejectedValueOnce(Object.assign(new Error("cross-device"), { code: "EXDEV" }));
-      const copySpy = vi.spyOn(fs, "copyFile");
-
-      await runLocalLibraryHardlink("dl-1", "Movie.2021.mkv");
-      expect(hasHardlinkSuccess("dl-1")).toBe(false);
-
-      // Unload triggered
-      await handleTorrentUnloaded("dl-1", "Movie.2021.mkv");
-
-      // Source must be KEPT because it was not a true hardlink
-      expect(await fs.readFile(src, "utf8")).toBe("copied-content");
-
-      linkSpy.mockRestore();
-      copySpy.mockRestore();
-    });
-
-    it("removeHardlinkStaging logs warning and does not crash if path fails", async () => {
-      findDownload.mockResolvedValueOnce(null);
-      await expect(removeHardlinkStaging("dl-missing")).resolves.toBeUndefined();
-    });
+    expect(await fs.readdir(library)).toEqual([]);
   });
 });

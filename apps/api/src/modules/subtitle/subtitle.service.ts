@@ -1,14 +1,12 @@
 import type { SubtitlesSearchQuery } from "@seedarr/contracts";
-import { VIDEO_EXTENSIONS } from "@seedarr/shared";
 
 import { ForbiddenError } from "@/shared/errors/error";
-import { getDownloadsRoot, resolveDownloadStagingPath } from "@/shared/helpers/path.helper";
+import { resolveDownloadRootDir } from "@/shared/helpers/path.helper";
 import { AuthenticatedService } from "@/shared/services/authenticated.service";
 
 import { downloadRepository } from "@/modules/download/download.repository";
 import type { Download } from "@/modules/download/download.schema";
 import { resolveDownloadLocalVideo } from "@/modules/download/paths.helper";
-import fs from "node:fs/promises";
 import * as path from "node:path";
 import { saveSubdlSubtitle, searchSubdl } from "./subtitle.helper";
 import type { SubdlSearchResponse } from "./subtitle.types";
@@ -43,21 +41,8 @@ export class SubtitleService extends AuthenticatedService {
   ): Promise<{ relativePath: string }> {
     const localVideo = await resolveDownloadLocalVideo(download, scope);
     const baseName = localVideo ? path.basename(localVideo.fileName, path.extname(localVideo.fileName)) : mediaTitle;
-    const destDir = await subtitleDestDir(download, localVideo?.filePath);
+    const destDir = localVideo ? path.dirname(localVideo.filePath) : resolveDownloadRootDir(download);
 
     return saveSubdlSubtitle({ url, language, destDir, baseName });
   }
-}
-
-async function subtitleDestDir(download: Download, videoPath: string | undefined): Promise<string> {
-  if (videoPath) return path.dirname(videoPath);
-  const staging = resolveDownloadStagingPath(download);
-  if (!staging) return getDownloadsRoot();
-  if (VIDEO_EXTENSIONS.test(path.basename(staging))) return path.dirname(staging);
-  try {
-    if ((await fs.stat(staging)).isFile()) return path.dirname(staging);
-  } catch {
-    // staging folder may not exist yet
-  }
-  return staging;
 }

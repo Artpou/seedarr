@@ -8,6 +8,7 @@ import { Button, type ButtonProps } from "@/shared/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { TvFocusable, type TvFocusTarget } from "@/shared/ui/tv/tv-focusable";
 
+import { isStored } from "@/features/downloads/helpers/downloads.helper";
 import { getRemainingTime, getWatchProgressPercent, hasWatchProgress } from "@/features/media/helpers/media.helper";
 import { preloadMoviPlayer } from "@/features/player/helpers/movi-player.helper";
 import { tvPlayFocusKey } from "@/features/tv-mode/tv-focus-keys";
@@ -96,7 +97,7 @@ export const MediaButtonPlay = ({
 
   const playActionLabel = showWatchProgress
     ? t`Resume`
-    : media.download?.torrent?.done || (!media.download?.torrent && media.download?.remoteLocation)
+    : media.download?.torrent?.done || (!media.download?.torrent && isStored(media.download))
       ? t`Play`
       : t`Streaming`;
 
@@ -158,7 +159,7 @@ export const MediaButtonPlay = ({
         <PlayIcon className="size-3.5 mr-1" />
         {showWatchProgress ? (
           <Trans>Resume</Trans>
-        ) : media.download?.torrent?.done || (!media.download?.torrent && media.download?.remoteLocation) ? (
+        ) : media.download?.torrent?.done || (!media.download?.torrent && isStored(media.download)) ? (
           <Trans>Play</Trans>
         ) : (
           <Trans>Streaming</Trans>

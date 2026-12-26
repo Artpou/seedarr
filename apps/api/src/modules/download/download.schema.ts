@@ -19,6 +19,9 @@ const torrentFileSchema = z.object({
   progress: z.number(),
 });
 
+/** A file stored outside the downloads folder. */
+export type StoredFile = { path: string; size: number };
+
 const tvEpisodeRefSchema = z.object({
   season: z.number().int(),
   episode: z.number().int(),
@@ -95,7 +98,10 @@ export const download = sqliteTable(
 
     size: integer("size"),
 
-    remoteLocation: text("remote_location"),
+    /** Files in the local library. `null`: none, `[]`: waiting for the library disk. */
+    libraryFiles: text("library_files", { mode: "json" }).$type<StoredFile[]>(),
+    /** Files on the remote server (FTP / WebDAV). */
+    remoteFiles: text("remote_files", { mode: "json" }).$type<StoredFile[]>(),
 
     moduleIndexerId: text("module_indexer_id").references(() => module.id, { onDelete: "set null" }),
     moduleStorageId: text("module_storage_id").references(() => module.id, { onDelete: "set null" }),

@@ -1,4 +1,4 @@
-import { VIDEO_EXTENSIONS } from "@seedarr/shared";
+import { isSubtitleFile, isVideoFile } from "@seedarr/shared";
 
 import { getDownloadsRoot } from "@/shared/helpers/path.helper";
 
@@ -192,31 +192,29 @@ class RemoteStorageService {
     return { moviePath: config.moviePath, tvPath: config.tvPath };
   }
 
-  /** Remote module paths → HARDLINK_* → DOWNLOADS_PATH (staging). */
-  async getSyncRoots(): Promise<SyncRoots> {
+  /** Every place a library can be scanned: the server, the local library, else the downloads folder. */
+  async listSyncSources(): Promise<SyncRoots[]> {
     const config = await loadConfig();
+    const sources: SyncRoots[] = [];
+
     if (config.enabled && config.connectionOptions) {
-      return {
+      sources.push({
         moviePath: config.moviePath,
         tvPath: config.tvPath,
         storageModuleId: await moduleRepository.getEnabledStorageModuleId(),
         local: false,
-      };
+      });
     }
 
-    const moviePath = resolveLibraryBase("movie");
-    const tvPath = resolveLibraryBase("tv");
-    if (moviePath || tvPath) {
-      return {
-        moviePath: moviePath ?? "",
-        tvPath: tvPath ?? "",
-        storageModuleId: null,
-        local: true,
-      };
-    }
+    const moviePath = resolveLibraryBase("movie") ?? "";
+    const tvPath = resolveLibraryBase("tv") ?? "";
+    if (moviePath || tvPath) sources.push({ moviePath, tvPath, storageModuleId: null, local: true });
 
-    const staging = getDownloadsRoot();
-    return { moviePath: staging, tvPath: staging, storageModuleId: null, local: true };
+    if (sources.length === 0) {
+      const staging = getDownloadsRoot();
+      sources.push({ moviePath: staging, tvPath: staging, storageModuleId: null, local: true });
+    }
+    return sources;
   }
 
   normalizeSyncRoot(roots: SyncRoots, basePath: string): string {
@@ -252,28 +250,22 @@ class RemoteStorageService {
     return this.listDirectories(base);
   }
 
-  /** True when the sync path exists; on remote listing errors returns true (fail-safe). */
-  async syncPathExists(roots: SyncRoots, location: string): Promise<boolean> {
-    if (!location) return false;
+  /**
+   * True when the server path exists. A folder that cannot be listed counts as present, unless its
+   * parent shows it is gone: an unreachable server must never look like a deleted library.
+   */
+  async remotePathExists(location: string): Promise<boolean> {
+    const normalized = location.replace(/\/+$/, "");
+    if (!normalized) return true;
 
-    if (roots.local) {
-      try {
-        await fs.access(path.resolve(location));
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
+    const parent = path.posix.dirname(normalized);
+    const parentKey = parent === "." || parent === "/" ? "" : parent;
+    const baseName = path.posix.basename(normalized);
     try {
-      const normalized = location.replace(/\/+$/, "");
-      const parent = path.posix.dirname(normalized);
-      const baseName = path.posix.basename(normalized);
-      const parentKey = parent === "." ? "" : parent;
       const children = await this.listDirectories(parentKey);
-      return children.some((entry) => entry.name === baseName || entry.path === normalized || entry.path === baseName);
+      return children.some((entry) => entry.name === baseName);
     } catch {
-      return true;
+      return parentKey ? this.remotePathExists(parentKey) : true;
     }
   }
 
@@ -288,27 +280,52 @@ class RemoteStorageService {
     await this.moveFile(from, to);
   }
 
-  async sumSyncVideoBytes(roots: SyncRoots, location: string): Promise<number | null> {
-    try {
-      const files = roots.local ? await this.listLocalVideos(location) : await this.listFiles(location);
-      const total = files.reduce((sum, f) => sum + f.length, 0);
-      return total > 0 ? total : null;
-    } catch {
-      return null;
+  /** Video and subtitle files at a location (a file or a folder), with full paths. */
+  async listSyncFiles(roots: SyncRoots, location: string): Promise<{ path: string; size: number }[]> {
+    const isMedia = (name: string) => isVideoFile(name) || isSubtitleFile(name);
+
+    if (roots.local) {
+      const root = path.resolve(location);
+      const stats = await fs.stat(root);
+      const found = stats.isFile()
+        ? [root]
+        : (await fs.readdir(root, { recursive: true, withFileTypes: true }))
+            .filter((entry) => entry.isFile())
+            .map((entry) => path.join(entry.parentPath || root, entry.name));
+      const media = found.filter((file) => isMedia(path.basename(file)));
+      return Promise.all(media.map(async (file) => ({ path: file, size: (await fs.stat(file)).size })));
     }
+
+    const base = location.replace(/\/+$/, "");
+    const isFile = isVideoFile(path.posix.basename(base));
+    const listed = await this.listFiles(base);
+    return listed
+      .filter((file) => isMedia(file.name))
+      .map((file) => ({
+        path: isFile && file.path === path.posix.basename(base) ? base : `${base}/${file.path}`,
+        size: file.length,
+      }));
   }
 
-  private async listLocalVideos(dirPath: string): Promise<RemoteFileEntry[]> {
-    const root = path.resolve(dirPath);
-    const entries = await fs.readdir(root, { recursive: true, withFileTypes: true });
-    const files: RemoteFileEntry[] = [];
-    for (const entry of entries) {
-      if (!entry.isFile() || !VIDEO_EXTENSIONS.test(entry.name)) continue;
-      const filePath = path.join(entry.parentPath || root, entry.name);
-      const stat = await fs.stat(filePath);
-      files.push({ name: entry.name, path: filePath, length: stat.size });
+  /** Delete these server files, then the folders they leave empty (never the library roots). */
+  async removeFiles(remotePaths: string[]): Promise<void> {
+    const { moviePath, tvPath } = await this.getMediaPaths();
+    const trim = (dir: string) => dir.replace(/^\/+|\/+$/g, "");
+    const roots = [trim(moviePath), trim(tvPath)].filter(Boolean);
+    // Only folders strictly inside a library root are ever removed.
+    const isPrunable = (dir: string) => roots.some((root) => trim(dir).startsWith(`${root}/`));
+
+    for (const remotePath of remotePaths) await this.remove(remotePath);
+
+    for (const start of new Set(remotePaths.map((file) => path.posix.dirname(file)))) {
+      let dir = start;
+      while (isPrunable(dir)) {
+        const left = await this.listFiles(dir).catch(() => null);
+        if (left?.length !== 0) break;
+        await this.remove(dir);
+        dir = path.posix.dirname(dir);
+      }
     }
-    return files;
   }
 
   async testConnection(opts: StorageConnectionOptions): Promise<{ success: boolean; error?: string }> {

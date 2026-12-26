@@ -1,11 +1,6 @@
 import type { Download } from "@seedarr/sdk";
 import { parseSeasonEpisode } from "@seedarr/shared";
 
-export type RemoteFileLike = {
-  name: string;
-  path?: string;
-};
-
 function episodeKey(season: number, episode: number): string {
   return `${season}-${episode}`;
 }
@@ -27,10 +22,14 @@ function addParsed(map: Map<string, Download>, download: Download, text?: string
   addEpisodeRef(map, download, parsed.season, parsed.episode);
 }
 
-export function buildEpisodeDownloadMap(
-  downloads: Download[],
-  remoteFilesByDownloadId: Map<string, RemoteFileLike[]> = new Map(),
-): Map<string, Download> {
+function addStoredFiles(map: Map<string, Download>, download: Download): void {
+  for (const file of [...(download.libraryFiles ?? []), ...(download.remoteFiles ?? [])]) {
+    addParsed(map, download, file.path.split("/").pop());
+    addParsed(map, download, file.path);
+  }
+}
+
+export function buildEpisodeDownloadMap(downloads: Download[]): Map<string, Download> {
   const map = new Map<string, Download>();
 
   for (const download of downloads) {
@@ -39,25 +38,18 @@ export function buildEpisodeDownloadMap(
       for (const ep of tvScope.wanted) {
         addEpisodeRef(map, download, ep.season, ep.episode);
       }
-      for (const file of remoteFilesByDownloadId.get(download.id) ?? []) {
-        addParsed(map, download, file.name);
-        addParsed(map, download, file.path);
-      }
+      addStoredFiles(map, download);
       continue;
     }
 
     addParsed(map, download, download.torrent?.name);
-    addParsed(map, download, download.remoteLocation);
 
     for (const file of download.torrent?.files ?? []) {
       addParsed(map, download, file.name);
       addParsed(map, download, file.path);
     }
 
-    for (const file of remoteFilesByDownloadId.get(download.id) ?? []) {
-      addParsed(map, download, file.name);
-      addParsed(map, download, file.path);
-    }
+    addStoredFiles(map, download);
   }
 
   return map;
@@ -88,12 +80,8 @@ export function isEpisodeWantedByDownload(download: Download, season: number, ep
   return true;
 }
 
-export function inferEpisodeFromDownload(
-  download: Download,
-  remoteFiles: RemoteFileLike[] = [],
-): CoveredEpisode | null {
-  const map = buildEpisodeDownloadMap([download], new Map([[download.id, remoteFiles]]));
-  const covered = getEpisodesCoveredByDownload(download.id, map);
+export function inferEpisodeFromDownload(download: Download): CoveredEpisode | null {
+  const covered = getEpisodesCoveredByDownload(download.id, buildEpisodeDownloadMap([download]));
   if (covered.length === 1) return covered[0] ?? null;
-  return parseSeasonEpisode(download.torrent?.name ?? "") ?? parseSeasonEpisode(download.remoteLocation ?? "") ?? null;
+  return parseSeasonEpisode(download.torrent?.name ?? "") ?? null;
 }

@@ -1,13 +1,12 @@
 /** biome-ignore-all lint/correctness/noUnusedVariables: we want to exclude some properties */
-import { formatError } from "@seedarr/shared";
+import { formatError, isVideoFile } from "@seedarr/shared";
 import type WebTorrent from "webtorrent";
 
 import { BadRequestError } from "@/shared/errors/error";
 import { logger } from "@/shared/helpers/logger.helper";
 import {
-  collectDownloadDeletePaths,
+  listDownloadOwnedFilePaths,
   pruneEmptyStagingParents,
-  resolveDownloadStagingPath,
   resolveTorrentStorePath,
 } from "@/shared/helpers/path.helper";
 import { pickLargestVideoFromEntries } from "@/shared/helpers/video-file.helper";
@@ -207,53 +206,33 @@ export async function reannounceTorrent(id: string, item: Download): Promise<{ s
   return { success: true };
 }
 
+async function removeDownloadedFiles(paths: string[]): Promise<void> {
+  for (const filePath of paths) {
+    if (isVideoFile(filePath)) await removeSidecarSubtitles(filePath);
+    await fs.rm(filePath, { force: true });
+    await pruneEmptyStagingParents(filePath);
+  }
+}
+
 export function destroyLocalTorrentFiles(id: string, item: Download): void {
   const torrentName = item.torrent?.name;
   const torrent =
     torrentClient.getActiveTorrent(id) ??
     (item.torrent?.infoHash ? torrentClient.findByInfoHash(item.torrent.infoHash) : undefined);
+  const owned = listDownloadOwnedFilePaths(item);
+  const remove = () =>
+    removeDownloadedFiles(owned)
+      .then(() => logger.info("DOWNLOAD", `Deleted downloaded files for: ${torrentName}`))
+      .catch((err) => logger.error("DOWNLOAD", `FS delete failed for ${torrentName}`, err));
 
-  const staging = resolveDownloadStagingPath(item);
-
-  if (torrent) {
-    torrentClient.markDestroying(id);
-    torrentClient.deleteActiveTorrent(id);
-    clearHandlersForDownload(id);
-
-    destroyTorrent(torrent, { destroyStore: true })
-      .then(async () => {
-        logger.info("DOWNLOAD", `Destroyed files for: ${torrentName}`);
-        for (const filePath of collectDownloadDeletePaths(item)) {
-          await removeSidecarSubtitles(filePath);
-          await pruneEmptyStagingParents(filePath);
-        }
-      })
-      .catch((err) => logger.error("DOWNLOAD", `Error destroying files`, err));
-
-    setTimeout(() => torrentClient.unmarkDestroying(id), UNMARK_DESTROYING_DELAY_MS);
-  } else {
-    const targets = collectDownloadDeletePaths(item);
-    if (targets.length === 0) {
-      if (staging) targets.push(staging);
-    }
-    if (targets.length === 0) {
-      if (torrentName) {
-        logger.warn("DOWNLOAD", `Could not resolve delete path for torrent: ${torrentName}`);
-      }
-      return;
-    }
-
-    const deletedRoots = new Set<string>();
-    for (const targetPath of targets) {
-      if (deletedRoots.has(targetPath)) continue;
-      deletedRoots.add(targetPath);
-      fs.rm(targetPath, { recursive: true, force: true })
-        .then(async () => {
-          logger.info("DOWNLOAD", `FS deleted: ${targetPath}`);
-          await removeSidecarSubtitles(targetPath);
-          await pruneEmptyStagingParents(targetPath);
-        })
-        .catch((err) => logger.error("DOWNLOAD", `FS delete failed for ${targetPath}`, err));
-    }
+  if (!torrent) {
+    void remove();
+    return;
   }
+
+  torrentClient.markDestroying(id);
+  torrentClient.deleteActiveTorrent(id);
+  clearHandlersForDownload(id);
+  void destroyTorrent(torrent, { destroyStore: true }).then(remove);
+  setTimeout(() => torrentClient.unmarkDestroying(id), UNMARK_DESTROYING_DELAY_MS);
 }

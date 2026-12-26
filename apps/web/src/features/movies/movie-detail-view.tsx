@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTmdbLocale } from "@/shared/hooks/use-tmdb-locale";
 
 import { useRole } from "@/features/auth/hooks/use-role";
+import { isStored } from "@/features/downloads/helpers/downloads.helper";
 import { downloadQueries } from "@/features/downloads/hooks/download.queries";
 import { MediaCarouselCast } from "@/features/media/components/carousel/media-carousel-cast";
 import { type MediaDetailTab, MediaDetailView } from "@/features/media/media-detail-view";
@@ -39,7 +40,7 @@ export function MovieDetailView({ movieId, urlTab }: MovieDetailViewProps) {
   }, [media, mediaDownloads]);
 
   const torrentDownloads = useMemo(() => mediaDownloads.filter((d) => d.torrent), [mediaDownloads]);
-  const remoteDownloads = useMemo(() => mediaDownloads.filter((d) => d.remoteLocation && !d.torrent), [mediaDownloads]);
+  const remoteDownloads = useMemo(() => mediaDownloads.filter((d) => isStored(d) && !d.torrent), [mediaDownloads]);
   const hasActiveDownload = torrentDownloads.some((d) => d.torrent && !d.torrent.done);
 
   const tab = useMemo((): MediaDetailTab => {

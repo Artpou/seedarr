@@ -10,11 +10,15 @@ import {
 
 import { BadRequestError } from "@/shared/errors/error";
 import { logger } from "@/shared/helpers/logger.helper";
+import { listDownloadOwnedFilePaths } from "@/shared/helpers/path.helper";
 
 import { downloadRepository } from "@/modules/download/download.repository";
-import type { Download } from "@/modules/download/download.schema";
+import type { Download, StoredFile } from "@/modules/download/download.schema";
+import { isLibraryAvailable } from "@/modules/download/local/local-library-hardlink";
 import { isTransferInProgress } from "@/modules/download/remote/remote-transfer.helper";
+import { type EpisodeRef, episodeOfFile, isSameEpisode, statStoredFile } from "@/modules/download/stored-files.helper";
 import { mediaRepository } from "@/modules/media/media.repository";
+import { listSidecarSubtitlePaths } from "@/modules/subtitle/subtitle-path.helper";
 import type { TMDBItem } from "@/modules/tmdb/tmdb.types";
 import { getTmdbApiKey } from "@/modules/tmdb/tmdb-key.query";
 import {
@@ -246,46 +250,202 @@ async function collectEntries(basePath: string, mediaType: "movie" | "tv", roots
   return results;
 }
 
+/** Move a loose video into `targetDir` (with its subtitles on disk) and return `files` at their new place. */
 async function organizeFile(
   entry: SyncEntry,
-  tmdbItem: TMDBItem,
-  resolvedType: "movie" | "tv",
+  targetDir: string,
   roots: SyncRoots,
-): Promise<void> {
-  const targetDir = organizedPath(entry, tmdbItem, resolvedType, roots);
-  try {
-    await remoteStorageService.organizeSyncFile(roots, entry.remoteLocation, targetDir, entry.name);
-    logger.info("REMOTE_SYNC", `Moved "${entry.name}" → "${targetDir}"`);
-  } catch (err) {
-    logger.error("REMOTE_SYNC", `Failed to organize file "${entry.name}": ${err}`);
+  files: StoredFile[],
+): Promise<StoredFile[]> {
+  const sidecars = roots.local ? await listSidecarSubtitlePaths(entry.remoteLocation) : [];
+  const subtitles = (await Promise.all(sidecars.map(statStoredFile))).filter((file) => file != null);
+  const moved = new Map<string, StoredFile>();
+
+  for (const file of [...files, ...subtitles]) {
+    const name = path.posix.basename(file.path);
+    try {
+      await remoteStorageService.organizeSyncFile(roots, file.path, targetDir, name);
+      logger.info("REMOTE_SYNC", `Moved "${name}" → "${targetDir}"`);
+      moved.set(file.path, { ...file, path: roots.local ? path.join(targetDir, name) : `${targetDir}/${name}` });
+    } catch (err) {
+      logger.error("REMOTE_SYNC", `Failed to organize file "${name}": ${err}`);
+      moved.set(file.path, file);
+    }
+  }
+  return [...moved.values()];
+}
+
+/** Downloads column holding the files found in a source. */
+function storedField(roots: SyncRoots): "libraryFiles" | "remoteFiles" {
+  return roots.local ? "libraryFiles" : "remoteFiles";
+}
+
+function isVideo(file: StoredFile): boolean {
+  return isVideoFile(path.posix.basename(file.path));
+}
+
+/** Drop from the database what is gone from the disk or the server. Never deletes a file. */
+async function cleanupMissingFiles(downloads: Download[], sources: SyncRoots[]): Promise<void> {
+  const hasRemote = sources.some((roots) => !roots.local);
+
+  for (const dl of downloads) {
+    if (isTransferInProgress(dl.id)) continue;
+    const media = dl.mediaId ? await mediaRepository.find(dl.mediaId) : null;
+    const patch: Partial<Pick<Download, "libraryFiles" | "remoteFiles">> = {};
+
+    if (dl.libraryFiles?.length && (await isLibraryAvailable(media?.type === "tv" ? "tv" : "movie"))) {
+      const found = await Promise.all(dl.libraryFiles.map((file) => statStoredFile(file.path)));
+      const present = dl.libraryFiles.filter((_, index) => found[index]);
+      if (present.length < dl.libraryFiles.length) patch.libraryFiles = present.some(isVideo) ? present : null;
+    }
+
+    if (hasRemote && dl.remoteFiles?.length) {
+      const present: StoredFile[] = [];
+      for (const file of dl.remoteFiles) {
+        if (await remoteStorageService.remotePathExists(file.path)) present.push(file);
+      }
+      if (present.length < dl.remoteFiles.length) patch.remoteFiles = present.some(isVideo) ? present : null;
+    }
+
+    if (Object.keys(patch).length === 0) continue;
+
+    const next = { ...dl, ...patch };
+    const downloading = dl.torrent && !dl.torrent.done;
+    const downloaded = await Promise.all(listDownloadOwnedFilePaths(dl).map(statStoredFile));
+    if (!next.libraryFiles && !next.remoteFiles && !downloading && !downloaded.some(Boolean)) {
+      logger.info("REMOTE_SYNC", `Removing download ${dl.id}: its files are gone`);
+      await downloadRepository.deleteWithProgress(dl.id);
+    } else {
+      await downloadRepository.update(dl.id, patch);
+    }
   }
 }
 
-async function cleanupMissingRemoteLocations(
-  downloads: Array<{
-    id: string;
-    remoteLocation: string | null;
-    torrent: { done?: boolean; transferring?: boolean; paused?: boolean } | null;
-  }>,
+/** Lower-cased paths already accounted for in a source. */
+function listKnownPaths(downloads: Download[], roots: SyncRoots): Set<string> {
+  return new Set(
+    downloads.flatMap((dl) => {
+      const stored = (dl[storedField(roots)] ?? []).map((file) => file.path);
+      // Without a library, the scanned folder is the downloads folder itself.
+      return [...stored, ...(roots.local ? listDownloadOwnedFilePaths(dl) : [])].map((file) => file.toLowerCase());
+    }),
+  );
+}
+
+/** Each video with the subtitles named after it. Other subtitles follow the first video. */
+function groupByVideo(files: StoredFile[]): { video: StoredFile; files: StoredFile[] }[] {
+  const groups = files.filter(isVideo).map((video) => ({ video, files: [video] }));
+  for (const file of files) {
+    if (isVideo(file)) continue;
+    const owner = groups.find(({ video }) => file.path.startsWith(video.path.replace(/\.[^./]+$/, ".")));
+    (owner ?? groups[0])?.files.push(file);
+  }
+  return groups;
+}
+
+function episodesOf(dl: Download): EpisodeRef[] {
+  const wanted = dl.torrent?.tvScope?.wanted ?? [];
+  if (wanted.length > 0) return wanted;
+  const paths = [...(dl.torrent?.files ?? []), ...(dl.libraryFiles ?? []), ...(dl.remoteFiles ?? [])];
+  return paths.map((file) => episodeOfFile(file.path)).filter((episode) => episode != null);
+}
+
+/**
+ * Record files found for a media: on the download that already holds the same film or episode,
+ * else on a new download. Returns false when nothing was recorded.
+ */
+async function attachFiles(
+  userId: string,
+  mediaId: number,
+  mediaType: "movie" | "tv",
+  files: StoredFile[],
   roots: SyncRoots,
-): Promise<Set<string>> {
-  const removed = new Set<string>();
+): Promise<boolean> {
+  const field = storedField(roots);
+  const rows = await downloadRepository.findByMediaId(mediaId);
+  const additions = new Map<Download, StoredFile[]>();
+  const created: StoredFile[] = [];
+  const isFree = (dl: Download) => (!dl.torrent || dl.torrent.done) && !dl[field]?.length;
 
-  for (const dl of downloads) {
-    if (!dl.remoteLocation) continue;
-    // Leave active torrents and mid-transfer rows alone.
-    if (dl.torrent?.transferring || isTransferInProgress(dl.id)) continue;
-    if (dl.torrent && (!dl.torrent.done || dl.torrent.paused)) continue;
-
-    const exists = await remoteStorageService.syncPathExists(roots, dl.remoteLocation);
-    if (exists) continue;
-
-    logger.info("REMOTE_SYNC", `Removing orphan download ${dl.id} (missing path: ${dl.remoteLocation})`);
-    await downloadRepository.deleteWithProgress(dl.id);
-    removed.add(dl.id);
+  if (mediaType === "movie") {
+    const target = rows.find(isFree);
+    if (target) additions.set(target, files);
+    else if (rows.length === 0) created.push(...files);
+  } else {
+    for (const group of groupByVideo(files)) {
+      const episode = episodeOfFile(group.video.path);
+      const owner =
+        rows.find((dl) => episode && episodesOf(dl).some((other) => isSameEpisode(other, episode))) ??
+        rows.find((dl) => dl.origin === "remote-sync" && !dl.torrent);
+      if (!owner) {
+        created.push(...group.files);
+        continue;
+      }
+      const held = (owner[field] ?? []).filter(isVideo);
+      // A second copy of an episode the download already holds is left alone.
+      if (episode && held.some((file) => isSameEpisode(episodeOfFile(file.path), episode))) continue;
+      additions.set(owner, [...(additions.get(owner) ?? []), ...group.files]);
+    }
   }
 
-  return removed;
+  const moduleStorageId = roots.local ? undefined : roots.storageModuleId;
+  for (const [dl, added] of additions) {
+    await downloadRepository.update(dl.id, {
+      [field]: [...(dl[field] ?? []), ...added],
+      ...(moduleStorageId ? { moduleStorageId } : {}),
+    });
+  }
+
+  if (created.length > 0) {
+    const name = path.posix.basename(created.find(isVideo)?.path ?? created[0].path);
+    const { quality, language, container } = parseEntry(name, mediaType === "tv");
+    await downloadRepository.insert({
+      userId,
+      mediaId,
+      origin: "remote-sync",
+      quality,
+      language,
+      container,
+      [field]: created,
+      moduleStorageId,
+      size: created.filter(isVideo).reduce((sum, file) => sum + file.size, 0) || null,
+      torrent: null,
+    });
+  }
+
+  return additions.size > 0 || created.length > 0;
+}
+
+/** Sources that can be scanned right now. */
+async function listReachableSources(): Promise<SyncRoots[]> {
+  const sources = await remoteStorageService.listSyncSources();
+  const reachable: SyncRoots[] = [];
+
+  for (const roots of sources) {
+    const available = roots.local
+      ? (await isLibraryAvailable("movie")) && (await isLibraryAvailable("tv"))
+      : await remoteStorageService.isAvailable();
+    if (available) reachable.push(roots);
+    else logger.warn("REMOTE_SYNC", `${roots.local ? "Library disk" : "Remote storage"} is not reachable, skipped`);
+  }
+
+  if (reachable.length === 0) {
+    throw new BadRequestError(
+      sources.some((roots) => !roots.local) ? "Remote storage server is unavailable" : "Library disk is not connected",
+    );
+  }
+  return reachable;
+}
+
+async function listEntries(roots: SyncRoots): Promise<SyncEntry[]> {
+  const entries: SyncEntry[] = [];
+  if (roots.moviePath && roots.moviePath === roots.tvPath) {
+    entries.push(...(await collectEntriesWithInferredType(roots.moviePath, roots)));
+  } else {
+    if (roots.moviePath) entries.push(...(await collectEntries(roots.moviePath, "movie", roots)));
+    if (roots.tvPath) entries.push(...(await collectEntries(roots.tvPath, "tv", roots)));
+  }
+  return [...new Map(entries.map((entry) => [entry.remoteLocation.toLowerCase(), entry])).values()];
 }
 
 export async function runRemoteSync(userId: string): Promise<RemoteSyncResponse> {
@@ -294,178 +454,72 @@ export async function runRemoteSync(userId: string): Promise<RemoteSyncResponse>
     throw new BadRequestError("TMDB API key is required for synchronization. Configure it in Settings > Modules.");
   }
 
-  const roots = await remoteStorageService.getSyncRoots();
-  logger.info("REMOTE_SYNC", `Scanning library (movies="${roots.moviePath}", tv="${roots.tvPath}")`);
+  const sources = await listReachableSources();
+  await cleanupMissingFiles(await downloadRepository.listAll(), sources);
 
-  const existingDownloads = await downloadRepository.findManyWithMedia();
-  const removedOrphans = await cleanupMissingRemoteLocations(existingDownloads, roots);
-  if (removedOrphans.size > 0) {
-    logger.info("REMOTE_SYNC", `Removed ${removedOrphans.size} orphan download(s) with missing library paths`);
-  }
+  const result: RemoteSyncResponse = { synced: 0, skipped: 0, errors: [] };
 
-  const existingLocations = new Set<string>();
+  for (const roots of sources) {
+    logger.info("REMOTE_SYNC", `Scanning library (movies="${roots.moviePath}", tv="${roots.tvPath}")`);
+    const entries = await listEntries(roots);
 
-  for (const dl of existingDownloads) {
-    if (removedOrphans.has(dl.id)) continue;
-    if (!dl.remoteLocation) continue;
-    existingLocations.add(dl.remoteLocation.toLowerCase());
-  }
-
-  const entries: SyncEntry[] = [];
-  const sharedLibraryRoot =
-    roots.moviePath && roots.tvPath && roots.moviePath === roots.tvPath ? roots.moviePath : null;
-
-  if (sharedLibraryRoot) {
-    entries.push(...(await collectEntriesWithInferredType(sharedLibraryRoot, roots)));
-  } else {
-    if (roots.moviePath) entries.push(...(await collectEntries(roots.moviePath, "movie", roots)));
-    if (roots.tvPath) entries.push(...(await collectEntries(roots.tvPath, "tv", roots)));
-  }
-
-  const uniqueEntries: SyncEntry[] = [];
-  const seenLocations = new Set<string>();
-  for (const entry of entries) {
-    const key = entry.remoteLocation.toLowerCase();
-    if (seenLocations.has(key)) continue;
-    seenLocations.add(key);
-    uniqueEntries.push(entry);
-  }
-
-  logger.info("REMOTE_SYNC", `Found ${uniqueEntries.length} entries to process (${entries.length} total before dedup)`);
-
-  if (uniqueEntries.length === 0) {
-    return { synced: 0, skipped: 0, errors: [] };
-  }
-
-  let synced = 0;
-  let skipped = 0;
-  const errors: RemoteSyncResponse["errors"] = [];
-  const syncedMediaIds = new Set<number>();
-
-  for (let i = 0; i < uniqueEntries.length; i += BATCH_SIZE) {
-    const batch = uniqueEntries.slice(i, i + BATCH_SIZE);
-
-    const results = await Promise.allSettled(
-      batch.map((entry) => processEntry(entry, userId, existingLocations, syncedMediaIds, roots)),
-    );
-
-    for (let j = 0; j < results.length; j++) {
-      const result = results[j];
-      if (result.status === "fulfilled") {
-        if (result.value === "synced") synced++;
-        else if (result.value === "skipped") skipped++;
-        else errors.push({ name: batch[j].name, path: batch[j].remoteLocation, type: batch[j].mediaType });
-      } else {
-        logger.error("REMOTE_SYNC", `Error processing "${batch[j].name}": ${result.reason}`);
-        errors.push({ name: batch[j].name, path: batch[j].remoteLocation, type: batch[j].mediaType });
+    // One at a time: two entries of the same show must not create two downloads.
+    for (const [index, entry] of entries.entries()) {
+      try {
+        const outcome = await processEntry(entry, userId, roots);
+        if (outcome === "not_found") {
+          result.errors.push({ name: entry.name, path: entry.remoteLocation, type: entry.mediaType });
+        } else {
+          result[outcome]++;
+        }
+      } catch (error) {
+        logger.error("REMOTE_SYNC", `Error processing "${entry.name}": ${error}`);
+        result.errors.push({ name: entry.name, path: entry.remoteLocation, type: entry.mediaType });
       }
+      if ((index + 1) % BATCH_SIZE === 0) await sleep(BATCH_DELAY_MS);
     }
-
-    if (i + BATCH_SIZE < uniqueEntries.length) await sleep(BATCH_DELAY_MS);
   }
 
-  logger.info("REMOTE_SYNC", `Completed: ${synced} synced, ${skipped} skipped, ${errors.length} errors`);
-  return { synced, skipped, errors };
+  logger.info(
+    "REMOTE_SYNC",
+    `Completed: ${result.synced} synced, ${result.skipped} skipped, ${result.errors.length} errors`,
+  );
+  return result;
 }
 
 async function processEntry(
   entry: SyncEntry,
   userId: string,
-  existingLocations: Set<string>,
-  syncedMediaIds: Set<number>,
   roots: SyncRoots,
 ): Promise<"synced" | "skipped" | "not_found"> {
-  const { name, remoteLocation, mediaType, type } = entry;
+  const known = listKnownPaths(await downloadRepository.listAll(), roots);
+  const files = await remoteStorageService.listSyncFiles(roots, entry.remoteLocation);
+  const unknown = groupByVideo(files).filter(({ video }) => !known.has(video.path.toLowerCase()));
+  if (unknown.length === 0) return "skipped";
 
-  if (existingLocations.has(remoteLocation.toLowerCase())) return "skipped";
-
-  const { quality, language, container } = parseEntry(name, mediaType === "tv");
-
-  const match = await resolveTmdbMatch(name, mediaType);
+  const match = await resolveTmdbMatch(entry.name, entry.mediaType);
   if (!match?.item?.id) return "not_found";
 
   const { item: tmdbItem, resolvedType } = match;
-  const mediaInsert = tmdbItemToMediaInsert(tmdbItem, resolvedType);
+  await mediaRepository.upsert(tmdbItemToMediaInsert(tmdbItem, resolvedType));
 
-  if (syncedMediaIds.has(tmdbItem.id) && resolvedType === "movie") {
-    if (type === "file") await organizeFile(entry, tmdbItem, resolvedType, roots);
-    return "skipped";
+  let found = unknown.flatMap((group) => group.files);
+  // A loose video in the library root moves into its `Title (year)` folder first.
+  if (entry.type === "file") {
+    found = await organizeFile(entry, organizedPath(entry, tmdbItem, resolvedType, roots), roots, found);
   }
 
-  const existingDls = await downloadRepository.findByMediaId(tmdbItem.id);
-  const targetLocation = type === "file" ? organizedPath(entry, tmdbItem, resolvedType, roots) : remoteLocation;
-  const toLink = existingDls.filter((dl) => !dl.remoteLocation && downloadMatchesLibraryEntry(dl, name, resolvedType));
-
-  if (toLink.length > 0) {
-    for (const dl of toLink) {
-      await downloadRepository.update(dl.id, {
-        remoteLocation: targetLocation,
-        moduleStorageId: roots.storageModuleId,
-      });
-    }
-    await mediaRepository.upsert(mediaInsert);
-    if (type === "file") await organizeFile(entry, tmdbItem, resolvedType, roots);
-    syncedMediaIds.add(tmdbItem.id);
-    existingLocations.add(targetLocation.toLowerCase());
-    return "synced";
-  }
-
-  if (existingDls.some((dl) => dl.remoteLocation === targetLocation || dl.remoteLocation === remoteLocation)) {
-    if (type === "file") await organizeFile(entry, tmdbItem, resolvedType, roots);
-    syncedMediaIds.add(tmdbItem.id);
-    return "skipped";
-  }
-
-  if (resolvedType === "movie" && existingDls.some((dl) => dl.remoteLocation)) {
-    if (type === "file") await organizeFile(entry, tmdbItem, resolvedType, roots);
-    syncedMediaIds.add(tmdbItem.id);
-    return "skipped";
-  }
-
-  if (resolvedType === "tv" && type === "directory" && existingDls.length > 0) {
-    syncedMediaIds.add(tmdbItem.id);
-    return "skipped";
-  }
-
-  if (type === "file") await organizeFile(entry, tmdbItem, resolvedType, roots);
-
-  const downloadLocation = targetLocation;
-
-  await mediaRepository.upsert(mediaInsert);
-
-  await downloadRepository.insert({
-    userId,
-    mediaId: tmdbItem.id,
-    origin: "remote-sync",
-    quality,
-    language,
-    container,
-    remoteLocation: downloadLocation,
-    moduleStorageId: roots.storageModuleId,
-    size: await remoteStorageService.sumSyncVideoBytes(roots, downloadLocation),
-    torrent: null,
-  });
-
-  syncedMediaIds.add(tmdbItem.id);
-  existingLocations.add(downloadLocation.toLowerCase());
-
-  return "synced";
+  return (await attachFiles(userId, tmdbItem.id, resolvedType, found, roots)) ? "synced" : "skipped";
 }
 
-function downloadEpisodeRefs(dl: Download): { season: number; episode: number }[] {
-  const torrent = dl.torrent;
-  const parsed = [torrent?.name, ...(torrent?.files ?? []).flatMap((file) => [file.name, file.path]), dl.remoteLocation]
-    .map((value) => (value ? parseSeasonEpisode(value) : null))
-    .filter((value): value is { season: number; episode: number } => value != null);
-  return [...parsed, ...(torrent?.tvScope?.wanted ?? []), ...(torrent?.tvScope?.available ?? [])];
-}
-
-function downloadMatchesLibraryEntry(dl: Download, entryName: string, mediaType: "movie" | "tv"): boolean {
-  if (mediaType === "movie") return true;
-  const episodes = downloadEpisodeRefs(dl);
-  const entryEpisode = parseSeasonEpisode(entryName);
-  if (!entryEpisode) return episodes.length === 0;
-  return episodes.some((episode) => episode.season === entryEpisode.season && episode.episode === entryEpisode.episode);
+/** The source a path belongs to: the local library when the path is under it, else the first one. */
+function findSource(sources: SyncRoots[], location: string): SyncRoots {
+  const local = sources.find(
+    (roots) =>
+      roots.local &&
+      [roots.moviePath, roots.tvPath].some((root) => root && location.startsWith(`${path.resolve(root)}${path.sep}`)),
+  );
+  return local ?? sources[0];
 }
 
 export async function runManualSync(userId: string, input: ManualSyncInput): Promise<{ success: true }> {
@@ -475,62 +529,29 @@ export async function runManualSync(userId: string, input: ManualSyncInput): Pro
   const tmdbItem = await fetchTmdbById(input.mediaId, input.type);
   if (!tmdbItem) throw new BadRequestError("Could not find media on TMDB");
 
-  const roots = await remoteStorageService.getSyncRoots();
-  const mediaInsert = tmdbItemToMediaInsert(tmdbItem, input.type);
-  await mediaRepository.upsert(mediaInsert);
+  const roots = findSource(await listReachableSources(), input.remotePath);
+  await mediaRepository.upsert(tmdbItemToMediaInsert(tmdbItem, input.type));
 
   const configuredBase = input.type === "tv" ? roots.tvPath : roots.moviePath;
-  const basePath = remoteStorageService.normalizeSyncRoot(roots, configuredBase);
-  const fileName = path.basename(input.remotePath.replace(/\\/g, "/"));
-  const { quality, language, container } = parseEntry(fileName, input.type === "tv");
+  const name = path.basename(input.remotePath.replace(/\\/g, "/"));
   const entry: SyncEntry = {
-    name: fileName,
+    name,
     remoteLocation: input.remotePath,
     mediaType: input.type,
-    type: isVideoFile(fileName) ? "file" : "directory",
-    basePath,
+    type: isVideoFile(name) ? "file" : "directory",
+    basePath: remoteStorageService.normalizeSyncRoot(roots, configuredBase),
   };
 
-  const downloadLocation = entry.type === "file" ? organizedPath(entry, tmdbItem, input.type, roots) : input.remotePath;
+  let files = await remoteStorageService.listSyncFiles(roots, entry.remoteLocation);
+  if (!files.some(isVideo)) throw new BadRequestError("No video file found at this path");
 
   if (entry.type === "file") {
-    await organizeFile(entry, tmdbItem, input.type, roots);
+    files = await organizeFile(entry, organizedPath(entry, tmdbItem, input.type, roots), roots, files);
   }
 
-  if (input.type === "tv" && entry.type === "directory") {
-    const existing = await downloadRepository.findByMediaId(input.mediaId);
-    if (existing.length > 0) return { success: true };
-  }
-
-  const existing = await downloadRepository.findByMediaIdAndRemoteLocations(input.mediaId, [
-    downloadLocation,
-    input.remotePath,
-  ]);
-  if (existing) return { success: true };
-
-  const unlinked = (await downloadRepository.findByMediaId(input.mediaId)).find(
-    (dl) => !dl.remoteLocation && downloadMatchesLibraryEntry(dl, fileName, input.type),
-  );
-  if (unlinked) {
-    await downloadRepository.update(unlinked.id, {
-      remoteLocation: downloadLocation,
-      moduleStorageId: roots.storageModuleId,
-    });
-    return { success: true };
-  }
-
-  await downloadRepository.insert({
-    userId,
-    mediaId: input.mediaId,
-    origin: "remote-sync",
-    quality,
-    language,
-    container,
-    remoteLocation: downloadLocation,
-    moduleStorageId: roots.storageModuleId,
-    size: await remoteStorageService.sumSyncVideoBytes(roots, downloadLocation),
-    torrent: null,
-  });
+  const known = listKnownPaths(await downloadRepository.findByMediaId(input.mediaId), roots);
+  const unknown = files.filter((file) => !known.has(file.path.toLowerCase()));
+  if (unknown.some(isVideo)) await attachFiles(userId, input.mediaId, input.type, unknown, roots);
 
   return { success: true };
 }

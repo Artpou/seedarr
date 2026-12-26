@@ -3,9 +3,7 @@ import { useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import { ArrowsLeftRightIcon, CaretDownIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
-import { useQuery } from "@tanstack/react-query";
 
-import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 import { Button } from "@/shared/ui/button";
 import {
   DropDrawer,
@@ -18,7 +16,8 @@ import {
 import { DownloadFilesList } from "@/features/downloads/components/download-files-list";
 import { DownloadMetadata } from "@/features/downloads/components/download-metadata";
 import { DownloadModalDelete } from "@/features/downloads/components/download-modal-delete";
-import { downloadQueries, useDownloadDelete } from "@/features/downloads/hooks/download.queries";
+import { getStoredFiles, toFileList } from "@/features/downloads/helpers/downloads.helper";
+import { useDownloadDelete } from "@/features/downloads/hooks/download.queries";
 import { MediaSearchModal } from "@/features/media/components/modal/media-search-modal";
 
 interface MediaServerProps {
@@ -49,23 +48,16 @@ function ServerEntry({ download, mediaType }: { download: Download; mediaType?: 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showChangeMedia, setShowChangeMedia] = useState(false);
 
-  const { data: remoteFiles, isLoading } = useQuery({
-    ...downloadQueries.remoteFiles(download.id),
-    enabled: Boolean(download.remoteLocation),
-  });
+  const files = toFileList(getStoredFiles(download));
+  const firstPath = files[0]?.path ?? "";
+  const folder = firstPath.split("/").slice(0, -1).join("/");
 
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold truncate">
-            {download.torrent?.name || download.remoteLocation
-              ? download?.remoteLocation?.replace(/\/+$/, "").split("/").pop()
-              : download.id}
-          </h3>
-          {download.remoteLocation && (
-            <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">{download.remoteLocation}</p>
-          )}
+          <h3 className="font-semibold truncate">{folder.split("/").pop() || download.id}</h3>
+          {folder && <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">{folder}</p>}
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <DownloadMetadata download={download} />
           </div>
@@ -98,11 +90,7 @@ function ServerEntry({ download, mediaType }: { download: Download; mediaType?: 
         </DropDrawer>
       </div>
 
-      {isLoading ? (
-        <SeedarrLoader className="py-6" size={48} />
-      ) : remoteFiles && remoteFiles.length > 0 ? (
-        <DownloadFilesList files={remoteFiles} />
-      ) : null}
+      {files.length > 0 && <DownloadFilesList files={files} />}
 
       <div className="border-b border-border/50" />
 

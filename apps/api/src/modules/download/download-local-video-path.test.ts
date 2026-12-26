@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Download } from "@/modules/download/download.schema";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getMediaDownloadsFolder, listDownloadVideoSearchDirs, resolveDownloadLocalVideo } from "./paths.helper";
+import { getMediaDownloadsFolder, resolveDownloadLocalVideo } from "./paths.helper";
 
 const { mediaRepository } = await import("@/modules/media/media.repository");
 
@@ -41,6 +41,7 @@ describe("download-local-video-path.helper", () => {
       id: "d1",
       mediaId: 42,
       torrent: { done: true, name: "Dune.2021.1080p" },
+      libraryFiles: [{ path: videoPath, size: 5 }],
     } as unknown as Download;
 
     vi.spyOn(mediaRepository, "find").mockResolvedValue({
@@ -52,9 +53,6 @@ describe("download-local-video-path.helper", () => {
 
     const resolved = await resolveDownloadLocalVideo(download);
     expect(resolved?.filePath).toBe(videoPath);
-
-    const dirs = await listDownloadVideoSearchDirs(download);
-    expect(dirs[0]).toBe(libDir);
   });
 
   it("finds a wrapped single-file video from the persisted folder path", async () => {

@@ -5,14 +5,14 @@ import { getDownloadStatus, getTorrentFiles, hasFiles } from "./downloads.helper
 describe("downloads.helper", () => {
   it("hasFiles checks torrent or remote location", () => {
     expect(hasFiles(undefined)).toBe(false);
-    expect(hasFiles({ torrent: null, remoteLocation: null } as never)).toBe(false);
-    expect(hasFiles({ torrent: { name: "x" }, remoteLocation: null } as never)).toBe(true);
-    expect(hasFiles({ torrent: null, remoteLocation: "/remote" } as never)).toBe(true);
+    expect(hasFiles({ torrent: null, libraryFiles: null } as never)).toBe(false);
+    expect(hasFiles({ torrent: { name: "x" }, libraryFiles: null } as never)).toBe(true);
+    expect(hasFiles({ torrent: null, remoteFiles: [{ path: "remote/a.mkv", size: 1 }] } as never)).toBe(true);
   });
 
   it("maps download status", () => {
     expect(getDownloadStatus({ error: "boom" })).toBe("failed");
-    expect(getDownloadStatus({ torrent: null, remoteLocation: "/x" })).toBe("completed");
+    expect(getDownloadStatus({ torrent: null, remoteFiles: [{ path: "x/a.mkv", size: 1 }] })).toBe("completed");
     expect(getDownloadStatus({ torrent: null })).toBe("queued");
     expect(getDownloadStatus({ torrent: { done: true } })).toBe("completed");
     expect(getDownloadStatus({ torrent: { done: false, paused: true } })).toBe("paused");

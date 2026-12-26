@@ -4,8 +4,13 @@
  */
 export const VIDEO_EXTENSIONS = /\.(mp4|mkv|avi|mov|webm|flv|wmv|m4v|ts|m2ts|mpg|mpeg)$/i;
 
+/** macOS metadata files (`._Movie.mkv`) written next to the real ones on exFAT / FAT drives. */
+export function isAppleDoubleFile(filePath: string): boolean {
+  return /(^|[\\/])\._/.test(filePath);
+}
+
 export function isVideoFile(fileNameOrTitle: string): boolean {
-  return VIDEO_EXTENSIONS.test(fileNameOrTitle);
+  return VIDEO_EXTENSIONS.test(fileNameOrTitle) && !isAppleDoubleFile(fileNameOrTitle);
 }
 
 /** Extract video container (MKV, MP4, …) from a title / filename. */

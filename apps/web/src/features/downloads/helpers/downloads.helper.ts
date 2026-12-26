@@ -1,20 +1,42 @@
 import type { TorrentStatus } from "@seedarr/contracts";
 import type { Download, TorrentInspectFile } from "@seedarr/sdk";
 
+type StoredFile = { path: string; size: number };
+
+type StoredSource = {
+  libraryFiles?: StoredFile[] | null;
+  remoteFiles?: StoredFile[] | null;
+};
+
+/** Files kept outside the downloads folder: in the local library, else on the server. */
+export function getStoredFiles(download?: StoredSource | null): StoredFile[] {
+  const library = download?.libraryFiles ?? [];
+  return library.length > 0 ? library : (download?.remoteFiles ?? []);
+}
+
+export function isStored(download?: StoredSource | null): boolean {
+  return getStoredFiles(download).length > 0;
+}
+
+export function toFileList(files: StoredFile[]): { name: string; path: string; length: number }[] {
+  return files.map((file) => ({ name: file.path.split("/").pop() ?? file.path, path: file.path, length: file.size }));
+}
+
 export function hasFiles(download?: Download): boolean {
-  return !!download && (!!download.torrent || !!download.remoteLocation);
+  return !!download && (!!download.torrent || isStored(download as StoredSource));
 }
 
 export function getDownloadStatus(item: {
   error?: string | null;
-  remoteLocation?: string | null;
+  libraryFiles?: StoredFile[] | null;
+  remoteFiles?: StoredFile[] | null;
   torrent?: {
     done?: boolean;
     paused?: boolean;
   } | null;
 }): TorrentStatus {
   if (item.error) return "failed";
-  if (!item.torrent) return item.remoteLocation ? "completed" : "queued";
+  if (!item.torrent) return isStored(item) ? "completed" : "queued";
   if (item.torrent.done) return "completed";
   if (item.torrent.paused) return "paused";
   return "downloading";

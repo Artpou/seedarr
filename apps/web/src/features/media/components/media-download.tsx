@@ -80,7 +80,7 @@ function DownloadEntry({
   const hasActiveTorrentSession = isActive || isPaused;
   const showProgress = isActive || isPaused;
   const canTransfer =
-    Boolean(download.torrent?.done && !download.remoteLocation && !download.torrent?.transferring) &&
+    Boolean(download.torrent?.done && !download.remoteFiles?.length && !download.torrent?.transferring) &&
     storageRemoteEnabled;
 
   return (

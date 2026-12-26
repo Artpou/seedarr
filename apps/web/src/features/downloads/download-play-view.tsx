@@ -16,6 +16,7 @@ import { Card } from "@/shared/ui/card";
 import { Container } from "@/shared/ui/container";
 import { Label } from "@/shared/ui/label";
 
+import { getStoredFiles } from "@/features/downloads/helpers/downloads.helper";
 import { buildSubtitleTracks } from "@/features/downloads/helpers/subtitle-tracks.helper";
 import { resolveWatchProgressPosition } from "@/features/downloads/helpers/watch-progress-persist.helper";
 import { downloadQueries } from "@/features/downloads/hooks/download.queries";
@@ -61,14 +62,9 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
     ...tvQueries.details(String(media.id), locale),
     enabled: media.type === "tv",
   });
-  const { data: remoteFiles = [] } = useQuery({
-    ...downloadQueries.remoteFiles(id),
-    enabled: media.type === "tv" && Boolean(download.remoteLocation),
-  });
-
   const inferredEpisode = useMemo(
-    () => (media.type === "tv" ? inferEpisodeFromDownload(download, remoteFiles) : null),
-    [download, media.type, remoteFiles],
+    () => (media.type === "tv" ? inferEpisodeFromDownload(download) : null),
+    [download, media.type],
   );
   const season = searchSeason ?? inferredEpisode?.season;
   const episode = searchEpisode ?? inferredEpisode?.episode;
@@ -133,7 +129,7 @@ export function DownloadPlayView({ id, season: searchSeason, episode: searchEpis
 
   const [subtitleDialogOpen, setSubtitleDialogOpen] = useState(false);
 
-  const sourceFingerprint = `${download.remoteLocation ?? "local"}:${download.torrent?.done ? "done" : "active"}`;
+  const sourceFingerprint = `${getStoredFiles(download)[0]?.path ?? "local"}:${download.torrent?.done ? "done" : "active"}`;
   const prevFingerprint = useRef(sourceFingerprint);
 
   useEffect(() => {

@@ -1,32 +1,32 @@
 import { Trans } from "@lingui/react/macro";
 import { HardDriveIcon, HardDrivesIcon } from "@phosphor-icons/react";
 import type { Download } from "@seedarr/sdk";
-import { useQuery } from "@tanstack/react-query";
 
-import { SeedarrLoader } from "@/shared/components/seedarr-loader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
 import { DownloadFilesList } from "@/features/downloads/components/download-files-list";
 import { DownloadProgress } from "@/features/downloads/components/download-progress";
 import { DownloadNetworkCard } from "@/features/downloads/components/network/download-network-card";
 import { DownloadNetworkChart } from "@/features/downloads/components/network/download-network-chart";
-import { getDownloadStatus, getTorrentFiles } from "@/features/downloads/helpers/downloads.helper";
-import { downloadQueries } from "@/features/downloads/hooks/download.queries";
+import {
+  getDownloadStatus,
+  getStoredFiles,
+  getTorrentFiles,
+  toFileList,
+} from "@/features/downloads/helpers/downloads.helper";
 
 interface TvEpisodeDownloadPanelProps {
   download: Download;
 }
 
 export function TvEpisodeDownloadPanel({ download }: TvEpisodeDownloadPanelProps) {
-  const { data: remoteFiles, isLoading: isRemoteFilesLoading } = useQuery({
-    ...downloadQueries.remoteFiles(download.id),
-    enabled: Boolean(download.remoteLocation),
-  });
+  const remoteFiles = toFileList(download.remoteFiles ?? []);
+  const storedFiles = toFileList(getStoredFiles(download));
 
   const status = getDownloadStatus(download);
   const torrentFiles = getTorrentFiles(download);
   const hasTorrentFiles = torrentFiles.length > 0;
-  const hasRemoteLocation = Boolean(download.remoteLocation);
+  const hasRemoteFiles = remoteFiles.length > 0;
   const { downloadSpeed, uploadSpeed, numPeers } = download.torrent ?? {};
 
   const isDownloading = Boolean(download.torrent && (!download.torrent.done || download.torrent.transferring));
@@ -41,7 +41,7 @@ export function TvEpisodeDownloadPanel({ download }: TvEpisodeDownloadPanelProps
 
   const filesContent = (
     <>
-      {hasTorrentFiles && hasRemoteLocation ? (
+      {hasTorrentFiles && hasRemoteFiles ? (
         <Tabs defaultValue="local">
           <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
             <TabsList>
@@ -60,21 +60,15 @@ export function TvEpisodeDownloadPanel({ download }: TvEpisodeDownloadPanelProps
             <DownloadFilesList files={torrentFiles} />
           </TabsContent>
           <TabsContent value="remote">
-            {remoteFiles ? <DownloadFilesList files={remoteFiles} /> : <SeedarrLoader className="py-6" size={48} />}
+            <DownloadFilesList files={remoteFiles} />
           </TabsContent>
         </Tabs>
       ) : (
         <div className="space-y-2">
           {seedStats}
-          {!hasTorrentFiles && hasRemoteLocation ? (
-            remoteFiles ? (
-              <DownloadFilesList files={remoteFiles} />
-            ) : isRemoteFilesLoading ? (
-              <SeedarrLoader className="py-6" size={48} />
-            ) : null
-          ) : hasTorrentFiles ? (
-            <DownloadFilesList files={torrentFiles} />
-          ) : null}
+          {(hasTorrentFiles || storedFiles.length > 0) && (
+            <DownloadFilesList files={hasTorrentFiles ? torrentFiles : storedFiles} />
+          )}
         </div>
       )}
     </>
