@@ -62,7 +62,7 @@ export const extractTorrentLiveData = (
   return aggregateTorrentLiveDataForTvScope(base, torrent, options?.tvScope ?? undefined);
 };
 
-export function findLargestVideoFile(torrent: WebTorrent.Torrent): WebTorrent.TorrentFile | null {
+export function findLargestVideoFile(torrent: { files: WebTorrent.TorrentFile[] }): WebTorrent.TorrentFile | null {
   return pickLargestVideoFromEntries(torrent.files) ?? null;
 }
 

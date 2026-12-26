@@ -28,6 +28,7 @@ import {
   sleep,
   tmdbItemToMediaInsert,
 } from "@/modules/tmdb/tmdb-resolve.helper";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { remoteStorageService, type SyncRoots } from "./remote-storage.service";
 
@@ -284,6 +285,17 @@ function isVideo(file: StoredFile): boolean {
   return isVideoFile(path.posix.basename(file.path));
 }
 
+/** Only a "not found" answer counts: a permission or read error says nothing about the file. */
+async function isGone(filePath: string): Promise<boolean> {
+  try {
+    await fs.stat(filePath);
+    return false;
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    return code === "ENOENT" || code === "ENOTDIR";
+  }
+}
+
 /** Drop from the database what is gone from the disk or the server. Never deletes a file. */
 async function cleanupMissingFiles(downloads: Download[], sources: SyncRoots[]): Promise<void> {
   const hasRemote = sources.some((roots) => !roots.local);
@@ -293,10 +305,14 @@ async function cleanupMissingFiles(downloads: Download[], sources: SyncRoots[]):
     const media = dl.mediaId ? await mediaRepository.find(dl.mediaId) : null;
     const patch: Partial<Pick<Download, "libraryFiles" | "remoteFiles">> = {};
 
-    if (dl.libraryFiles?.length && (await isLibraryAvailable(media?.type === "tv" ? "tv" : "movie"))) {
-      const found = await Promise.all(dl.libraryFiles.map((file) => statStoredFile(file.path)));
-      const present = dl.libraryFiles.filter((_, index) => found[index]);
-      if (present.length < dl.libraryFiles.length) patch.libraryFiles = present.some(isVideo) ? present : null;
+    if (dl.libraryFiles?.length) {
+      const gone = await Promise.all(dl.libraryFiles.map((file) => isGone(file.path)));
+      const present = dl.libraryFiles.filter((_, index) => !gone[index]);
+      // Checked after the files: a disk unplugged during the scan looks like deleted files.
+      const changed = present.length < dl.libraryFiles.length;
+      if (changed && (await isLibraryAvailable(media?.type === "tv" ? "tv" : "movie"))) {
+        patch.libraryFiles = present.some(isVideo) ? present : null;
+      }
     }
 
     if (hasRemote && dl.remoteFiles?.length) {
@@ -311,8 +327,8 @@ async function cleanupMissingFiles(downloads: Download[], sources: SyncRoots[]):
 
     const next = { ...dl, ...patch };
     const downloading = dl.torrent && !dl.torrent.done;
-    const downloaded = await Promise.all(listDownloadOwnedFilePaths(dl).map(statStoredFile));
-    if (!next.libraryFiles && !next.remoteFiles && !downloading && !downloaded.some(Boolean)) {
+    const downloadedGone = await Promise.all(listDownloadOwnedFilePaths(dl).map(isGone));
+    if (!next.libraryFiles && !next.remoteFiles && !downloading && downloadedGone.every(Boolean)) {
       logger.info("REMOTE_SYNC", `Removing download ${dl.id}: its files are gone`);
       await downloadRepository.deleteWithProgress(dl.id);
     } else {
@@ -364,21 +380,25 @@ async function attachFiles(
   const field = storedField(roots);
   const rows = await downloadRepository.findByMediaId(mediaId);
   const additions = new Map<Download, StoredFile[]>();
-  const created: StoredFile[] = [];
+  /** New downloads: one for a film, one per episode of a show. */
+  const created = new Map<string, StoredFile[]>();
   const isFree = (dl: Download) => (!dl.torrent || dl.torrent.done) && !dl[field]?.length;
 
   if (mediaType === "movie") {
     const target = rows.find(isFree);
     if (target) additions.set(target, files);
-    else if (rows.length === 0) created.push(...files);
+    else if (rows.length === 0) created.set("", files);
   } else {
     for (const group of groupByVideo(files)) {
       const episode = episodeOfFile(group.video.path);
-      const owner =
-        rows.find((dl) => episode && episodesOf(dl).some((other) => isSameEpisode(other, episode))) ??
-        rows.find((dl) => dl.origin === "remote-sync" && !dl.torrent);
+      const owner = rows.find((dl) =>
+        episode
+          ? episodesOf(dl).some((other) => isSameEpisode(other, episode))
+          : dl.origin === "remote-sync" && !dl.torrent && episodesOf(dl).length === 0,
+      );
       if (!owner) {
-        created.push(...group.files);
+        const key = episode ? `${episode.season}-${episode.episode}` : "";
+        created.set(key, [...(created.get(key) ?? []), ...group.files]);
         continue;
       }
       const held = (owner[field] ?? []).filter(isVideo);
@@ -396,8 +416,8 @@ async function attachFiles(
     });
   }
 
-  if (created.length > 0) {
-    const name = path.posix.basename(created.find(isVideo)?.path ?? created[0].path);
+  for (const added of created.values()) {
+    const name = path.posix.basename(added.find(isVideo)?.path ?? added[0].path);
     const { quality, language, container } = parseEntry(name, mediaType === "tv");
     await downloadRepository.insert({
       userId,
@@ -406,14 +426,14 @@ async function attachFiles(
       quality,
       language,
       container,
-      [field]: created,
+      [field]: added,
       moduleStorageId,
-      size: created.filter(isVideo).reduce((sum, file) => sum + file.size, 0) || null,
+      size: added.filter(isVideo).reduce((sum, file) => sum + file.size, 0) || null,
       torrent: null,
     });
   }
 
-  return additions.size > 0 || created.length > 0;
+  return additions.size > 0 || created.size > 0;
 }
 
 /** Sources that can be scanned right now. */

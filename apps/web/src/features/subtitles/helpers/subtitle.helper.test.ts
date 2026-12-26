@@ -4,15 +4,19 @@ import { describe, expect, it } from "vitest";
 import { collectAddedSubtitleLanguages, rankSubtitles } from "./subtitle.helper";
 
 describe("collectAddedSubtitleLanguages", () => {
-  it("detects external and torrent subtitle languages", () => {
-    const languages = collectAddedSubtitleLanguages(
-      "Movie Title",
-      ["Movie Title/Movie Title.FR.srt"],
-      ["Movie Title.en.srt", "readme.txt"],
-    );
+  it("recognizes three-letter codes and full names", () => {
+    const languages = collectAddedSubtitleLanguages([
+      "Movie.2020.WEBRip.srt",
+      "Subs/English.srt",
+      "Subs/Canadian.fre.srt",
+      "Subs/spa.srt",
+      "Subs/ger.srt",
+      "Subs/Brazilian.por.srt",
+      "Subs/dut.srt",
+      "Subs/pol.srt",
+    ]);
 
-    expect(languages.has("FR")).toBe(true);
-    expect(languages.has("EN")).toBe(true);
+    expect([...languages].sort()).toEqual(["DE", "EN", "ES", "FR", "NL", "PL", "PT"]);
   });
 });
 

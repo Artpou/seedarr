@@ -55,6 +55,18 @@ describe("autoDownloadSubtitle", () => {
     await fs.rm(downloadsRoot, { recursive: true, force: true });
   });
 
+  it("searches nothing when the torrent already ships the language in a Subs folder", async () => {
+    const files = [VIDEO, "Movie/Subs/fre.srt"].map((file) => ({ name: path.basename(file), path: file, length: 10 }));
+    testDbRef.current
+      .update(download)
+      .set({ torrent: { path: downloadsRoot, files } as unknown as TorrentLiveData })
+      .run();
+
+    await autoDownloadSubtitle("dl-1");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("saves the closest match next to the video, only once", async () => {
     await autoDownloadSubtitle("dl-1");
 

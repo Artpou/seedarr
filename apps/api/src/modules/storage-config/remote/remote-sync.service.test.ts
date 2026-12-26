@@ -46,6 +46,7 @@ vi.mock("@/modules/tmdb/tmdb-resolve.helper", () => ({
 }));
 
 const { runManualSync, runRemoteSync } = await import("./remote-sync.service");
+const { DownloadService } = await import("@/modules/download/download.service");
 
 describe("remote-sync.service", () => {
   const user = { id: "user-1", username: "u", role: "admin" as const, createdAt: new Date() };
@@ -165,6 +166,58 @@ describe("remote-sync.service", () => {
 
     expect(rows()).toHaveLength(2);
     expect(rows().find((row) => row.id === "dl-1396")?.libraryFiles).toBeNull();
+  });
+
+  it("creates one download per episode, and deleting one keeps the others", async () => {
+    const first = await addFile(path.join(shows, "Show (2020)", "Show.S01E01.mkv"), "longer episode one");
+    const second = await addFile(path.join(shows, "Show (2020)", "Show.S01E02.mkv"), "two");
+    searchTmdbByTitle.mockResolvedValue({ id: 1396, title: "Show", first_air_date: "2020-01-01" });
+
+    await runRemoteSync(user.id);
+    await runRemoteSync(user.id);
+
+    expect(rows().map((row) => row.libraryFiles)).toEqual(expect.arrayContaining([[first], [second]]));
+    expect(rows()).toHaveLength(2);
+
+    const secondRow = rows().find((row) => row.libraryFiles?.[0]?.path === second.path);
+    await new DownloadService(user as never).delete(secondRow?.id ?? "", { scope: "all" });
+
+    await expect(fs.access(second.path)).rejects.toThrow();
+    await expect(fs.access(first.path)).resolves.toBeUndefined();
+    expect(rows().map((row) => row.libraryFiles)).toEqual([[first]]);
+  });
+
+  it("keeps a film it cannot read", async () => {
+    const film = await addFile(path.join(movies, "Locked", "Locked.mkv"));
+    seedDownload(8, "movie", { libraryFiles: [film] });
+
+    await fs.chmod(path.dirname(film.path), 0o000);
+    try {
+      await runRemoteSync(user.id);
+    } finally {
+      await fs.chmod(path.dirname(film.path), 0o755);
+    }
+
+    expect(rows()[0]?.libraryFiles).toEqual([film]);
+  });
+
+  it("keeps a film when the disk is unplugged during the scan", async () => {
+    const film = await addFile(path.join(movies, "Dune", "Dune.mkv"));
+    seedDownload(9, "movie", { libraryFiles: [film] });
+    const stat = fs.stat;
+    // The disk goes away between the reachability check and the look at the file.
+    const spy = vi.spyOn(fs, "stat").mockImplementation((async (target: string) => {
+      if (target === film.path) await fs.rename(path.join(root, "library"), path.join(root, "unplugged"));
+      return stat(target);
+    }) as typeof fs.stat);
+
+    try {
+      await runRemoteSync(user.id);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(rows()[0]?.libraryFiles).toEqual([film]);
   });
 
   it("forgets a film deleted by hand, without touching the disk, and nothing while the disk is away", async () => {

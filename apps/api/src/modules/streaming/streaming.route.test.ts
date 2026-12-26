@@ -75,6 +75,12 @@ describe("Streaming Routes", () => {
       expect(body).toEqual({ mode: "direct", duration: 90, seekable: true, origin: "local" });
     });
 
+    it("reads the episode from the query string as numbers", async () => {
+      playbackInfo.mockResolvedValue({ mode: "direct", duration: 90, seekable: true, origin: "local" });
+      expect((await streamingRoutes.request("/dl-1/info?season=1&episode=2")).status).toBe(200);
+      expect(playbackInfo.mock.calls[0]?.[1]).toEqual({ season: 1, episode: 2 });
+    });
+
     it("returns 404 for unknown download", async () => {
       expect((await streamingRoutes.request("/missing/info")).status).toBe(404);
     });

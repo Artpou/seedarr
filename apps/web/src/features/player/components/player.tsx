@@ -82,7 +82,7 @@ export function Player({
   const hasRetriedRef = useRef(false);
 
   const tracksKey = useMemo(
-    () => JSON.stringify(tracks.map((t) => [t.src, t.label, t.srclang, t.default, t.format])),
+    () => JSON.stringify(tracks.map((t) => [t.src, t.label, t.srclang, t.default, t.format, t.flag])),
     [tracks],
   );
   const resumeAt = Number.isFinite(startAt) && startAt >= 1 ? Math.floor(startAt) : 0;
@@ -154,13 +154,21 @@ export function Player({
         setIsEngineLoading(false);
 
         const inputTracks: SubtitleTrack[] = JSON.parse(tracksKey).map(
-          ([trackSrc, label, srclang, isDefault, format]: [string, string, string, boolean, string]) => ({
+          ([trackSrc, label, srclang, isDefault, format, flag]: [
+            string,
+            string,
+            string,
+            boolean,
+            string,
+            string?,
+          ]) => ({
             kind: "subtitles" as const,
             src: trackSrc,
             label,
             srclang,
             default: isDefault,
             format: format as SubtitleTrack["format"],
+            flag: flag ?? undefined,
           }),
         );
 
@@ -244,6 +252,7 @@ export function Player({
             src: t.src,
             srclang: t.srclang,
             label: t.label,
+            flag: t.flag,
           }));
           ensureCcMenuAvailable(player, {
             onAddSubtitles: onAddSubtitlesRef.current ? () => onAddSubtitlesRef.current?.() : undefined,

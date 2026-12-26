@@ -170,8 +170,12 @@ export async function runRemoteTransfer(downloadId: string, options?: { isAutoTr
     invalidateStreamSource(downloadId);
     logger.info("TRANSFER", `Transfer complete: ${torrentName} -> ${remotePath}`);
 
+    // `[]`: the library still waits for this copy (disk away, copy failed).
+    const awaitsLibrary = (await downloadRepository.find(downloadId))?.libraryFiles?.length === 0;
     const shouldDeleteLocal =
-      options?.isAutoTransfer === true && (await remoteStorageService.shouldDeleteLocalAfterTransfer());
+      !awaitsLibrary &&
+      options?.isAutoTransfer === true &&
+      (await remoteStorageService.shouldDeleteLocalAfterTransfer());
     if (shouldDeleteLocal) {
       await waitUntilNoStreams(downloadId);
       unloadTorrentSession(downloadId);

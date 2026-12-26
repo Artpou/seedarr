@@ -3,78 +3,27 @@ import { describe, expect, it, vi } from "vitest";
 import { buildSubtitleTracks, resolveSubtitleTracksToBlobs } from "./subtitle-tracks.helper";
 
 describe("subtitle-tracks.helper", () => {
-  it("builds tracks from torrent files and external paths", () => {
-    const download = {
-      id: "dl-1",
-      torrent: {
-        files: [
-          { name: "Movie.mkv", path: "Movie.mkv", length: 100 },
-          { name: "Movie.en.srt", path: "Movie.en.srt", length: 1 },
-        ],
-      },
-    } as never;
+  it("builds one track per file listed by the server", () => {
+    const tracks = buildSubtitleTracks("dl-1", ["Movie.srt", "Subs/fre.srt"]);
 
-    const tracks = buildSubtitleTracks(download, ["Movie/Movie.fr.srt"]);
-    expect(tracks.length).toBeGreaterThanOrEqual(2);
-    expect(tracks[0].src).toContain("/streaming/dl-1/subtitles/");
-    expect(tracks.some((t) => t.default)).toBe(true);
+    expect(tracks.map((track) => track.src)).toEqual([
+      "/streaming/dl-1/subtitles/Movie.srt",
+      `/streaming/dl-1/subtitles/${encodeURIComponent("Subs/fre.srt")}`,
+    ]);
+    expect(tracks[1]).toMatchObject({ label: "French", srclang: "fr-1" });
+    expect(tracks.filter((track) => track.default)).toHaveLength(1);
   });
 
-  it("includes torrent subtitles in the same folder as the video without matching basename", () => {
-    const download = {
-      id: "dl-1",
-      torrent: {
-        files: [
-          { name: "American.Psycho.2000.mp4", path: "Release/American.Psycho.2000.mp4", length: 100 },
-          { name: "Release.en.srt", path: "Release/Release.en.srt", length: 1 },
-        ],
-      },
-    } as never;
+  it("gives each recognized language its flag, variants included", () => {
+    const flags = buildSubtitleTracks("dl-1", [
+      "Subs/fre.srt",
+      "Subs/Canadian.fre.srt",
+      "Subs/SDH.eng.HI.srt",
+      "Subs/cze.srt",
+      "Movie.2020.WEBRip.srt",
+    ]).map((track) => track.flag?.split("/").pop());
 
-    const tracks = buildSubtitleTracks(download, []);
-    expect(tracks).toHaveLength(1);
-    expect(tracks[0]?.src).toContain("Release.en.srt");
-  });
-
-  it("strips downloads/ prefix from torrent paths in track URLs", () => {
-    const download = {
-      id: "dl-1",
-      torrent: {
-        files: [
-          {
-            name: "American.Psycho.mp4",
-            path: "downloads/Release/American.Psycho.mp4",
-            length: 100,
-          },
-          { name: "Release.en.srt", path: "downloads/Release/Release.en.srt", length: 1 },
-        ],
-      },
-    } as never;
-
-    const tracks = buildSubtitleTracks(download, []);
-    expect(tracks).toHaveLength(1);
-    expect(tracks[0]?.src).toContain(encodeURIComponent("Release/Release.en.srt"));
-    expect(tracks[0]?.src).not.toContain("downloads");
-  });
-
-  it("scopes external tracks to the playing TV episode", () => {
-    const download = {
-      id: "dl-tv",
-      torrent: {
-        files: [
-          { name: "Show.S35E08.mkv", path: "Pack/Show.S35E08.mkv", length: 100 },
-          { name: "Show.S35E09.mkv", path: "Pack/Show.S35E09.mkv", length: 100 },
-        ],
-      },
-    } as never;
-
-    const tracks = buildSubtitleTracks(download, ["Pack/Show.S35E08.FR.srt", "Pack/Show.S35E09.ES.srt"], {
-      season: 35,
-      episode: 8,
-    });
-
-    expect(tracks).toHaveLength(1);
-    expect(tracks[0]?.src).toContain(encodeURIComponent("Pack/Show.S35E08.FR.srt"));
+    expect(flags).toEqual(["fr.svg", "ca.svg", "us.svg", "cz.svg", undefined]);
   });
 
   it("fetches subtitle text and builds blob URLs for movi", async () => {

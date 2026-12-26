@@ -130,6 +130,43 @@ describe("StreamingService", () => {
     expect(info).toEqual({ size: 999, fileName: "Live.mkv", hasTorrentFile: true });
   });
 
+  it("plays the requested episode, not the largest one", async () => {
+    const folder = path.join(tmpRoot, "Show");
+    await fs.mkdir(folder);
+    await fs.writeFile(path.join(folder, "Show.S01E01.mkv"), Buffer.alloc(200));
+    await fs.writeFile(path.join(folder, "Show.S01E02.mkv"), Buffer.alloc(100));
+    const pack = dl({
+      id: "dl-pack",
+      torrent: {
+        name: "Show",
+        done: true,
+        files: [...files("Show/Show.S01E01.mkv"), ...files("Show/Show.S01E02.mkv")],
+      } as Download["torrent"],
+    });
+    invalidateStreamSource("dl-pack");
+
+    for (const episode of [2, 1, 2]) {
+      const source = await service.resolveSourceInfo(pack, { season: 1, episode });
+      expect(source?.fileName).toBe(`Show.S01E0${episode}.mkv`);
+    }
+    await expect(service.resolveSourceInfo(pack, { season: 1, episode: 3 })).resolves.toBeUndefined();
+  });
+
+  it("plays the requested episode from the server", async () => {
+    invalidateStreamSource("dl-remote-pack");
+    const pack = dl({
+      id: "dl-remote-pack",
+      torrent: null,
+      remoteFiles: [
+        { path: "tv/Show/Show.S01E01.mkv", size: 200 },
+        { path: "tv/Show/Show.S01E02.mkv", size: 100 },
+      ],
+    });
+
+    const source = await service.resolveSourceInfo(pack, { season: 1, episode: 2 });
+    expect(source?.remotePath).toBe("tv/Show/Show.S01E02.mkv");
+  });
+
   it("resolves the server copy when nothing is on the disk", async () => {
     invalidateStreamSource("dl-remote");
     const info = await service.resolveSourceInfo(

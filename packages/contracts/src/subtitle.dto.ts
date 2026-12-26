@@ -26,5 +26,9 @@ export const downloadSubtitleDto = z
   .merge(playbackEpisodeScopeDto);
 export type DownloadSubtitleInput = z.infer<typeof downloadSubtitleDto>;
 
-export const streamingSubtitlesQueryDto = playbackEpisodeScopeDto;
+/** Same scope read from a query string. */
+export const streamingSubtitlesQueryDto = z.object({
+  season: z.coerce.number().int().positive().optional(),
+  episode: z.coerce.number().int().positive().optional(),
+});
 export type StreamingSubtitlesQuery = z.infer<typeof streamingSubtitlesQueryDto>;

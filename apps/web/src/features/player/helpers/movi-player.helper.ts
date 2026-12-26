@@ -41,7 +41,7 @@ type CcExtrasOpts = {
   };
 };
 
-export type SubtitlePreferenceTrack = { src: string; srclang: string; label: string };
+export type SubtitlePreferenceTrack = { src: string; srclang: string; label: string; flag?: string };
 
 type SubtitlePreferences = {
   subtitleDelay: number;
@@ -350,6 +350,33 @@ function injectDesktopSubtitleMenuLayoutStyle(player: MoviPlayerHandle): void {
   root.appendChild(style);
 }
 
+/** Swap movi-player's generic subtitle icon for the language flag. */
+function showTrackFlags(player: MoviPlayerHandle, tracks: SubtitlePreferenceTrack[]): void {
+  const items = player.shadowRoot?.querySelectorAll<HTMLElement>(".movi-subtitle-track-item[data-subtitle-lang]");
+  for (const item of items ?? []) {
+    const flag = tracks.find((track) => track.srclang === item.dataset.subtitleLang)?.flag;
+    const icon = item.firstElementChild;
+    if (!flag || !icon || icon.tagName === "IMG" || icon.classList.contains("movi-subtitle-track-label")) continue;
+    const image = document.createElement("img");
+    image.src = flag;
+    image.alt = "";
+    image.style.cssText = "width:1.25rem;aspect-ratio:4/3;flex-shrink:0;border-radius:2px;object-fit:cover;";
+    icon.replaceWith(image);
+  }
+}
+
+/** Move the track count from movi-player's footer into the menu title: "Subtitles (2)". */
+function showTrackCount(root: ShadowRoot): void {
+  const title = root.querySelector(".movi-subtitle-track-header > span");
+  const footer = root.querySelector<HTMLElement>(".movi-subtitle-track-footer");
+  const count = root.querySelectorAll(
+    '.movi-subtitle-track-item[data-subtitle-lang], .movi-subtitle-track-item[data-track-id]:not([data-track-id="null"])',
+  ).length;
+  if (title) title.textContent = count > 0 ? `Subtitles (${count})` : "Subtitles";
+  // With no track, the footer still says why the list is empty.
+  if (footer) footer.style.display = count > 0 ? "none" : "";
+}
+
 /** Inject Add / Delay controls into movi-player's CC menu (native delay UI is file-source only). */
 function injectCcExtras(player: MoviPlayerHandle, opts: CcExtrasOpts): void {
   const labels = { ...DEFAULT_CC_LABELS, ...opts.labels };
@@ -501,6 +528,8 @@ export function ensureCcMenuAvailable(player: MoviPlayerHandle, opts: CcExtrasOp
     }
 
     injectCcExtras(player, opts);
+    showTrackFlags(player, opts.tracks ?? []);
+    showTrackCount(root);
     if (!opts.tv) {
       injectDesktopSubtitleMenuLayoutStyle(player);
     }

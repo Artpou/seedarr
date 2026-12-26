@@ -137,6 +137,18 @@ describe("remote-transfer.helper", () => {
     await expect(fs.access(libraryFile)).resolves.toBeUndefined();
   });
 
+  it("keeps the downloads copy after auto-transfer while the library waits for it", async () => {
+    await seedDoneDownload("dl-wait");
+    testDbRef.current.update(download).set({ libraryFiles: [] }).run();
+    shouldDeleteLocalAfterTransfer.mockResolvedValue(true);
+
+    await runRemoteTransfer("dl-wait", { isAutoTransfer: true });
+
+    const row = await testDbRef.current.query.download.findFirst({ where: eq(download.id, "dl-wait") });
+    expect(row?.torrent).not.toBeNull();
+    await expect(fs.stat(path.join(tmpRoot, "Movie", "Movie.mkv"))).resolves.toBeDefined();
+  });
+
   it("runRemoteTransfer uploads a movie with its sidecar subtitle", async () => {
     const folder = path.join(tmpRoot, "Movie (2020)");
     await fs.mkdir(folder);
