@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { useLingui } from "@lingui/react/macro";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
 import { cn } from "@/lib/utils";
+import { controlSurfaceFocusClass, topbarControlHeightClass } from "@/shared/ui/control-surface";
 import { Input } from "@/shared/ui/input";
+import { Kbd } from "@/shared/ui/kbd";
 import { TvFocusable } from "@/shared/ui/tv/tv-focusable";
 
+import { MediaSearchDialog } from "@/features/search/media-search-dialog";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 import { isSearchPath, type SearchRouteType } from "@/routes/helpers/search-route.helper";
 import { useTopbarSearchRoute } from "./use-topbar-search-route";
@@ -26,6 +30,7 @@ export function TopbarGlobalSearch({ defaultType, classNameWrapper, autoFocus }:
   const onSearchRoute = isSearchPath(location.pathname);
   const pendingTvInputFocus = useRef(false);
   const inputId = useId();
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const wrapperClass = classNameWrapper ?? "min-w-0 flex-1";
 
@@ -55,14 +60,58 @@ export function TopbarGlobalSearch({ defaultType, classNameWrapper, autoFocus }:
     return () => cancelAnimationFrame(frame);
   }, [tvMode, onSearchRoute, focusSearchInput]);
 
-  const tvTopbarLauncher = tvMode && !onSearchRoute;
+  useEffect(() => {
+    if (tvMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      setDialogOpen(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [tvMode]);
+
+  useEffect(() => {
+    if (!tvMode && autoFocus) setDialogOpen(true);
+  }, [autoFocus, tvMode]);
+
+  if (!tvMode) {
+    const isApple =
+      typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+
+    return (
+      <>
+        <div className={cn(wrapperClass, "max-w-none lg:max-w-none")}>
+          <button
+            type="button"
+            className={cn(
+              topbarControlHeightClass,
+              controlSurfaceFocusClass,
+              "flex w-full cursor-pointer items-center gap-2 rounded-full border border-border bg-transparent py-1 pr-3 pl-4 text-left shadow-none hover:bg-muted/25",
+            )}
+            aria-label={t`Search`}
+            onClick={() => setDialogOpen(true)}
+          >
+            <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground/80" />
+            <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground/80">
+              {t`Search movies, TV shows...`}
+            </span>
+            <Kbd className="hidden md:inline-flex">{isApple ? "⌘K" : "Ctrl+K"}</Kbd>
+          </button>
+        </div>
+        <MediaSearchDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      </>
+    );
+  }
+
+  const tvTopbarLauncher = !onSearchRoute;
 
   const field = (
     <Input
       id={inputId}
       type="search"
       search
-      autoFocus={autoFocus ?? (tvMode && onSearchRoute)}
+      autoFocus={autoFocus ?? onSearchRoute}
       variant="ghost"
       classNameWrapper={wrapperClass}
       className="rounded-full"
@@ -77,8 +126,6 @@ export function TopbarGlobalSearch({ defaultType, classNameWrapper, autoFocus }:
       }}
     />
   );
-
-  if (!tvMode) return field;
 
   if (onSearchRoute) {
     return (

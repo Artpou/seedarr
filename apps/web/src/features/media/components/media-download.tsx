@@ -11,7 +11,7 @@ import { DownloadMetadata } from "@/features/downloads/components/download-metad
 import { DownloadProgress } from "@/features/downloads/components/download-progress";
 import { DownloadNetworkCard } from "@/features/downloads/components/network/download-network-card";
 import { DownloadNetworkChart } from "@/features/downloads/components/network/download-network-chart";
-import { getDownloadStatus, getTorrentFiles } from "@/features/downloads/helpers/downloads.helper";
+import { getDownloadFolder, getDownloadStatus, getTorrentFiles } from "@/features/downloads/helpers/downloads.helper";
 import {
   useDownloadReannounce,
   useDownloadRecheck,
@@ -72,6 +72,7 @@ function DownloadEntry({
 
   const status = getDownloadStatus(download);
   const torrentFiles = getTorrentFiles(download);
+  const folder = getDownloadFolder(download);
   const { downloadSpeed, uploadSpeed, numPeers } = download.torrent ?? {};
   const isPaused = status === "paused";
   const isCompleted = status === "completed";
@@ -88,6 +89,7 @@ function DownloadEntry({
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0 flex-1">
           <h3 className="hidden sm:block font-semibold truncate">{download.torrent?.name || download.id}</h3>
+          {folder && <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">{folder}</p>}
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <DownloadMetadata download={download} />
             {status === "failed" && (

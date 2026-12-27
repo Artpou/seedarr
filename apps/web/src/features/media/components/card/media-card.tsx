@@ -21,6 +21,7 @@ import { MediaBadgeRating } from "@/features/media/components/badge/media-badge-
 import { MediaBadgeType } from "@/features/media/components/badge/media-badge-type";
 import { MediaButtonPlay } from "@/features/media/components/button/media-button-play";
 import { MediaImg } from "@/features/media/components/media-image";
+import { useStillHoverOpen } from "@/features/media/hooks/use-still-hover-open";
 import { tvArrowUpHandler } from "@/features/tv-mode/tv-arrow.helper";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 import { MediaCardMenu } from "./media-card-menu";
@@ -63,6 +64,7 @@ export function MediaCard({
   const tvMode = useTvMode();
   const tvFocusKey = useTvMediaFocusKey(media);
   const onCarouselFocused = useTvCarouselEmblaScroll();
+  const previewHover = useStillHoverOpen(Boolean(showPreview) && !tvMode && !isMobile);
 
   const detailLinkProps =
     media.type === "tv"
@@ -170,8 +172,17 @@ export function MediaCard({
   }
 
   return (
-    <HoverCard openDelay={600} closeDelay={100}>
-      <HoverCardTrigger asChild>{card}</HoverCardTrigger>
+    <HoverCard open={previewHover.open} onOpenChange={previewHover.onOpenChange} openDelay={0} closeDelay={100}>
+      <HoverCardTrigger asChild>
+        <div
+          className="w-full"
+          onPointerEnter={previewHover.onPointerEnter}
+          onPointerMove={previewHover.onPointerMove}
+          onPointerLeave={previewHover.onPointerLeave}
+        >
+          {card}
+        </div>
+      </HoverCardTrigger>
 
       <HoverCardPortal>
         <HoverCardContent

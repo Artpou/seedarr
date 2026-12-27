@@ -26,6 +26,7 @@ import { TvFocusable } from "@/shared/ui/tv/tv-focusable";
 import { useStartDownload } from "@/features/downloads/hooks/download.queries";
 import { useUserPreferences } from "@/features/settings/stores/user-preference-store";
 import { indexerModuleImages } from "@/features/torrent/helpers/indexer-images";
+import { formatTorrentPublishDate } from "@/features/torrent/helpers/torrent-date.helper";
 import {
   collectTorrentLanguages,
   torrentLanguageTags,
@@ -99,6 +100,7 @@ function TorrentMobileCard({
   tvMode?: boolean;
 }) {
   const container = getVideoContainer(torrent.title);
+  const publishDate = formatTorrentPublishDate(torrent.publishDate);
 
   const body = (
     <Card className="gap-3 p-3 py-3">
@@ -122,6 +124,7 @@ function TorrentMobileCard({
         ))}
         {torrent.mediaInfos?.resolution && <Badge variant="secondary">{torrent.mediaInfos.resolution}</Badge>}
         {container && <Badge variant="secondary">{container}</Badge>}
+        {publishDate && <Badge variant="outline">{publishDate}</Badge>}
         <Badge variant="outline">{torrent.tracker}</Badge>
         {torrent.indexerType && (
           <img src={indexerModuleImages[torrent.indexerType]} alt={torrent.indexerType} className="size-4" />
@@ -250,8 +253,10 @@ export function TorrentTable({
     async (input: DownloadTorrentInput, toastId?: string | number) => {
       const hash = parseInfoHashFromMagnet(input.magnetUri)?.toLowerCase();
       const willReuse = hash ? existingInfoHashes?.has(hash) : false;
+      const addingEpisode = Boolean(willReuse && media.type === "tv");
       const id =
-        toastId ?? toast.loading(willReuse ? t`Adding episode…` : t`Starting download…`, { description: input.name });
+        toastId ??
+        toast.loading(addingEpisode ? t`Adding episode…` : t`Starting download…`, { description: input.name });
 
       try {
         await startDownload.mutateAsync(input);

@@ -154,11 +154,11 @@ export async function listEnrichedMedia(userId: string, query: ListMediaQuery = 
       orderBy.push(asc(libraryRankSql(userId)));
       if (!query.sortBy) {
         orderBy.push(
-          desc(
-            scalarUserRelation(watchProgress, watchProgress.updatedAt, media.id, {
-              userId,
-            }),
-          ),
+          desc(sql`CASE
+            WHEN ${libraryRankSql(userId)} = 1
+              THEN ${scalarUserRelation(watchProgress, watchProgress.updatedAt, media.id, { userId })}
+            ELSE NULL
+          END`),
         );
         orderBy.push(desc(downloadCreatedAtSql()));
       }

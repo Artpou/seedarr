@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { Trans } from "@lingui/react/macro";
-import { InfoIcon } from "@phosphor-icons/react";
 import type { Movie, TV } from "@seedarr/sdk";
 
-import { Button } from "@/shared/ui/button";
+import { Flag } from "@/shared/components/flag";
 import { Label } from "@/shared/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { TooltipWrapper } from "@/shared/ui/tooltip-wrapper";
 import { TvRouterLink } from "@/shared/ui/tv/tv-router-link";
 
 import { MediaBadgeDate } from "@/features/media/components/badge/media-badge-date";
@@ -22,6 +22,7 @@ import {
   MediaRatingUser,
 } from "@/features/media/components/rating/media-rating";
 import { genreDiscoverLink } from "@/features/media/helpers/genre.helper";
+import { mediaOriginCountry } from "@/features/media/helpers/media.helper";
 import { tvMediaGenreFocusKey } from "@/features/tv-mode/tv-focus-keys";
 import { useTvMode } from "@/features/tv-mode/tv-mode-store";
 
@@ -30,20 +31,26 @@ interface MediaSheetInfoProps {
   /** Shown at the end of the title row, below `xl`. */
   actions?: React.ReactNode;
   children?: React.ReactNode;
+  detailsOpen: boolean;
+  onDetailsOpenChange: (open: boolean) => void;
 }
 
 function isMovie(data: Movie | TV): data is Movie {
   return "movie" in data;
 }
 
-export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps) {
+export function MediaSheetInfo({ data, actions, children, detailsOpen, onDetailsOpenChange }: MediaSheetInfoProps) {
   const tvMode = useTvMode();
-  const [sheetOpen, setSheetOpen] = useState(false);
   const media = data.media;
   const movie = isMovie(data) ? data.movie : null;
   const tv = !isMovie(data) ? data.tv : null;
 
   const title = movie?.title || movie?.original_title || tv?.name || tv?.original_name || "";
+  const originalTitle = (movie?.original_title || tv?.original_name)?.trim() || undefined;
+  const originCountry = mediaOriginCountry({
+    originCountry: tv?.origin_country,
+    productionCountries: movie?.production_countries || tv?.production_countries,
+  });
   const overview = movie?.overview || tv?.overview;
   const tagline = movie?.tagline || tv?.tagline;
   const genres = movie?.genres || tv?.genres || [];
@@ -70,19 +77,18 @@ export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps)
     <div className="flex flex-col gap-5">
       <div className="space-y-2">
         <div className="flex gap-2">
-          <h1>{title}</h1>
-          {!tvMode && (
-            <Button
-              type="button"
-              variant="ghost"
-              icon={InfoIcon}
-              onClick={() => setSheetOpen(true)}
-              className="px-0 xl:hidden self-center"
-            />
-          )}
+          <TooltipWrapper
+            side="top"
+            tooltip={originalTitle ? <Trans>Original title: {originalTitle}</Trans> : undefined}
+          >
+            <h1 tabIndex={originalTitle ? 0 : undefined} className={originalTitle ? "cursor-help" : undefined}>
+              {title}
+            </h1>
+          </TooltipWrapper>
           {actions && <div className="ml-auto shrink-0 self-center xl:hidden">{actions}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          {originCountry ? <Flag country={originCountry} className="size-5 shrink-0" /> : null}
           <MediaBadgeDate date={releaseDate} size="lg" variant="glass" />
           <MediaBadgeRuntime minutes={runtime} size="lg" variant="glass" />
           <MediaBadgeLabel variant="glass" show={!!episodeBadge} size="lg">
@@ -121,17 +127,19 @@ export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps)
                   search={link.search}
                   accessibilityLabel={typeof genre === "string" ? genre : (genre.name ?? undefined)}
                 >
-                  <MediaBadgeGenre
-                    genre={genre}
-                    size="lg"
-                    variant="secondary"
-                    className="cursor-pointer hover:bg-secondary/80"
-                  />
+                  <MediaBadgeGenre genre={genre} size="lg" variant="secondary" interactive />
                 </TvRouterLink>
               );
             })}
           </div>
         )}
+      </div>
+
+      <div className="flex items-center gap-6 flex-wrap">
+        {media && <MediaRatingUser media={media} />}
+        <MediaRatingTmdb score={tmdbScore} tmdbId={tmdbId} type={type} />
+        <MediaRatingImdb rating={data.imdbRating} imdbId={imdbId} />
+        {type === "movie" && <MediaLinkLetterboxd tmdbId={tmdbId} />}
       </div>
 
       {children}
@@ -147,17 +155,9 @@ export function MediaSheetInfo({ data, actions, children }: MediaSheetInfoProps)
         </div>
       )}
 
-      <div className="flex flex-col gap-5 pt-1">
-        <div className="flex items-center gap-6 flex-wrap">
-          {media && <MediaRatingUser media={media} />}
-          <MediaRatingTmdb score={tmdbScore} tmdbId={tmdbId} type={type} />
-          <MediaRatingImdb rating={data.imdbRating} imdbId={imdbId} />
-          <MediaLinkLetterboxd tmdbId={tmdbId} />
-        </div>
-        <MediaProviders watchProviders={watchProviders} mediaName={title} />
-      </div>
+      <MediaProviders watchProviders={watchProviders} mediaName={title} />
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Sheet open={detailsOpen} onOpenChange={onDetailsOpenChange}>
         <SheetContent side="right" className="w-[350px] sm:w-[400px]">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>

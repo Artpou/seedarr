@@ -83,6 +83,25 @@ export interface TMDBVideosResponse {
   results: TMDBVideo[];
 }
 
+export interface TMDBMovieReleaseDate {
+  certification?: string;
+  type?: number;
+}
+
+export interface TMDBMovieReleaseDates {
+  results?: Array<{
+    iso_3166_1: string;
+    release_dates?: TMDBMovieReleaseDate[];
+  }>;
+}
+
+export interface TMDBTvContentRatings {
+  results?: Array<{
+    iso_3166_1: string;
+    rating?: string;
+  }>;
+}
+
 export interface TMDBMovieDetails extends TMDBItem {
   belongs_to_collection?: { id: number; name: string } | null;
   alternative_titles?: {
@@ -96,6 +115,8 @@ export interface TMDBMovieDetails extends TMDBItem {
   revenue?: number;
   tagline?: string;
   production_companies?: Array<{ id?: number; name: string }>;
+  production_countries?: Array<{ iso_3166_1: string; name: string }>;
+  release_dates?: TMDBMovieReleaseDates;
   external_ids?: { imdb_id?: string };
   "watch/providers"?: TMDBWatchProviders;
   credits?: TMDBCredits;
@@ -112,6 +133,9 @@ export interface TMDBTvDetails extends TMDBItem {
   tagline?: string;
   networks?: Array<{ id?: number; name: string }>;
   production_companies?: Array<{ id?: number; name: string }>;
+  production_countries?: Array<{ iso_3166_1: string; name: string }>;
+  origin_country?: string[];
+  content_ratings?: TMDBTvContentRatings;
   external_ids?: { imdb_id?: string };
   last_episode_to_air?: { air_date?: string; episode_number?: number; season_number?: number };
   next_episode_to_air?: { air_date?: string; episode_number?: number; season_number?: number };

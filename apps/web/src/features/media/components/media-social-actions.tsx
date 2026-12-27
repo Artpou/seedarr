@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { t } from "@lingui/core/macro";
-import { ClockIcon, HeartIcon, StarIcon } from "@phosphor-icons/react";
+import { ClockIcon, HeartIcon, InfoIcon, StarIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 
 import { cn } from "@/lib/utils";
@@ -16,10 +16,12 @@ interface MediaSocialActionsProps {
   media: Media;
   className?: string;
   size?: "lg" | "xl";
+  /** Opens the details sheet. Hidden from `xl`, where the details column is already visible. */
+  onInfo?: () => void;
 }
 
 /** Like + watchlist only. User rating lives in MediaRatingUser on detail pages. */
-export function MediaSocialActions({ media, className, size = "xl" }: MediaSocialActionsProps) {
+export function MediaSocialActions({ media, className, size = "xl", onInfo }: MediaSocialActionsProps) {
   const tvMode = useTvMode();
   const toggleLike = useToggleLike();
   const toggleWatchList = useToggleWatchList();
@@ -93,6 +95,11 @@ export function MediaSocialActions({ media, className, size = "xl" }: MediaSocia
       >
         <ClockIcon className={cn(media.inWatchList && "text-white")} />
       </Button>
+      {onInfo && !tvMode && (
+        <Button size={iconSize} variant="secondary" rounded className="xl:hidden" onClick={onInfo} aria-label={t`Info`}>
+          <InfoIcon />
+        </Button>
+      )}
       <MediaReview media={media} open={open} onOpenChange={setOpen} />
     </div>
   );

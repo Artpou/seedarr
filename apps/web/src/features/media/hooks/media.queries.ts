@@ -32,6 +32,17 @@ export const mediaQueries = {
       initialPageParam: 1,
     }),
 
+  results: (query: ListMediaQuery) =>
+    queryOptions({
+      queryKey: [...mediaQueries.key, "results", query],
+      queryFn: async () => {
+        const page = await unwrap(
+          api.media.$get({ query: toPaginationQuery(query, { pageParam: query.page ?? 1, limit: query.limit }) }),
+        );
+        return page.results;
+      },
+    }),
+
   details: (id: number) =>
     queryOptions({
       queryKey: [...mediaQueries.key, id],

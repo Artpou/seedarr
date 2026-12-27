@@ -1,8 +1,16 @@
-import { Trans } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { Movie, TV } from "@seedarr/sdk";
 
-import { Flag } from "@/shared/components/flag";
 import { Label } from "@/shared/ui/label";
+
+import { formatRevenueMultiplier } from "@/features/media/helpers/media.helper";
+import {
+  formatStudios,
+  pickMovieCertification,
+  pickTvCertification,
+} from "@/features/media/helpers/media-certification.helper";
 
 interface MediaDetailsProps {
   data: Movie | TV;
@@ -17,35 +25,29 @@ const formatCurrency = (amount?: number) => {
   }).format(amount);
 };
 
-function OriginalTitle({ title, lang }: { title?: string; lang?: string }) {
-  if (!title) return null;
+function DetailRow({ label, value }: { label: ReactNode; value?: string }) {
+  if (!value) return null;
   return (
     <div className="space-y-1">
-      <Label variant="secondary">
-        <Trans>Original title</Trans>
-      </Label>
-      <dd className="flex items-center gap-2 font-semibold">
-        {lang && <Flag lang={lang} className="shrink-0" />}
-        {title}
-      </dd>
+      <Label variant="secondary">{label}</Label>
+      <dd className="font-semibold">{value}</dd>
     </div>
   );
 }
 
 export function MediaDetails({ data }: MediaDetailsProps) {
+  const { i18n } = useLingui();
+
   if ("movie" in data) {
     const { movie } = data;
+    const revenueMultiplier = formatRevenueMultiplier(movie.revenue, movie.budget, i18n.locale);
     return (
       <dl className="text-foreground space-y-4">
-        <OriginalTitle title={movie.original_title} lang={movie.original_language} />
-        {!!movie.status && (
-          <div className="space-y-1">
-            <Label variant="secondary">
-              <Trans>Status</Trans>
-            </Label>
-            <dd className="font-semibold">{movie.status}</dd>
-          </div>
-        )}
+        <DetailRow
+          label={<Trans>Classification</Trans>}
+          value={pickMovieCertification(movie.release_dates, i18n.locale)}
+        />
+        <DetailRow label={<Trans>Studios</Trans>} value={formatStudios(movie.production_companies)} />
         {!!movie.budget && movie.budget > 0 && (
           <div className="space-y-1">
             <Label variant="secondary">
@@ -59,7 +61,10 @@ export function MediaDetails({ data }: MediaDetailsProps) {
             <Label variant="secondary">
               <Trans>Revenue</Trans>
             </Label>
-            <dd className="font-semibold">{formatCurrency(movie.revenue)}</dd>
+            <dd className="font-semibold">
+              {formatCurrency(movie.revenue)}
+              {revenueMultiplier ? <span className="text-muted-foreground"> ({revenueMultiplier})</span> : null}
+            </dd>
           </div>
         )}
       </dl>
@@ -69,29 +74,22 @@ export function MediaDetails({ data }: MediaDetailsProps) {
   const { tv } = data;
   return (
     <dl className="space-y-4">
-      <OriginalTitle title={tv.original_name} lang={tv.original_language} />
-      {!!tv.status && (
-        <div>
-          <dt className="text-sm text-muted-foreground font-medium mb-1">
-            <Trans>Status</Trans>
-          </dt>
-          <dd className="font-semibold">{tv.status}</dd>
-        </div>
-      )}
+      <DetailRow label={<Trans>Classification</Trans>} value={pickTvCertification(tv.content_ratings, i18n.locale)} />
+      <DetailRow label={<Trans>Studios</Trans>} value={formatStudios(tv.production_companies)} />
       {!!tv.networks && tv.networks.length > 0 && (
-        <div>
-          <dt className="text-sm text-muted-foreground font-medium mb-1">
+        <div className="space-y-1">
+          <Label variant="secondary">
             <Trans>Networks</Trans>
-          </dt>
-          <dd className="text-sm font-semibold">{tv.networks.map((n) => n.name).join(", ")}</dd>
+          </Label>
+          <dd className="font-semibold">{tv.networks.map((n) => n.name).join(", ")}</dd>
         </div>
       )}
       {!!tv.created_by && tv.created_by.length > 0 && (
-        <div>
-          <dt className="text-sm text-muted-foreground font-medium mb-1">
+        <div className="space-y-1">
+          <Label variant="secondary">
             <Trans>Created by</Trans>
-          </dt>
-          <dd className="text-sm font-semibold">{tv.created_by.map((c) => c.name).join(", ")}</dd>
+          </Label>
+          <dd className="font-semibold">{tv.created_by.map((c) => c.name).join(", ")}</dd>
         </div>
       )}
     </dl>

@@ -12,7 +12,7 @@ export function useMediaList(query: ListMediaQuery) {
   });
 }
 
-/** Flat downloaded library — in-progress first (API `libraryRankSql`), prefetched on discover. */
+/** Flat downloaded library — active downloads, then watching, then addition date. */
 export function useSuspenseMediaLibrary(type: Media["type"]) {
   return useSuspenseQuery({
     ...mediaQueries.library(type),
