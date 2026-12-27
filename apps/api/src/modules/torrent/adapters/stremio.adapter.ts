@@ -13,6 +13,7 @@ interface StremioTorrent {
   behaviorHints?: {
     bingeGroup?: string;
     filename?: string;
+    publishDate?: string;
   };
 }
 
@@ -76,7 +77,7 @@ export class StremioAdapter extends IndexerAdapter {
         title: displayTitle,
         tracker: parseSource(stream.title),
         size: parseSize(stream.title),
-        publishDate: new Date().toISOString(),
+        publishDate: stream.behaviorHints?.publishDate ?? "",
         seeders: parseSeeders(stream.title),
         peers: 0,
         link: `magnet:?xt=urn:btih:${stream.infoHash}`,

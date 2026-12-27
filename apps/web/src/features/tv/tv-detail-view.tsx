@@ -47,7 +47,6 @@ export function TvDetailView({ tvId, urlTab }: TvDetailViewProps) {
     if (urlTab === "server" && remoteDownloads.length === 0) return "info";
     if (urlTab) return urlTab;
     if (hasActiveDownload) return "downloads";
-    if (remoteDownloads.length > 0) return "server";
     return "info";
   }, [urlTab, torrentDownloads.length, remoteDownloads.length, hasActiveDownload]);
 

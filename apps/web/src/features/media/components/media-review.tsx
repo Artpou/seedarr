@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
 import { Trans, useLingui } from "@lingui/react/macro";
-import { TrashIcon } from "@phosphor-icons/react";
+import { MinusIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Media } from "@seedarr/sdk";
 
 import { DialogDelete } from "@/shared/components/dialog/dialog-delete";
 import { Button } from "@/shared/ui/button";
+import { DatePicker } from "@/shared/ui/date-picker";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 
@@ -82,31 +82,50 @@ export function MediaReview({ media, open, onOpenChange }: MediaReviewProps) {
               <Label>
                 <Trans>Your rating</Trans>
               </Label>
-              <MediaStarRating value={score} onChange={setScore} size="lg" />
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  icon={MinusIcon}
+                  disabled={score == null || score <= 1}
+                  aria-label={t`Decrease rating by 0.5`}
+                  onClick={() => setScore((current) => Math.max(1, (current ?? 1) - 1))}
+                >
+                  0.5
+                </Button>
+                <MediaStarRating value={score} onChange={setScore} size="lg" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  icon={PlusIcon}
+                  disabled={score != null && score >= 10}
+                  aria-label={t`Increase rating by 0.5`}
+                  onClick={() => setScore((current) => Math.min(10, (current ?? 0) + 1))}
+                >
+                  0.5
+                </Button>
+              </div>
             </div>
-            <Input
-              type="date"
+            <DatePicker
               id="review-watched-at"
-              value={watchedAt}
               label={<Trans>Watched on</Trans>}
-              onChange={(e) => setWatchedAt(e.target.value)}
+              value={watchedAt}
+              onChange={setWatchedAt}
             />
-            <div className="space-y-2">
-              <Label htmlFor="review-comment">
-                <Trans>Comment</Trans>
-              </Label>
-              <Textarea
-                id="review-comment"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder={t`Write a short review…`}
-                rows={4}
-                maxLength={4000}
-              />
-            </div>
+            <Textarea
+              id="review-comment"
+              label={<Trans>Comment</Trans>}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder={t`Write a short review…`}
+              rows={4}
+              maxLength={4000}
+            />
           </div>
 
-          <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-between">
+          <DialogFooter className="flex-row justify-between gap-2">
             {hasExistingReview ? (
               <Button
                 type="button"

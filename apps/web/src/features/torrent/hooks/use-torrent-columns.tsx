@@ -20,6 +20,7 @@ import { Button } from "@/shared/ui/button";
 import { DataTableColumnHeader } from "@/shared/ui/data-table-column-header";
 
 import { indexerModuleImages } from "@/features/torrent/helpers/indexer-images";
+import { formatTorrentPublishDate } from "@/features/torrent/helpers/torrent-date.helper";
 import { torrentLanguageTags } from "@/features/torrent/helpers/torrent-filter.helper";
 
 export type TorrentWithMeta = Torrent & {
@@ -71,6 +72,7 @@ export function useTorrentColumns({
             const torrent = row.original;
             const container = getVideoContainer(torrent.title);
             const detailsHref = tvMode ? null : safeHttpUrl(torrent.detailsUrl);
+            const publishDate = formatTorrentPublishDate(torrent.publishDate);
 
             return (
               <div className="flex flex-col gap-2 max-w-full">
@@ -99,6 +101,7 @@ export function useTorrentColumns({
                   ))}
                   {torrent.mediaInfos?.resolution && <Badge variant="secondary">{torrent.mediaInfos.resolution}</Badge>}
                   {container && <Badge variant="secondary">{container}</Badge>}
+                  {publishDate && <Badge variant="outline">{publishDate}</Badge>}
                   <Badge variant="outline">{torrent.tracker}</Badge>
                   {torrent.indexerType && (
                     <img src={indexerModuleImages[torrent.indexerType]} alt={torrent.indexerType} className="size-4" />
@@ -171,7 +174,11 @@ export function useTorrentColumns({
                           onDownload(torrent);
                         }}
                       >
-                        {isInLibrary?.(torrent) ? <Trans>Add episode</Trans> : <Trans>Download</Trans>}
+                        {media.type === "tv" && isInLibrary?.(torrent) ? (
+                          <Trans>Add episode</Trans>
+                        ) : (
+                          <Trans>Download</Trans>
+                        )}
                       </Button>
                     </div>
                   );
@@ -180,6 +187,6 @@ export function useTorrentColumns({
               }),
             ]),
       ]),
-    [media.original_language, count, onInspect, onDownload, isInLibrary, tvMode],
+    [media.original_language, media.type, count, onInspect, onDownload, isInLibrary, tvMode],
   );
 }

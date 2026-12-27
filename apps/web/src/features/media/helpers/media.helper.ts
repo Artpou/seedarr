@@ -28,6 +28,26 @@ export function getBackdropUrl(path?: string | null, format: BackdropFormat = "o
   return `https://image.tmdb.org/t/p/${format}${path}`;
 }
 
+export function formatRevenueMultiplier(revenue?: number, budget?: number, locale = "en"): string | undefined {
+  if (!revenue || !budget || budget <= 0) return undefined;
+  const language = locale.toUpperCase() === "FR" || locale.toLowerCase().startsWith("fr") ? "fr-FR" : "en-US";
+  const value = (revenue / budget).toLocaleString(language, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `x${value}`;
+}
+
+export function mediaOriginCountry(input: {
+  originCountry?: string[] | null;
+  productionCountries?: Array<{ iso_3166_1: string }> | null;
+}): string | undefined {
+  const origin = input.originCountry?.find((code) => code.trim())?.trim();
+  if (origin) return origin.toUpperCase();
+  const produced = input.productionCountries?.find((country) => country.iso_3166_1.trim())?.iso_3166_1.trim();
+  return produced ? produced.toUpperCase() : undefined;
+}
+
 export function getMediaType(type?: unknown): Media["type"] | undefined {
   if (!type || typeof type !== "string") return undefined;
   if (type === "tv") return "tv";

@@ -58,7 +58,7 @@ export function downloadCreatedAtSql(): SQL {
   });
 }
 
-/** Active torrent/transfer for this media (JSON live data on download.torrent). */
+/** Active torrent/transfer for this media: downloading, paused, queued, or transferring. */
 function activeDownloadExistsSql(): SQL {
   return sql`EXISTS (
     SELECT 1 FROM ${sql.identifier("download")} d
@@ -66,27 +66,28 @@ function activeDownloadExistsSql(): SQL {
       AND d.torrent IS NOT NULL
       AND (
         json_extract(d.torrent, '$.transferring') = 1
-        OR (
-          COALESCE(json_extract(d.torrent, '$.done'), 0) = 0
-          AND COALESCE(json_extract(d.torrent, '$.paused'), 0) = 0
-        )
+        OR COALESCE(json_extract(d.torrent, '$.done'), 0) = 0
       )
   )`;
 }
 
 /**
- * Library default rank: started watching (position > 0) → active downloads → rest.
- * Pair with progress {@link watchProgress.updatedAt} desc, then {@link downloadCreatedAtSql} desc.
+ * Library default rank: active downloads → watching in progress → rest.
+ * Pair with progress {@link watchProgress.updatedAt} desc on the watching rank,
+ * then {@link downloadCreatedAtSql} desc.
  */
 export function libraryRankSql(userId: string): SQL {
   return sql`CASE
+    WHEN ${activeDownloadExistsSql()} THEN 0
     WHEN EXISTS (
       SELECT 1 FROM ${sql.identifier("watchProgress")}
       WHERE ${sqlColumn(watchProgress, "mediaId")} = ${media.id}
         AND ${sqlColumn(watchProgress, "userId")} = ${userId}
+        AND ${sqlColumn(watchProgress, "completed")} = 0
+        AND ${sqlColumn(watchProgress, "duration")} > 0
         AND ${sqlColumn(watchProgress, "position")} > 0
-    ) THEN 0
-    WHEN ${activeDownloadExistsSql()} THEN 1
+        AND CAST(${sqlColumn(watchProgress, "position")} AS REAL) / ${sqlColumn(watchProgress, "duration")} < ${WATCHED_RATIO}
+    ) THEN 1
     ELSE 2
   END`;
 }

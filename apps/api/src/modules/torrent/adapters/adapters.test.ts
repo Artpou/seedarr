@@ -224,6 +224,7 @@ describe("StremioAdapter", () => {
       tracker: "Torrentio",
       indexerType: "stremio",
       magnetUrl: "magnet:?xt=urn:btih:ABCDEF",
+      publishDate: "",
     });
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining("stream/movie/tt1160419.json"),

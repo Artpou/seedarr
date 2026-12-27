@@ -53,3 +53,21 @@ export function getTorrentFiles(download: Download): TorrentInspectFile[] {
   if (!Array.isArray(files)) return [];
   return files as TorrentInspectFile[];
 }
+
+function folderOf(filePath: string): string {
+  return filePath.replace(/\\/g, "/").split("/").slice(0, -1).join("/");
+}
+
+/** Folder shown on the downloads tab: library copy first, else the torrent store path. */
+export function getDownloadFolder(download: Download): string {
+  const libraryPath = download.libraryFiles?.[0]?.path;
+  if (libraryPath) return folderOf(libraryPath);
+
+  const store = download.torrent?.path?.replace(/\\/g, "/").replace(/\/+$/, "") ?? "";
+  const firstFile = getTorrentFiles(download)[0]?.path;
+  if (!firstFile) return store;
+
+  const nested = folderOf(firstFile);
+  if (!nested) return store;
+  return store ? `${store}/${nested}` : nested;
+}

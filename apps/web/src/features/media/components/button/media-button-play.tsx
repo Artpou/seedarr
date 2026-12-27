@@ -20,6 +20,7 @@ interface MediaButtonPlayProps extends ButtonProps {
   season?: number;
   episode?: number;
   circular?: boolean;
+  compact?: boolean;
   iconOnly?: boolean;
   /** When false, episode rows own spatial focus (TV). */
   spatialNav?: boolean;
@@ -32,6 +33,7 @@ export const MediaButtonPlay = ({
   episode,
   className,
   circular = false,
+  compact = false,
   iconOnly = false,
   spatialNav = true,
   ...props
@@ -71,15 +73,20 @@ export const MediaButtonPlay = ({
     const playControl = (
       <button
         type="button"
-        className={cn("cursor-pointer", className)}
+        className={cn("pointer-events-auto cursor-pointer", className)}
         onClick={handlePlay}
         onMouseEnter={preloadMoviPlayer}
         onFocus={preloadMoviPlayer}
         onPointerDown={preloadMoviPlayer}
         aria-label={t`Play`}
       >
-        <span className="flex items-center justify-center size-16 rounded-full bg-primary/80 shadow-lg opacity-80 group-hover/poster:opacity-100 group-hover/poster:bg-primary group-hover/poster:scale-105 transition-all duration-300">
-          <PlayIcon weight="fill" className="size-8 text-white ml-1" />
+        <span
+          className={cn(
+            "flex items-center justify-center rounded-full bg-primary/80 shadow-lg opacity-80 group-hover/poster:opacity-100 group-hover/poster:bg-primary group-hover/poster:scale-105 transition-all duration-300",
+            compact ? "size-8 md:size-10" : "size-16",
+          )}
+        >
+          <PlayIcon weight="fill" className={cn("text-white", compact ? "ml-0.5 size-4 md:size-5" : "ml-1 size-8")} />
         </span>
       </button>
     );

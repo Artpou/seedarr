@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatRevenueMultiplier,
   getBackdropUrl,
   getMediaDetailLinkOptions,
   getMediaType,
@@ -11,6 +12,7 @@ import {
   hasWatchProgress,
   isActiveDownload,
   isMediaWatched,
+  mediaOriginCountry,
   sortDownloadedLibraryCarousel,
 } from "./media.helper";
 
@@ -80,5 +82,16 @@ describe("media.helper", () => {
     };
     const sorted = sortDownloadedLibraryCarousel([idle, started] as never);
     expect(sorted.map((m) => m.id)).toEqual([2, 1]);
+  });
+
+  it("formats the revenue multiplier against the budget", () => {
+    expect(formatRevenueMultiplier(170, 100, "FR")).toBe("x1,7");
+    expect(formatRevenueMultiplier(170, 100, "US")).toBe("x1.7");
+    expect(formatRevenueMultiplier(170, 0, "FR")).toBeUndefined();
+  });
+
+  it("picks the origin country before production countries", () => {
+    expect(mediaOriginCountry({ originCountry: ["JP"], productionCountries: [{ iso_3166_1: "US" }] })).toBe("JP");
+    expect(mediaOriginCountry({ productionCountries: [{ iso_3166_1: "fr" }] })).toBe("FR");
   });
 });

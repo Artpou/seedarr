@@ -5,9 +5,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 interface TooltipWrapperProps extends React.ComponentProps<typeof TooltipPrimitive.Root> {
   children: React.ReactNode;
   tooltip: React.ReactNode;
+  side?: React.ComponentProps<typeof TooltipContent>["side"];
 }
 
-export function TooltipWrapper({ children, tooltip, ...props }: TooltipWrapperProps) {
+export function TooltipWrapper({ children, tooltip, side, ...props }: TooltipWrapperProps) {
   if (!tooltip) {
     return children;
   }
@@ -15,7 +16,7 @@ export function TooltipWrapper({ children, tooltip, ...props }: TooltipWrapperPr
   return (
     <Tooltip {...props}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent>{tooltip}</TooltipContent>
+      <TooltipContent side={side}>{tooltip}</TooltipContent>
     </Tooltip>
   );
 }

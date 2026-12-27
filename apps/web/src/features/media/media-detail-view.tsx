@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { Trans } from "@lingui/react/macro";
 import { DownloadIcon, HardDrivesIcon, TelevisionIcon } from "@phosphor-icons/react";
@@ -51,6 +51,8 @@ export function MediaDetailView({
   const isMobile = useIsMobile();
   const tvMode = useTvMode();
   const { isEnabled: storageRemoteEnabled } = useStorageModule();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const openDetails = () => setDetailsOpen(true);
 
   const media = data.media;
   const isMovie = "movie" in data;
@@ -136,8 +138,11 @@ export function MediaDetailView({
    * at the top of the details column on `xl`, at the end of the title row below that.
    */
   const inlineSocialActions =
-    media && !isMobile && !tvMode ? <MediaSocialActions media={media} className="ml-auto xl:w-48" /> : null;
-  const titleActions = !tabsControl && media && !isMobile && !tvMode ? <MediaSocialActions media={media} /> : null;
+    media && !isMobile && !tvMode ? (
+      <MediaSocialActions media={media} onInfo={openDetails} className="ml-auto xl:w-48" />
+    ) : null;
+  const titleActions =
+    !tabsControl && media && !isMobile && !tvMode ? <MediaSocialActions media={media} onInfo={openDetails} /> : null;
 
   return (
     <div>
@@ -194,8 +199,13 @@ export function MediaDetailView({
                 {(!showTabs || tab === "info") && (
                   <div className="flex flex-col gap-6">
                     <div className="flex">
-                      <MediaSheetInfo data={data} actions={titleActions}>
-                        <TvModeHide>{isMobile && <MediaSocialActions media={media} />}</TvModeHide>
+                      <MediaSheetInfo
+                        data={data}
+                        actions={titleActions}
+                        detailsOpen={detailsOpen}
+                        onDetailsOpenChange={setDetailsOpen}
+                      >
+                        <TvModeHide>{isMobile && <MediaSocialActions media={media} onInfo={openDetails} />}</TvModeHide>
                       </MediaSheetInfo>
                       <aside className="hidden xl:flex w-48 shrink-0 flex-col gap-6 ml-6">
                         {titleActions}
